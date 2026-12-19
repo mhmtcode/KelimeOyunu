@@ -455,7 +455,7 @@ async function startLevel(n) {
   $("install-prompt").classList.add("hidden");
   let data;
   try {
-    data = await api(`/levels/${n}`);
+    data = await api(`/levels/${n}${statsQuery()}`);
   } catch (err) {
     toast(err.message || "Bölüm yüklenemedi");
     return;
@@ -471,6 +471,10 @@ async function startLevel(n) {
     selected: [],
     hintsUsed: 0,
     wordPoints: 0,
+    // İstatistik (KEL-56): yanlış denemeler, karıştırma sayısı
+    wrongSinceSolve: 0,
+    wrongGuesses: new Set(),
+    shuffles: 0,
     start: Date.now(),
     lastProgress: Date.now(),
     nextAutoHint: Date.now() + AUTO_HINT_FIRST,
@@ -907,6 +911,7 @@ function endDrag() {
   if (match) return solve(match);
   if (!cur) return renderCurrent();
   G.locked = true;
+  noteWrong(cur);
   Sfx.wrong();
   renderCurrent("wrong");
   setTimeout(() => { G.selected = []; G.locked = false; renderCurrent(); }, 450);
@@ -933,14 +938,32 @@ function evaluate() {
   // Hiçbir kelime bu harflerle başlamıyorsa nazikçe uyar ve temizle
   if (!open.some((w) => w.key.startsWith(cur))) {
     G.locked = true;
+    noteWrong(cur);
     Sfx.wrong();
     renderCurrent("wrong");
     setTimeout(() => { G.selected = []; G.locked = false; renderCurrent(); }, 450);
   }
 }
 
+// KEL-56: yanlış denemeyi say (sonraki bulunan kelimeye yazılır) ve metnini sakla
+function noteWrong(text) {
+  G.wrongSinceSolve++;
+  if (G.wrongGuesses.size < 30 && text) G.wrongGuesses.add(text);
+}
+
+// Bölüm isteğine kaba platform ve PWA bilgisi (IP / cihaz kimliği gönderilmez)
+function statsQuery() {
+  const ua = navigator.userAgent;
+  const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const plat = ios ? "ios" : /android/i.test(ua) ? "android" : "desktop";
+  const pwa = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  return `?plat=${plat}${pwa ? "&pwa=1" : ""}`;
+}
+
 function solve(w) {
   const now = Date.now();
+  w.wrongBefore = G.wrongSinceSolve;
+  G.wrongSinceSolve = 0;
   Sfx.correct();
   // Aralıklı tekrar için: bu kelimeyi bulmak ne kadar sürdü?
   w.seconds = Math.round((now - Math.max(G.start, G.lastSolve)) / 1000);
@@ -1054,6 +1077,7 @@ function giveLetterHint() {
   let i = 0;
   while (w.revealed.has(i)) i++;
   w.revealed.add(i);
+  w.hintLetters = (w.hintLetters || 0) + 1;
   w.hinted = true;
   w.clue = true; // harf açılınca anlamı da göster
   renderSlots();
@@ -1086,6 +1110,7 @@ $("btn-letter").addEventListener("click", async () => {
 // 🔀 Karıştır: karo ızgarasının köşesindeki küçük düğme (renderTiles her çizimde ekler)
 function shuffleTiles() {
   if (!G || G.done || G.locked) return;
+  G.shuffles++;
   G.selected = [];
   layoutTiles();
   renderTiles({ animate: true });
@@ -1119,7 +1144,9 @@ async function finishLevel() {
     r = await api(`/levels/${G.level}/complete`, {
       method: "POST",
       body: { sessionId: G.sessionId, hintsUsed: G.hintsUsed, seconds,
-              results: G.words.map((w) => ({ wordId: w.id, hinted: w.hinted, seconds: w.seconds, solvedAtMs: w.solvedAtMs })) },
+              shufflesUsed: G.shuffles, wrongGuesses: [...G.wrongGuesses],
+              results: G.words.map((w) => ({ wordId: w.id, hinted: w.hinted, seconds: w.seconds, solvedAtMs: w.solvedAtMs,
+                                             hintLetters: w.hintLetters || 0, wrongBefore: w.wrongBefore || 0 })) },
     });
   } catch (err) {
     toast("Sonuç kaydedilemedi: " + err.message);

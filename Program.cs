@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<GameDbContext>(o =>
     o.UseSqlite(builder.Configuration.GetConnectionString("Game") ?? "Data Source=kelimeoyunu.db"));
 builder.Services.AddScoped<LevelGenerator>();
+builder.Services.AddHostedService<StatsService>();   // günlük istatistik özeti ve eski kayıt temizliği (KEL-56)
 builder.Services.AddMemoryCache();
 builder.Services.AddResponseCompression(o =>
 {
@@ -224,7 +225,7 @@ me.MapPost("/spend", async (SpendRequest req, HttpContext ctx, GameDbContext db)
 });
 
 // ---- Bölüm ----
-api.MapGet("/levels/{level:int}", async (int level, HttpContext ctx, LevelGenerator gen, GameDbContext db) =>
+api.MapGet("/levels/{level:int}", async (int level, string? pwa, string? plat, HttpContext ctx, LevelGenerator gen, GameDbContext db) =>
 {
     if (level < 1) return Results.BadRequest();
     if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
@@ -235,10 +236,12 @@ api.MapGet("/levels/{level:int}", async (int level, HttpContext ctx, LevelGenera
     {
         Id = Auth.NewToken(), PlayerId = p.Id, LevelNo = level,
         WordIds = string.Join(',', dto.Words.Select(w => w.Id)), StartedAt = DateTime.UtcNow,
+        // KEL-56: istatistik. Eski oturumlar artık silinmez; StatsService 180 gün sonra temizler.
+        WordsTotal = dto.Words.Count, Cefr = StatsService.CefrMix(dto.Words.Select(w => w.Cefr)),
+        Platform = StatsService.Platform(plat, ctx.Request.Headers.UserAgent.ToString()),
+        IsPwa = pwa == "1", AppVersion = AppInfo.Version,
     };
     db.LevelSessions.Add(session);
-    var old = DateTime.UtcNow.AddDays(-2);   // eski, bitirilmemiş oturumları temizle
-    await db.LevelSessions.Where(x => x.PlayerId == p.Id && x.StartedAt < old).ExecuteDeleteAsync();
     await db.SaveChangesAsync();
     return Results.Ok(dto with { SessionId = session.Id });
 });
@@ -264,6 +267,7 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
                                          DateTime.UtcNow - session.StartedAt);
     if (calc.Error is not null) return Results.BadRequest(calc.Error);
     session.CompletedAt = DateTime.UtcNow;
+    RecordStats(db, session, p.Id, sessionIds, req, calc);
     var (score, stars, coinsEarned, levelBonus, speedBonus, wordPoints) =
         (calc.Score, calc.Stars, calc.Coins, calc.LevelBonus, calc.SpeedBonus, calc.WordPoints);
     var result = await db.LevelResults.FirstOrDefaultAsync(r => r.PlayerId == p.Id && r.LevelNo == level);
@@ -340,6 +344,36 @@ api.MapGet("/stats", async (GameDbContext db) =>
 
 app.Run();
 
+// KEL-56: oturumun istatistik alanları ve her kelimenin sonucu. İstemciden gelen sayılar sınırlandırılır.
+static void RecordStats(GameDbContext db, LevelSession s, int playerId, List<int> sessionIds, CompleteRequest req, ScoreCalculator.Result calc)
+{
+    var results = (req.Results ?? []).GroupBy(r => r.WordId).ToDictionary(g => g.Key, g => g.First());
+    var elapsed = (int)Math.Ceiling((DateTime.UtcNow - s.StartedAt).TotalSeconds);
+    s.DurationSec = Math.Clamp(req.Seconds, 0, Math.Max(0, elapsed));
+    s.Score = calc.Score;
+    s.Stars = calc.Stars;
+    s.ShufflesUsed = Math.Clamp(req.ShufflesUsed, 0, 999);
+    s.WordsFound = sessionIds.Distinct().Count();
+    var wrong = 0;
+    foreach (var wid in sessionIds.Distinct())
+    {
+        results.TryGetValue(wid, out var r);
+        var before = Math.Clamp(r?.WrongBefore ?? 0, 0, 999);
+        wrong += before;
+        db.WordAttempts.Add(new WordAttempt
+        {
+            SessionId = s.Id, PlayerId = playerId, WordId = wid, Found = true,
+            Hinted = r?.Hinted ?? false, HintLetters = Math.Clamp(r?.HintLetters ?? 0, 0, 15),
+            SecondsToFind = r is null ? null : Math.Clamp(r.Seconds, 0, s.DurationSec ?? 0),
+            WrongTriesBefore = before,
+        });
+    }
+    s.WrongTries = wrong;
+    var at = DateTime.UtcNow;
+    foreach (var text in (req.WrongGuesses ?? []).Select(StatsService.CleanGuess).OfType<string>().Distinct().Take(StatsService.MaxWrongGuesses))
+        db.WrongGuesses.Add(new WrongGuess { SessionId = s.Id, Text = text, At = at });
+}
+
 static async Task<object> PlayerView(GameDbContext db, Player p)
 {
     var stars = await db.LevelResults.Where(r => r.PlayerId == p.Id)
@@ -354,10 +388,12 @@ record RecoverRequest(string? Code);
 record ClaimRequest(int PlayerId);
 record SpendRequest(int Amount, string? SessionId = null);
 /// <param name="SolvedAtMs">Bölüm başından (duraklatmalar hariç) kelimenin bulunduğu ana kadar geçen süre.</param>
-record WordResult(int WordId, bool Hinted, int Seconds, int? SolvedAtMs = null);
+// HintLetters: bu kelimede açılan harf sayısı; WrongBefore: bu kelimeyi bulmadan önceki yanlış deneme sayısı (KEL-56).
+record WordResult(int WordId, bool Hinted, int Seconds, int? SolvedAtMs = null, int HintLetters = 0, int WrongBefore = 0);
 /// <summary>WordPoints ve WordIds eski istemciler için duruyor, sunucu bunları kullanmaz (KEL-22).</summary>
 record CompleteRequest(string? SessionId, int HintsUsed, int Seconds, List<WordResult>? Results,
-                       int WordPoints = 0, List<int>? WordIds = null);
+                       int WordPoints = 0, List<int>? WordIds = null,
+                       int ShufflesUsed = 0, List<string>? WrongGuesses = null);
 
 class DatabaseHealthCheck(GameDbContext db) : IHealthCheck
 {

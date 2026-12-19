@@ -62,7 +62,7 @@ Kelime uzunluğu ve toplam harf sayısı da bölümle birlikte artar. Seçimde �
 ## Proje yapısı
 ```
 Program.cs                 API uç noktaları + başlangıç (DB oluşturma, kelime yükleme), /health
-Models/Entities.cs         Word, Player, PlayerToken, LevelResult, LearnedWord
+Models/Entities.cs         Word, Player, PlayerToken, LevelResult, LearnedWord, LevelSession, WordAttempt, WrongGuess, DailyStat
 Data/GameDbContext.cs      EF Core SQLite context
 Data/WordSeeder.cs         kelimeler.txt → veritabanı (yeni ekler; sadece panelden düzenlenmemiş kelimeleri günceller)
 Services/WordStore.cs      kelime düzenleme/ekleme/silme kuralları (yönetim paneli için)
@@ -71,6 +71,8 @@ Services/SpacedRepetition.cs Leitner kutusu / tekrar aralıkları
 Services/Auth.cs           oyuncu anahtarı, kurtarma kodu, benzersiz isim
 Data/kelimeler.txt         3627 kelime (A1 709, A2 1382, B1 884, B2 652; DTZ / günlük hayat)
 Services/LevelGenerator.cs Bölüm üretimi, zorluk karışımı, karo puanları
+Services/ScoreCalculator.cs sunucu tarafı puan hesabı (KEL-22)
+Services/StatsService.cs   istatistik: günlük özet, eski kayıt temizliği (KEL-56)
 wwwroot/                   index.html, css/game.css, js/game.js (oyun arayüzü), js/sfx.js (ses efektleri + sesli okuma)
 wwwroot/sw.js              service worker (önbellek, çevrimdışı ekranı); manifest.webmanifest, icons/ (PWA)
 wwwroot/robots.txt         arama motorları; sitemap.xml, icons/og-image.png (paylaşım görseli)
@@ -137,8 +139,26 @@ Puan istemciden gelmez, sunucuda hesaplanır:
 - `POST /api/levels/{n}/complete` sadece `sessionId`, kelimelerin bulunma anları (`solvedAtMs`), toplam süre ve ipucu sayısını alır. Kelime puanı oturumdaki kelimelerin harf puanlarından hesaplanır (`Services/ScoreCalculator.cs`), combo bulunma anlarından çıkarılır.
 - Süre, sunucunun ölçtüğü süreden uzun ve harf başına 0,15 sn'den kısa olamaz. Hız bonusu en fazla 120, combo en fazla ×2.
 - Altınla alınan ipuçlarını sunucu oturuma sayar (`/players/me/spend` + `sessionId`); yıldız bu sayıya göre verilir.
-- Her oturum **bir kez** tamamlanır (ikinci deneme 409). Başka oyuncunun veya başka bölümün oturumu kullanılamaz. 2 günden eski oturumlar silinir.
+- Her oturum **bir kez** tamamlanır (ikinci deneme 409). Başka oyuncunun veya başka bölümün oturumu kullanılamaz. Oturumlar istatistik için 180 gün saklanır (KEL-56).
 - Eski istemci (`sessionId` yok) "Oyun güncellendi, sayfayı yenile" mesajı alır.
+
+## İstatistik (KEL-56)
+
+Oyunun nasıl oynandığını görmek için (ileride yönetim panelinde gösterilecek) sunucu şu kayıtları tutar:
+
+- **Oyun oturumu** (`LevelSessions`): bölüm, seviye karışımı (`A1:4,A2:2`), başlama/bitiş, süre, puan, yıldız, ipucu, karıştırma ve yanlış deneme sayısı, bulunan kelime sayısı, platform (`android` / `ios` / `desktop`), PWA olarak mı açıldı, uygulama sürümü. Bitmemiş ve 30 dakikadan eski oturum **yarım bırakıldı** sayılır.
+- **Kelime sonucu** (`WordAttempts`): her kelime için ipucu alındı mı, kaç harf açıldı, kaç saniyede bulundu, öncesinde kaç yanlış deneme yapıldı. Hangi kelimelerde zorlanıldığı buradan çıkar.
+- **Yanlış denemeler** (`WrongGuesses`): oyuncunun denediği yanlış harf dizileri (oturum başına en fazla 30, sadece harfler, en fazla 15 karakter).
+- **Günlük özet** (`DailyStats`): aktif ve yeni oyuncu, oturum, biten ve yarım bırakılan oturum, ortalama süre, ipucu ve bulunan kelime sayısı. Arka plan servisi (`Services/StatsService.cs`) her saat bugünün ve dünün özetini yeniden hesaplar.
+
+**Gizlilik:** IP adresi ve cihaz kimliği saklanmaz. Platform kaba bilgidir (oyun gönderir, yoksa User-Agent'tan çıkarılır).
+
+**Saklama:** Ham kayıtlar (oturum, kelime sonucu, yanlış deneme) 180 gün tutulur, günde bir kez gece 03:00'ten sonra silinir. Günlük özetler silinmez. Ayarlar (`appsettings.json` veya ortam değişkeni):
+
+| Ayar | Varsayılan | Açıklama |
+|---|---|---|
+| `Stats:RetentionDays` | 180 | Ham kayıtların saklanma süresi (en az 7) |
+| `Stats:TimeZone` | Europe/Berlin | Günlük özetin gün sınırı |
 
 ## Skor tablosu
 

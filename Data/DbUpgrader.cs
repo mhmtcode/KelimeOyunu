@@ -35,6 +35,76 @@ public static class DbUpgrader
         await UpgradeScoresAsync(db, conn);
         await UpgradeWordsAsync(db, conn);
         await UpgradeSessionsAsync(db);
+        await UpgradeStatsAsync(db, conn);
+    }
+
+    /// <summary>KEL-56: oturum istatistik sütunları ve WordAttempts / WrongGuesses / DailyStats tabloları.</summary>
+    private static async Task UpgradeStatsAsync(GameDbContext db, System.Data.Common.DbConnection conn)
+    {
+        var cols = await ColumnsAsync(conn, "LevelSessions");
+        var adds = new List<string>();
+        void Col(string name, string def)
+        {
+            if (!cols.Contains(name)) adds.Add($"ALTER TABLE LevelSessions ADD COLUMN \"{name}\" {def};");
+        }
+        Col("Cefr", "TEXT NULL");
+        Col("WordsTotal", "INTEGER NOT NULL DEFAULT 0");
+        Col("WordsFound", "INTEGER NOT NULL DEFAULT 0");
+        Col("DurationSec", "INTEGER NULL");
+        Col("Stars", "INTEGER NULL");
+        Col("Score", "INTEGER NULL");
+        Col("ShufflesUsed", "INTEGER NOT NULL DEFAULT 0");
+        Col("WrongTries", "INTEGER NOT NULL DEFAULT 0");
+        Col("Platform", "TEXT NULL");
+        Col("IsPwa", "INTEGER NOT NULL DEFAULT 0");
+        Col("AppVersion", "TEXT NULL");
+        foreach (var sql in adds) await db.Database.ExecuteSqlRawAsync(sql);
+
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "WordAttempts" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_WordAttempts" PRIMARY KEY AUTOINCREMENT,
+                "SessionId" TEXT NOT NULL,
+                "PlayerId" INTEGER NOT NULL,
+                "WordId" INTEGER NOT NULL,
+                "Found" INTEGER NOT NULL,
+                "Hinted" INTEGER NOT NULL,
+                "HintLetters" INTEGER NOT NULL,
+                "SecondsToFind" INTEGER NULL,
+                "WrongTriesBefore" INTEGER NOT NULL,
+                CONSTRAINT "FK_WordAttempts_LevelSessions_SessionId" FOREIGN KEY ("SessionId") REFERENCES "LevelSessions" ("Id") ON DELETE CASCADE
+            );
+            """);
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "WrongGuesses" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_WrongGuesses" PRIMARY KEY AUTOINCREMENT,
+                "SessionId" TEXT NOT NULL,
+                "Text" TEXT NOT NULL,
+                "At" TEXT NOT NULL,
+                CONSTRAINT "FK_WrongGuesses_LevelSessions_SessionId" FOREIGN KEY ("SessionId") REFERENCES "LevelSessions" ("Id") ON DELETE CASCADE
+            );
+            """);
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "DailyStats" (
+                "Date" TEXT NOT NULL CONSTRAINT "PK_DailyStats" PRIMARY KEY,
+                "ActivePlayers" INTEGER NOT NULL,
+                "NewPlayers" INTEGER NOT NULL,
+                "Sessions" INTEGER NOT NULL,
+                "CompletedSessions" INTEGER NOT NULL,
+                "AbandonedSessions" INTEGER NOT NULL,
+                "AvgDurationSec" REAL NOT NULL,
+                "HintsUsed" INTEGER NOT NULL,
+                "WordsFound" INTEGER NOT NULL,
+                "UpdatedAt" TEXT NOT NULL
+            );
+            """);
+        string[] indexes =
+        [
+            """CREATE INDEX IF NOT EXISTS "IX_LevelSessions_StartedAt" ON "LevelSessions" ("StartedAt");""",
+            """CREATE INDEX IF NOT EXISTS "IX_WordAttempts_WordId" ON "WordAttempts" ("WordId");""",
+            """CREATE INDEX IF NOT EXISTS "IX_WordAttempts_SessionId" ON "WordAttempts" ("SessionId");""",
+            """CREATE INDEX IF NOT EXISTS "IX_WrongGuesses_SessionId" ON "WrongGuesses" ("SessionId");""",
+        ];
+        foreach (var ix in indexes) await db.Database.ExecuteSqlRawAsync(ix);
     }
 
     /// <summary>KEL-22: sunucunun verdiği bölüm oturumları.</summary>

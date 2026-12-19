@@ -12,6 +12,9 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
     public DbSet<PlayerToken> PlayerTokens => Set<PlayerToken>();
     public DbSet<ScoreEvent> ScoreEvents => Set<ScoreEvent>();
     public DbSet<LevelSession> LevelSessions => Set<LevelSession>();
+    public DbSet<WordAttempt> WordAttempts => Set<WordAttempt>();
+    public DbSet<WrongGuess> WrongGuesses => Set<WrongGuess>();
+    public DbSet<DailyStat> DailyStats => Set<DailyStat>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -35,5 +38,13 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
         b.Entity<LevelSession>().HasKey(x => x.Id);
         b.Entity<LevelSession>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<LevelSession>().HasIndex(x => new { x.PlayerId, x.StartedAt });
+        // İstatistik (KEL-56)
+        b.Entity<LevelSession>().HasIndex(x => x.StartedAt);
+        b.Entity<WordAttempt>().HasOne<LevelSession>().WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<WordAttempt>().HasIndex(x => x.WordId);
+        b.Entity<WordAttempt>().HasIndex(x => x.SessionId);
+        b.Entity<WrongGuess>().HasOne<LevelSession>().WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<WrongGuess>().HasIndex(x => x.SessionId);
+        b.Entity<DailyStat>().HasKey(x => x.Date);
     }
 }

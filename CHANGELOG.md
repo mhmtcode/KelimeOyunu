@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-56 İstatistik kayıtları: oyun oturumu (süre, puan, ipucu, karıştırma, yanlış deneme, platform, PWA, sürüm), kelime bazında sonuç, yanlış denemeler ve günlük özet; ham kayıtlar 180 gün saklanır, IP / cihaz kimliği tutulmaz
 - KEL-45 Kelime listesi 1622'den 3627'ye çıktı (A1 709, A2 1382, B1 884, B2 652); yeni kelimelerde DTZ konusu ve isimlerde çoğul hali var
 
 ### Değişti

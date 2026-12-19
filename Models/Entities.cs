@@ -62,6 +62,58 @@ public class LevelSession
     public DateTime StartedAt { get; set; } = DateTime.UtcNow;
     public DateTime? CompletedAt { get; set; }
     public int HintsUsed { get; set; }              // altınla alınan ipuçları (sunucu sayar)
+
+    // KEL-56: istatistik (oyun oturumu). Bitiş zamanı = CompletedAt; CompletedAt boş ve
+    // 30 dakikadan eski oturum "yarım bırakıldı" sayılır. IP / cihaz kimliği saklanmaz.
+    public string? Cefr { get; set; }               // bölümdeki seviye karışımı, örn. "A1:4,A2:2"
+    public int WordsTotal { get; set; }
+    public int WordsFound { get; set; }
+    public int? DurationSec { get; set; }
+    public int? Stars { get; set; }
+    public int? Score { get; set; }
+    public int ShufflesUsed { get; set; }
+    public int WrongTries { get; set; }
+    public string? Platform { get; set; }           // android / ios / desktop (kaba bilgi)
+    public bool IsPwa { get; set; }
+    public string? AppVersion { get; set; }
+}
+
+/// <summary>KEL-56: bir oturumdaki her kelimenin sonucu (hangi kelime zorlanıyor?).</summary>
+public class WordAttempt
+{
+    public long Id { get; set; }
+    public string SessionId { get; set; } = "";
+    public int PlayerId { get; set; }
+    public int WordId { get; set; }
+    public bool Found { get; set; }
+    public bool Hinted { get; set; }
+    public int HintLetters { get; set; }
+    public int? SecondsToFind { get; set; }
+    public int WrongTriesBefore { get; set; }
+}
+
+/// <summary>KEL-56: oyuncunun denediği yanlış harf dizileri (oturum başına en fazla 30).</summary>
+public class WrongGuess
+{
+    public long Id { get; set; }
+    public string SessionId { get; set; } = "";
+    public string Text { get; set; } = "";
+    public DateTime At { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>KEL-56: günlük özet (gün, Stats:TimeZone saat dilimine göre). Arka plan servisi her saat günceller.</summary>
+public class DailyStat
+{
+    public DateOnly Date { get; set; }
+    public int ActivePlayers { get; set; }
+    public int NewPlayers { get; set; }
+    public int Sessions { get; set; }
+    public int CompletedSessions { get; set; }
+    public int AbandonedSessions { get; set; }
+    public double AvgDurationSec { get; set; }
+    public int HintsUsed { get; set; }
+    public int WordsFound { get; set; }
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
 
 public class ScoreEvent
