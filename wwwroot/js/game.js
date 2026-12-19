@@ -199,15 +199,22 @@ function renderDict() {
 }
 
 // ---------------- Ses ----------------
+// Sesli okuma: ayrıntılar (iOS kilidi, de-DE ses seçimi) js/sfx.js içinde
 function speak(w) {
-  if (!soundOn || !("speechSynthesis" in window)) return;
-  const u = new SpeechSynthesisUtterance((w.article ? w.article + " " : "") + w.german);
-  u.lang = "de-DE";
-  u.rate = 0.9;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
+  if (!soundOn) return;
+  Speech.speak((w.article ? w.article + " " : "") + w.german);
 }
 function updateSoundIcon() { $("sound-ico").textContent = soundOn ? "🔊" : "🔇"; }
+function updateSfxIcon() {
+  $("sfx-ico").textContent = Sfx.enabled ? "🎵" : "🔕";
+}
+$("btn-sfx").addEventListener("click", () => {
+  Sfx.setEnabled(!Sfx.enabled);
+  updateSfxIcon();
+  Sfx.tap(4);
+  toast(Sfx.enabled ? "Ses efektleri açık" : "Ses efektleri kapalı", 1200);
+});
+updateSfxIcon();
 $("btn-sound").addEventListener("click", () => {
   soundOn = !soundOn;
   localStorage.setItem("ko-sound", soundOn ? "on" : "off");
@@ -473,7 +480,7 @@ tilesBox.addEventListener("pointerdown", (e) => {
   const pos = G.selected.indexOf(id);
   drag = { id, moved: false, tapRemove: pos >= 0 };
   if (pos >= 0) G.selected.splice(pos + 1); // seçili harften devam et
-  else G.selected.push(id);
+  else { G.selected.push(id); Sfx.tap(G.selected.length - 1); }
   renderCurrent();
 });
 
@@ -481,8 +488,11 @@ tilesBox.addEventListener("pointermove", (e) => {
   if (!drag) return;
   const id = tileAt(e.clientX, e.clientY);
   if (id === null || id === G.selected.at(-1)) return;
-  if (id === G.selected.at(-2)) G.selected.pop();          // geri sürükleme = son harfi bırak
-  else if (!G.selected.includes(id) && (!G.selected.length || isAdjacent(G.selected.at(-1), id))) G.selected.push(id);
+  if (id === G.selected.at(-2)) { G.selected.pop(); Sfx.undo(); }   // geri sürükleme = son harfi bırak
+  else if (!G.selected.includes(id) && (!G.selected.length || isAdjacent(G.selected.at(-1), id))) {
+    G.selected.push(id);
+    Sfx.tap(G.selected.length - 1);
+  }
   else return;
   drag.moved = true;
   renderCurrent();
@@ -494,7 +504,7 @@ function endDrag() {
   drag = null;
   if (!d.moved) {
     // Sürüklemeden bırakıldı: klasik dokunma davranışı
-    if (d.tapRemove) G.selected.splice(G.selected.indexOf(d.id));
+    if (d.tapRemove) { G.selected.splice(G.selected.indexOf(d.id)); Sfx.undo(); }
     return evaluate();
   }
   const cur = currentString();
@@ -502,6 +512,7 @@ function endDrag() {
   if (match) return solve(match);
   if (!cur) return renderCurrent();
   G.locked = true;
+  Sfx.wrong();
   renderCurrent("wrong");
   setTimeout(() => { G.selected = []; G.locked = false; renderCurrent(); }, 450);
 }
@@ -511,8 +522,8 @@ tilesBox.addEventListener("pointercancel", endDrag);
 function tapTile(id) {
   if (G.done || G.locked) return;
   const pos = G.selected.indexOf(id);
-  if (pos >= 0) G.selected.splice(pos); // seçili karoya dokununca o noktadan sonrasını geri al
-  else G.selected.push(id);
+  if (pos >= 0) { G.selected.splice(pos); Sfx.undo(); } // seçili karoya dokununca o noktadan sonrasını geri al
+  else { G.selected.push(id); Sfx.tap(G.selected.length - 1); }
   evaluate();
 }
 
@@ -527,6 +538,7 @@ function evaluate() {
   // Hiçbir kelime bu harflerle başlamıyorsa nazikçe uyar ve temizle
   if (!open.some((w) => w.key.startsWith(cur))) {
     G.locked = true;
+    Sfx.wrong();
     renderCurrent("wrong");
     setTimeout(() => { G.selected = []; G.locked = false; renderCurrent(); }, 450);
   }
@@ -534,6 +546,7 @@ function evaluate() {
 
 function solve(w) {
   const now = Date.now();
+  Sfx.correct();
   // Aralıklı tekrar için: bu kelimeyi bulmak ne kadar sürdü?
   w.seconds = Math.round((now - Math.max(G.start, G.lastSolve)) / 1000);
   G.combo = now - G.lastSolve < COMBO_WINDOW ? G.combo + 1 : 0;
@@ -617,6 +630,7 @@ async function spend(amount) {
   try {
     const r = await api(`/players/${player.id}/spend`, { method: "POST", body: { amount } });
     player.coins = r.coins;
+    Sfx.coin();
     $("g-coins").textContent = player.coins;
     bump("g-coins");
     return true;
@@ -741,6 +755,7 @@ async function finishLevel() {
   });
   $("level-done").classList.remove("hidden");
   confetti();
+  Sfx.levelUp();
 }
 
 $("btn-next").addEventListener("click", () => {
@@ -769,7 +784,7 @@ function confetti() {
 // ---- Klavye desteği (bilgisayarda) ----
 document.addEventListener("keydown", (e) => {
   if (!G || !$("screen-game").classList.contains("active") || G.done) return;
-  if (e.key === "Backspace") { G.selected.pop(); renderCurrent(); e.preventDefault(); return; }
+  if (e.key === "Backspace") { if (G.selected.pop() !== undefined) Sfx.undo(); renderCurrent(); e.preventDefault(); return; }
   if (e.key === "Escape") { G.selected = []; renderCurrent(); return; }
   if (e.key.length !== 1) return;
   const k = e.key === "ß" ? "ß" : e.key.toLocaleUpperCase("de-DE");

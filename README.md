@@ -19,6 +19,11 @@ Tarayıcıda: http://localhost:5080
 - Kelimeyi bulunca 2,6 sn'lik bir pencere açılır: **artikel + Almanca** (der mavi, die kırmızı, das yeşil) ve altında **Türkçesi**. Ses açıksa kelime Almanca okunur.
 - Yanlış harf dizisi yazınca hemen uyarır ve temizler.
 
+## Ses
+- 🔊 **Okuma**: bulunan kelime Almanca okunur (Web Speech API, cihazdaki de-DE sesi seçilir).
+- 🎵 **Efekt**: harf seçiminde "pop" sesi (sürüklerken her harfte ton yükselir), geri almada alçak ses, doğru/yanlış/bölüm sonu ve altın sesleri. Web Audio ile üretilir, dosya indirmez. İkisi ayrı ayrı açılıp kapanır (`localStorage`).
+- iPhone/iPad: Safari sesi ilk dokunuşta açılmadan çalmaz; `js/sfx.js` ilk dokunuşta ses motorlarını açar. Ses yine gelmezse telefonun sessiz modu açık olabilir, oyun bunu bir kez hatırlatır.
+
 ## Puan sistemi
 - Her karonun puanı vardır (sık harf az, Ä/Ö/Ü/ß çok puan). Kelime puanı = karo puanları × 10.
 - 12 sn içinde art arda bulunan kelimeler **kombo** çarpanı alır (x1.25 … x2).
@@ -62,7 +67,7 @@ Data/DbUpgrader.cs         eski veritabanına yeni sütunları ekler
 Services/SpacedRepetition.cs Leitner kutusu / tekrar aralıkları
 Data/kelimeler.txt         1622 kelime (A1 382, A2 459, B1 426, B2 355; DTZ / günlük hayat)
 Services/LevelGenerator.cs Bölüm üretimi, zorluk karışımı, karo puanları
-wwwroot/                   index.html, css/game.css, js/game.js (oyun arayüzü)
+wwwroot/                   index.html, css/game.css, js/game.js (oyun arayüzü), js/sfx.js (ses efektleri + sesli okuma)
 ```
 
 ## Kelime eklemek
