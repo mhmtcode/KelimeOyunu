@@ -4,6 +4,11 @@ Sürümler [Semantic Versioning](https://semver.org/lang/tr/) ile numaralanır: 
 `KelimeOyunu.csproj` içinde sadece MAJOR.MINOR (`<VersionBase>`) yazılır; PATCH her başarılı yayında otomatik artar ve GitHub Release notları otomatik oluşur (KEL-48). Bu dosyada MINOR/MAJOR sürümler özetlenir.
 Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 
+## [Yayınlanmadı]
+
+### Değişti
+- KEL-52 Kelimelerin asıl kaynağı veritabanı: panelden düzenlenen kelimeyi `kelimeler.txt` artık ezmiyor; pasif kelime (oyunda çıkmaz, sözlükte kalır); Almanca + artikel benzersizliği (`der See` / `die See`); kelimeye kaynak, konu, çoğul, örnek, tarih alanları
+
 ## [1.1.0] - 2026-12-19
 
 ### Eklendi

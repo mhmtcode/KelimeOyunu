@@ -14,8 +14,12 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
 
     protected override void OnModelCreating(ModelBuilder b)
     {
-        b.Entity<Word>().HasIndex(w => w.German).IsUnique();
+        // KEL-52: benzersizlik Almanca + artikel üzerinde, büyük/küçük harf duyarsız
+        // ("der See" / "die See" ayrı kelime). Bu index ifade içerdiği için DbUpgrader'da
+        // ham SQL ile kurulur (UX_Words_German_Article); burada sadece arama index'i var.
+        b.Entity<Word>().HasIndex(w => w.German);
         b.Entity<Word>().HasIndex(w => w.Cefr);
+        b.Entity<Word>().HasIndex(w => w.IsActive);
         b.Entity<Player>().HasIndex(p => p.Name).IsUnique();
         b.Entity<Player>().HasIndex(p => p.NameKey).IsUnique();
         b.Entity<Player>().HasIndex(p => p.RecoveryHash);

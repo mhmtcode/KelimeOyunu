@@ -81,7 +81,7 @@ public class LevelGenerator(GameDbContext db)
             ? new Dictionary<int, LearnedWord>()
             : await db.LearnedWords.Where(l => l.PlayerId == playerId).ToDictionaryAsync(l => l.WordId);
 
-        var pool = await db.Words.Where(w => mix.Keys.Contains(w.Cefr)).ToListAsync();
+        var pool = await db.Words.Where(w => w.IsActive && mix.Keys.Contains(w.Cefr)).ToListAsync();   // pasif kelime çıkmaz (KEL-52)
         pool = pool.Where(w => w.German.Length >= 2 && w.German.Length <= maxLen).ToList();
 
         var chosen = new List<Word>();
@@ -99,7 +99,7 @@ public class LevelGenerator(GameDbContext db)
         {
             var hardDue = learned.Values.Count(l => l.Box == 0 && l.NextReview <= now);
             var slots = hardDue >= 3 && wordCount >= 4 ? 2 : 1;
-            var dueWords = await db.Words.Where(w => dueIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id);
+            var dueWords = await db.Words.Where(w => w.IsActive && dueIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id);
             foreach (var id in dueIds.Take(20))
             {
                 if (slots == 0) break;

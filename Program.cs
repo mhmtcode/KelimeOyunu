@@ -308,7 +308,7 @@ api.MapGet("/leaderboard/me", async (string? period, HttpContext ctx, GameDbCont
 });
 
 api.MapGet("/stats", async (GameDbContext db) =>
-    await db.Words.GroupBy(w => w.Cefr).Select(g => new { Cefr = g.Key, Count = g.Count() }).ToListAsync());
+    await db.Words.Where(w => w.IsActive).GroupBy(w => w.Cefr).Select(g => new { Cefr = g.Key, Count = g.Count() }).ToListAsync());
 
 app.Run();
 

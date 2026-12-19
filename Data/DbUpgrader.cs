@@ -33,6 +33,42 @@ public static class DbUpgrader
 
         await UpgradePlayersAsync(db, conn);
         await UpgradeScoresAsync(db, conn);
+        await UpgradeWordsAsync(db, conn);
+    }
+
+    /// <summary>KEL-52: Words tablosuna kaynak/pasif/çoğul/örnek/konu/tarih alanları ve
+    /// Almanca + artikel üzerinde benzersiz index. Mevcut kelimeler Source = Seed olur.</summary>
+    private static async Task UpgradeWordsAsync(GameDbContext db, System.Data.Common.DbConnection conn)
+    {
+        var cols = await ColumnsAsync(conn, "Words");
+        var adds = new List<string>();
+        if (!cols.Contains("Source")) adds.Add("ALTER TABLE Words ADD COLUMN Source TEXT NOT NULL DEFAULT 'Seed';");
+        if (!cols.Contains("IsActive")) adds.Add("ALTER TABLE Words ADD COLUMN IsActive INTEGER NOT NULL DEFAULT 1;");
+        if (!cols.Contains("Plural")) adds.Add("ALTER TABLE Words ADD COLUMN Plural TEXT NULL;");
+        if (!cols.Contains("Example")) adds.Add("ALTER TABLE Words ADD COLUMN Example TEXT NULL;");
+        if (!cols.Contains("Topic")) adds.Add("ALTER TABLE Words ADD COLUMN Topic TEXT NULL;");
+        if (!cols.Contains("CreatedAt")) adds.Add("ALTER TABLE Words ADD COLUMN CreatedAt TEXT NOT NULL DEFAULT '2026-12-19 00:00:00';");
+        if (!cols.Contains("UpdatedAt")) adds.Add("ALTER TABLE Words ADD COLUMN UpdatedAt TEXT NULL;");
+        if (!cols.Contains("UpdatedBy")) adds.Add("ALTER TABLE Words ADD COLUMN UpdatedBy TEXT NULL;");
+        foreach (var sql in adds) await db.Database.ExecuteSqlRawAsync(sql);
+
+        // Eski veritabanında IX_Words_German benzersizdi: "der See" ve "die See" birlikte olamıyordu.
+        bool germanUnique = false;
+        await using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "PRAGMA index_list('Words');";
+            await using var r = await cmd.ExecuteReaderAsync();
+            while (await r.ReadAsync())
+                if (r.GetString(1) == "IX_Words_German" && r.GetInt64(2) == 1) germanUnique = true;
+        }
+        if (germanUnique)
+        {
+            await db.Database.ExecuteSqlRawAsync("DROP INDEX \"IX_Words_German\";");
+            await db.Database.ExecuteSqlRawAsync("CREATE INDEX \"IX_Words_German\" ON \"Words\" (\"German\");");
+        }
+        await db.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS \"IX_Words_IsActive\" ON \"Words\" (\"IsActive\");");
+        await db.Database.ExecuteSqlRawAsync(
+            "CREATE UNIQUE INDEX IF NOT EXISTS \"UX_Words_German_Article\" ON \"Words\" (\"German\" COLLATE NOCASE, IFNULL(\"Article\", '') COLLATE NOCASE);");
     }
 
     /// <summary>KEL-46: haftalık skor için puan kayıtları. Tablo yeni açılıyorsa eski bölüm sonuçlarından doldurulur.</summary>

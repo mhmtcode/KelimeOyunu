@@ -9,6 +9,26 @@ public class Word
     public string German { get; set; } = "";      // Tisch
     public string Turkish { get; set; } = "";     // masa
     public string Type { get; set; } = "N";       // N, V, A, O
+
+    // KEL-52: veritabanı asıl kaynak, kelimeler.txt sadece başlangıç paketi.
+    /// <summary>Kelimenin nereden geldiği: <see cref="WordSources"/>.</summary>
+    public string Source { get; set; } = WordSources.Seed;
+    /// <summary>Pasif kelime yeni bölümlerde çıkmaz, oyuncunun öğrendikleri listesinde kalır.</summary>
+    public bool IsActive { get; set; } = true;
+    public string? Plural { get; set; }           // Tische (KEL-15)
+    public string? Example { get; set; }          // örnek cümle (KEL-15)
+    public string? Topic { get; set; }            // DTZ konusu: Arbeit, Wohnen, Behörden … (KEL-45)
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Dolu ise kelime panelden düzenlenmiştir; kelimeler.txt artık bu kayda dokunmaz.</summary>
+    public DateTime? UpdatedAt { get; set; }
+    public string? UpdatedBy { get; set; }
+}
+
+public static class WordSources
+{
+    public const string Seed = "Seed";      // Data/kelimeler.txt
+    public const string Admin = "Admin";    // yönetim panelinden eklendi
+    public const string Import = "Import";  // toplu içe aktarma
 }
 
 public class Player

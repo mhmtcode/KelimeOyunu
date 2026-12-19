@@ -64,7 +64,8 @@ Kelime uzunluğu ve toplam harf sayısı da bölümle birlikte artar. Seçimde �
 Program.cs                 API uç noktaları + başlangıç (DB oluşturma, kelime yükleme), /health
 Models/Entities.cs         Word, Player, PlayerToken, LevelResult, LearnedWord
 Data/GameDbContext.cs      EF Core SQLite context
-Data/WordSeeder.cs         kelimeler.txt → veritabanı (yeni ekler, düzeltmeleri günceller)
+Data/WordSeeder.cs         kelimeler.txt → veritabanı (yeni ekler; sadece panelden düzenlenmemiş kelimeleri günceller)
+Services/WordStore.cs      kelime düzenleme/ekleme/silme kuralları (yönetim paneli için)
 Data/DbUpgrader.cs         eski veritabanına yeni sütunları ekler
 Services/SpacedRepetition.cs Leitner kutusu / tekrar aralıkları
 Services/Auth.cs           oyuncu anahtarı, kurtarma kodu, benzersiz isim
@@ -81,7 +82,21 @@ wwwroot/robots.txt         arama motorları; sitemap.xml, icons/og-image.png (pa
 B1;die;Wohnungssuche;ev arama;N
 A2;;schenken;hediye etmek;V
 ```
-Uygulamayı yeniden başlatınca yeni kelimeler eklenir; var olan bir kelimenin artikel, Türkçe, seviye veya türünü dosyada düzeltirsen veritabanında da güncellenir. Kelimeler 2–15 harf, boşluksuz ve tiresiz olmalı (daha uzunları atlanır).
+İsteğe bağlı ek sütunlar: `;Konu;Çoğul;Örnek` (ör. `A1;der;Tisch;masa;N;Wohnen;Tische;Der Tisch ist neu.`).
+
+### Kelime kaynağı kuralı (KEL-52)
+**Asıl kaynak veritabanıdır**; `kelimeler.txt` sadece başlangıç paketidir. Uygulama her açılışta dosyayı okur ve:
+
+- Veritabanında olmayan kelimeyi ekler (`Source = Seed`).
+- Var olan kelimeyi **sadece** dosyadan gelmiş ve panelden hiç düzenlenmemişse (`Source = Seed`, `UpdatedAt` boş) dosyadaki artikel / Türkçe / seviye / tür ile günceller.
+- Panelden düzenlenen (`UpdatedAt` dolu), panelden eklenen (`Admin`/`Import`) veya pasif yapılan kelimeye **dokunmaz**.
+- Dosyadan silinen satır veritabanından silinmez.
+
+Kelimeler Almanca + artikel ile ayırt edilir, büyük/küçük harf fark etmez: `der See` (göl) ve `die See` (deniz) iki ayrı kelimedir. Dosyada sadece bir kelimenin artikelini düzeltirsen kopya oluşmaz, kayıt güncellenir.
+
+**Pasif kelime** (`IsActive = false`) yeni bölümlerde ve tekrarlarda çıkmaz, ama oyuncunun Sözlüğüm'ünde kalır. Silme kuralı (`WordStore.RemoveAsync`): oyunculardan biri öğrendiyse veya kelime `kelimeler.txt`'den geliyorsa pasif yapılır, hiç kullanılmamış panel kelimesi gerçekten silinir. Panel kelime düzenlerken `WordStore.MarkEdited` çağırmalı (aksi halde dosya bir sonraki açılışta değişikliği geri alır).
+
+Kelimeler 2–15 harf, boşluksuz ve tiresiz olmalı (daha uzunları atlanır).
 
 ## Hesap ve giriş
 
