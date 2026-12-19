@@ -322,13 +322,14 @@ function renderDict() {
   items.forEach((w) => {
     const row = el("div", "dict-item");
     const left = el("div");
-    const de = el("div", "de");
+    const len = (w.article ? w.article.length + 1 : 0) + w.german.length;
+    const de = el("div", "de" + (len > 22 ? " xlong" : len > 15 ? " long" : ""));
     if (w.article) { de.append(el("span", "art " + w.article, w.article + " ")); }
     de.append(document.createTextNode(w.german));
     left.append(de, el("div", "tr", w.turkish));
     const meta = el("div", "meta");
     meta.append(el("div", null, w.cefr + (typeLabel(w) ? " · " + typeLabel(w) : "")), el("div", null, `${w.timesFound}× bulundu`),
-      el("div", w.hard ? "hard" : "box", w.hard ? "🔁 zorlandın" : "★".repeat(w.box) + "☆".repeat(Math.max(0, 5 - w.box))));
+      el("div", w.hard ? "hard" : "stars", w.hard ? "🔁 zorlandın" : "★".repeat(w.box) + "☆".repeat(Math.max(0, 5 - w.box))));
     row.append(left, meta);
     row.addEventListener("click", () => speak(w));
     list.append(row);
@@ -341,24 +342,54 @@ function speak(w) {
   if (!soundOn) return;
   Speech.speak((w.article ? w.article + " " : "") + w.german);
 }
-function updateSoundIcon() { $("sound-ico").textContent = soundOn ? "🔊" : "🔇"; }
-function updateSfxIcon() {
-  $("sfx-ico").textContent = Sfx.enabled ? "🎵" : "🔕";
+// ---------------- Ayarlar (KEL-43) ----------------
+// Açıkken bölüm duraklar (süre, otomatik ipucu); kapanınca kaldığı yerden devam eder.
+function openSettings() {
+  $("toast").classList.add("hidden"); // bölüm başı ipucu pencerenin üstünü kapatmasın
+  $("set-sound").checked = soundOn;
+  $("set-sfx").checked = Sfx.enabled;
+  document.querySelectorAll("#set-rate button").forEach((b) => {
+    const on = Math.abs(+b.dataset.rate - Speech.rate) < 0.01;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-checked", on ? "true" : "false");
+  });
+  if (G && !G.done && $("screen-game").classList.contains("active") && !G.pausedAt) G.pausedAt = Date.now();
+  $("settings-dialog").classList.remove("hidden");
 }
-$("btn-sfx").addEventListener("click", () => {
-  Sfx.setEnabled(!Sfx.enabled);
-  updateSfxIcon();
-  Sfx.tap(4);
-  toast(Sfx.enabled ? "Ses efektleri açık" : "Ses efektleri kapalı", 1200);
-});
-updateSfxIcon();
-$("btn-sound").addEventListener("click", () => {
-  soundOn = !soundOn;
+function closeSettings() {
+  $("settings-dialog").classList.add("hidden");
+  if (G?.pausedAt) {
+    const d = Date.now() - G.pausedAt;
+    G.start += d; G.lastProgress += d; G.nextAutoHint += d;
+    if (G.lastSolve) G.lastSolve += d;
+    G.pausedAt = 0;
+  }
+}
+$("btn-settings").addEventListener("click", openSettings);
+$("btn-acc-settings").addEventListener("click", openSettings);
+$("btn-settings-close").addEventListener("click", closeSettings);
+$("settings-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeSettings(); });
+$("set-sound").addEventListener("change", (e) => {
+  soundOn = e.target.checked;
   localStorage.setItem("ko-sound", soundOn ? "on" : "off");
-  updateSoundIcon();
-  toast(soundOn ? "Sesli okuma açık" : "Sesli okuma kapalı", 1200);
 });
-updateSoundIcon();
+$("set-sfx").addEventListener("change", (e) => {
+  Sfx.setEnabled(e.target.checked);
+  if (Sfx.enabled) Sfx.tap(4);
+});
+$("set-rate").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-rate]");
+  if (!b) return;
+  Speech.setRate(+b.dataset.rate);
+  openSettings();   // seçimi güncelle
+  Speech.speak("der Tisch");
+});
+$("btn-sound-test").addEventListener("click", () => {
+  Sfx.unlock();
+  if (Sfx.enabled) Sfx.correct();
+  setTimeout(() => Speech.speak("Guten Tag! Das ist ein Test."), 350);
+  if (!soundOn) toast("Sesli okuma kapalı, üstten açabilirsin.", 2500);
+});
 
 // ---------------- Oyun ----------------
 async function startLevel(n) {
@@ -396,9 +427,10 @@ async function startLevel(n) {
   updateScore();
   layoutTiles();
   renderSlots();
-  renderTiles();
-  renderCurrent();
   show("game");
+  window.scrollTo(0, 0);
+  renderTiles();   // ekran görünür olduktan sonra: boyut kalan yüksekliğe göre hesaplanır
+  renderCurrent();
   G.timer = setInterval(tick, 1000);
   if (data.showClues && n === 1) toast("Parmağını harflerin üzerinde sürükleyerek kelimeleri bul! Türkçeleri ipucu olarak yazıyor 😊", 4000);
 }
@@ -447,7 +479,7 @@ function renderSlots() {
 }
 
 // ---- Karo yerleşimi ----
-// Her kelimenin harfleri ızgarada birbirine komşu (yatay/dikey/çapraz) bir yol olarak yerleştirilir.
+// Her kelimenin harfleri ızgarada birbirine yatay/dikey komşu bir yol olarak yerleştirilir (çapraz yok, KEL-42).
 // Böylece kelime, parmağı başka harflerin üzerinden geçirmeden tek hamlede sürüklenebilir.
 function shuffleArr(a) {
   for (let i = a.length - 1; i > 0; i--) {
@@ -474,21 +506,42 @@ function layoutTiles() {
   // Boşluksuz ızgara: R*C >= n olan en küçük ızgara; eksik hücreler sadece son sırada (ortalanmış).
   const base = Math.min(6, Math.max(n < 3 ? n : 3, Math.ceil(Math.sqrt(n))));
   const colOptions = [base, base + 1, base - 1].filter((c) => c >= Math.min(3, n) && c <= 6);
-  for (let attempt = 0; attempt < 300; attempt++) {
+  G.lastRowAlign = "center";
+  for (let attempt = 0; attempt < 120; attempt++) {
     const C = colOptions[attempt % colOptions.length];
-    const pos = solveGapless(words, n, C);
+    const pos = solveGapless(shuffleArr([...words]), n, C);
     if (pos) {
       G.cols = C; G.rows = Math.ceil(n / C); G.pos = pos;
       G.plan = Object.fromEntries(words.map((w) => [w.idx, w.tiles]));
       return;
     }
   }
-  // Yedek (çok nadir): sırayla, boşluksuz diz. Dokunarak seçim yine çalışır.
-  console.warn("KelimeOyunu: boşluksuz yol yerleşimi bulunamadı, harfler sırayla dizildi.");
+  // Garanti yedek: "yılan" sırası. Satırlar sırayla soldan sağa / sağdan sola gezilir, kelimeler
+  // art arda dizilir; ardışık hücreler hep yatay/dikey komşu olduğu için her kelime yazılabilir.
   const C = base, R = Math.ceil(n / C);
-  const cells = gridCells(n, C);
-  G.cols = C; G.rows = R; G.pos = {}; G.plan = {};
-  words.flatMap((w) => w.tiles).forEach((id, i) => (G.pos[id] = cells[i]));
+  const cells = snakeCells(n, C);
+  G.cols = C; G.rows = R; G.pos = {};
+  G.lastRowAlign = cells.align;
+  const order = shuffleArr([...words]);
+  let i = 0;
+  order.forEach((w) => w.tiles.forEach((id) => (G.pos[id] = cells[i++])));
+  G.plan = Object.fromEntries(words.map((w) => [w.idx, w.tiles]));
+}
+
+// Yılan sırası: son sıra eksikse, yılanın bittiği kenara yaslanır (bağlantı kopmasın)
+function snakeCells(n, C) {
+  const R = Math.ceil(n / C);
+  const cells = [];
+  for (let r = 0; r < R; r++) {
+    const ltr = r % 2 === 0;
+    for (let k = 0; k < C; k++) {
+      if (cells.length >= n) break;
+      cells.push({ r, c: ltr ? k : C - 1 - k });
+    }
+  }
+  const lastLtr = (R - 1) % 2 === 0;
+  cells.align = n % C === 0 ? "center" : lastLtr ? "left" : "right";
+  return cells;
 }
 
 // Kullanılabilir hücreler: tam sıralar + son sırada ortalanmış k hücre
@@ -513,17 +566,17 @@ function solveGapless(words, n, C) {
   gridCells(n, C).forEach(({ r, c }) => (free[r * C + c] = true));
   const owner = new Array(R * C).fill(-1);
   const pos = {};
-  let budget = 4000;
+  let budget = 6000;
 
+  // Sadece 4 yön: sağ, sol, yukarı, aşağı (KEL-42)
+  const DIRS = [[0, 1], [0, -1], [1, 0], [-1, 0]];
   const neighbors = (cell) => {
     const r = Math.floor(cell / C), c = cell % C, out = [];
-    for (let dr = -1; dr <= 1; dr++)
-      for (let dc = -1; dc <= 1; dc++) {
-        if (!dr && !dc) continue;
-        const nr = r + dr, nc = c + dc;
-        if (nr < 0 || nc < 0 || nr >= R || nc >= C) continue;
-        out.push({ cell: nr * C + nc, diag: !!(dr && dc) });
-      }
+    for (const [dr, dc] of DIRS) {
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nc < 0 || nr >= R || nc >= C) continue;
+      out.push({ cell: nr * C + nc });
+    }
     return out;
   };
   const isEmpty = (cell) => free[cell] && owner[cell] < 0;
@@ -555,8 +608,7 @@ function solveGapless(words, n, C) {
     function* rec() {
       if (budget-- <= 0) return;
       if (path.length === L) { found++; yield path.slice(); return; }
-      const nb = shuffleArr(neighbors(path[path.length - 1]).filter((x) => isEmpty(x.cell) && !inPath.has(x.cell)))
-        .sort((a, b) => (a.diag ? 1 : 0) - (b.diag ? 1 : 0) + (Math.random() - 0.5) * 1.4);
+      const nb = shuffleArr(neighbors(path[path.length - 1]).filter((x) => isEmpty(x.cell) && !inPath.has(x.cell)));
       for (const { cell } of nb) {
         path.push(cell); inPath.add(cell);
         yield* rec();
@@ -597,19 +649,44 @@ function solveGapless(words, n, C) {
 
 function isAdjacent(a, b) {
   const p = G.pos[a], q = G.pos[b];
-  return p && q && Math.max(Math.abs(p.r - q.r), Math.abs(p.c - q.c)) === 1;
+  return p && q && Math.abs(p.r - q.r) + Math.abs(p.c - q.c) === 1;   // sadece yatay/dikey
 }
 
-// Karo boyutu: büyük ve rahat dokunulur, ama ızgara ekrana sığacak kadar
+// Hızlı sürüklemede bir karo atlandıysa (aynı satır/sütunda iki uzakta) aradaki karoyu bul
+function tileBetween(a, b) {
+  const p = G.pos[a], q = G.pos[b];
+  if (!p || !q) return null;
+  const dr = q.r - p.r, dc = q.c - p.c;
+  if (!((Math.abs(dr) === 2 && dc === 0) || (Math.abs(dc) === 2 && dr === 0))) return null;
+  const mr = p.r + dr / 2, mc = p.c + dc / 2;
+  const mid = G.tiles.find((t) => !t.used && G.pos[t.id] && G.pos[t.id].r === mr && G.pos[t.id].c === mc);
+  return mid ? mid.id : null;
+}
+
+// Karo boyutu (KEL-44): sayfa genişliğine ve kalan ekran yüksekliğine sığan en büyük boyut.
+// Aralık ve yazı boyutu karoyla orantılı. Çok büyümesin diye 110 px tavan, rahat dokunulsun diye 40 px taban.
+const TILE_MAX = 110, TILE_MIN = 40, TILE_RATIO = 1.07, GAP_RATIO = 0.1;
+const LANDSCAPE = matchMedia("(orientation: landscape) and (max-height: 540px)");
 function tileSize() {
-  const narrow = window.innerWidth <= 420;
-  const compact = G.rows * G.cols > 20;
-  const base = compact ? (narrow ? 50 : 54) : (narrow ? 56 : 66);
-  const gap = compact ? 6 : 8;
-  const app = $("app");
-  const avail = app.clientWidth - 28 - 24; // #app iç boşluğu + .tiles iç boşluğu
-  const tw = Math.max(36, Math.min(base, Math.floor((avail - (G.cols - 1) * gap) / Math.max(G.cols, 1))));
-  return { tw, th: Math.round(tw * 1.07), gap };
+  const cols = Math.max(G.cols, 1), rows = Math.max(G.rows, 1);
+  const app = $("app"), cs = getComputedStyle(app);
+  const pad = 10; // .tiles iç boşluğu (renderTiles ile aynı)
+  const side = LANDSCAPE.matches; // yatay telefon: karolar sağ sütunda
+  let availW = app.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2 * pad;
+  if (side) availW = availW * 0.55 - 14;
+  const byW = availW / (cols + GAP_RATIO * (cols - 1));
+
+  // Yükseklik: ızgaranın üstü ile alt ipucu çubuğu arasında kalan alan (iOS adres çubuğu için visualViewport)
+  const vh = window.visualViewport?.height || window.innerHeight;
+  const box = $("tiles");
+  const top = box.getBoundingClientRect().top + window.scrollY;
+  const actions = document.querySelector("#screen-game .actions");
+  const below = (side || !actions ? 0 : actions.offsetHeight + parseFloat(getComputedStyle(actions).marginTop)) + parseFloat(cs.paddingBottom);
+  const availH = vh - top - below - 2 * pad - 8; // 8: karo gölgesi
+  const byH = availH / (rows * TILE_RATIO + GAP_RATIO * (rows - 1));
+
+  const tw = Math.max(TILE_MIN, Math.floor(Math.min(byW, byH, TILE_MAX)));
+  return { tw, th: Math.round(tw * TILE_RATIO), gap: Math.max(4, Math.round(tw * GAP_RATIO)), pad };
 }
 
 function renderTiles({ animate = false } = {}) {
@@ -620,22 +697,28 @@ function renderTiles({ animate = false } = {}) {
 
   box.replaceChildren();
   const remaining = G.tiles.filter((t) => !t.used);
-  const { tw, th, gap } = tileSize();
+  box.style.display = remaining.length ? "" : "none"; // önce görünür yap, sonra ölç
+  const { tw, th, gap, pad } = tileSize();
   box.style.setProperty("--cols", G.cols);
   box.style.setProperty("--tw", tw + "px");
   box.style.setProperty("--th", th + "px");
   box.style.setProperty("--tf", Math.round(tw * 0.52) + "px");
+  box.style.setProperty("--ts", Math.max(9, Math.round(tw * 0.17)) + "px");
   box.style.gap = gap + "px";
+  box.style.padding = pad + "px";
   box.style.gridTemplateRows = `repeat(${G.rows}, var(--th))`;
-  box.style.display = remaining.length ? "" : "none";
   // Sürükleme sırasında seçilen harfleri birleştiren çizgi
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.classList.add("trail");
   svg.append(document.createElementNS("http://www.w3.org/2000/svg", "polyline"));
   box.append(svg);
+  const sh = el("button", "shuffle-btn", "🔀");
+  sh.type = "button"; sh.title = "Karıştır"; sh.setAttribute("aria-label", "Harfleri karıştır");
+  sh.addEventListener("click", shuffleTiles);
+  box.append(sh);
   const glowing = G.glowId !== undefined && Date.now() < G.glowUntil ? G.glowId : -1;
   const lastRowCount = remaining.length - (G.rows - 1) * G.cols;
-  const halfShift = (G.cols - lastRowCount) % 2 === 1;
+  const halfShift = G.lastRowAlign === "center" && (G.cols - lastRowCount) % 2 === 1;
   remaining.forEach((t) => {
     const b = el("button", "tile");
     b.dataset.id = t.id;
@@ -708,8 +791,8 @@ let drag = null;
 function tileAt(x, y) {
   for (const b of tilesBox.querySelectorAll(".tile:not(.used)")) {
     const r = b.getBoundingClientRect();
-    // Kenarlardan %22 içeride algıla: çapraz geçerken yanlışlıkla komşu harf seçilmesin
-    const ix = r.width * 0.22, iy = r.height * 0.22;
+    // Kenarlardan %10 içeride algıla (çapraz geçiş olmadığı için geniş alan yeterli)
+    const ix = r.width * 0.1, iy = r.height * 0.1;
     if (x > r.left + ix && x < r.right - ix && y > r.top + iy && y < r.bottom - iy) return +b.dataset.id;
   }
   return null;
@@ -737,6 +820,12 @@ tilesBox.addEventListener("pointermove", (e) => {
   else if (!G.selected.includes(id) && (!G.selected.length || isAdjacent(G.selected.at(-1), id))) {
     G.selected.push(id);
     Sfx.tap(G.selected.length - 1);
+  }
+  else if (!G.selected.includes(id) && G.selected.length) {
+    const mid = tileBetween(G.selected.at(-1), id);   // atlanan ara karo
+    if (mid === null || G.selected.includes(mid)) return;
+    G.selected.push(mid, id);
+    Sfx.tap(G.selected.length - 2); Sfx.tap(G.selected.length - 1);
   }
   else return;
   drag.moved = true;
@@ -932,14 +1021,14 @@ $("btn-letter").addEventListener("click", async () => {
   if (await spend(HINT_LETTER_COST)) { giveLetterHint(); G.hintsUsed++; resetIdle(); }
 });
 
-$("btn-shuffle").addEventListener("click", () => {
+// 🔀 Karıştır: karo ızgarasının köşesindeki küçük düğme (renderTiles her çizimde ekler)
+function shuffleTiles() {
+  if (!G || G.done || G.locked) return;
   G.selected = [];
   layoutTiles();
   renderTiles({ animate: true });
   renderCurrent();
-});
-
-$("btn-clear").addEventListener("click", () => { G.selected = []; renderCurrent(); });
+}
 
 function resetIdle() {
   G.nextAutoHint = Date.now() + AUTO_HINT_REPEAT;
@@ -948,7 +1037,7 @@ function resetIdle() {
 
 // Oyuncu uzun süre ilerleme kaydedemezse ücretsiz otomatik ipucu
 function tick() {
-  if (!G || G.done) return;
+  if (!G || G.done || G.pausedAt) return;
   const now = Date.now();
   const idle = now - G.lastProgress;
   if (idle > 15000) $("btn-letter").classList.add("attention");
@@ -1028,7 +1117,17 @@ function confetti() {
   }
 }
 
-window.addEventListener("resize", () => { if (G && $("screen-game").classList.contains("active")) { renderTiles(); renderCurrent(); } });
+// Ekran boyutu değişince karoları yeniden ölçekle (döndürme, iOS adres çubuğu, pencere)
+let resizeRaf = 0;
+function onViewportChange() {
+  cancelAnimationFrame(resizeRaf);
+  resizeRaf = requestAnimationFrame(() => {
+    if (G && $("screen-game").classList.contains("active") && !drag) { renderTiles(); renderCurrent(); }
+  });
+}
+window.addEventListener("resize", onViewportChange);
+window.addEventListener("orientationchange", onViewportChange);
+window.visualViewport?.addEventListener("resize", onViewportChange);
 
 // ---- Klavye desteği (bilgisayarda) ----
 document.addEventListener("keydown", (e) => {

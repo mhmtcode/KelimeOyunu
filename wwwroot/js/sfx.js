@@ -120,6 +120,9 @@ const Speech = (() => {
     speechSynthesis.addEventListener?.("voiceschanged", pickVoice);
   }
 
+  // Okuma hızı (Ayarlar): 0.9 normal, 0.7 yavaş
+  let rate = parseFloat(localStorage.getItem("ko-rate")) || 0.9;
+
   function hintOnce(msg) {
     if (warned) return;
     warned = true;
@@ -132,7 +135,7 @@ const Speech = (() => {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "de-DE";
     if (voice) u.voice = voice;
-    u.rate = 0.9;
+    u.rate = rate;
     let started = false;
     u.onstart = () => { started = true; };
     // iOS: hiç başlamazsa büyük ihtimalle sessiz mod / kilit
@@ -145,6 +148,8 @@ const Speech = (() => {
   }
 
   return {
+    get rate() { return rate; },
+    setRate(r) { rate = r; localStorage.setItem("ko-rate", String(r)); },
     /** Dokunuş içinde neredeyse sessiz bir cümle konuşturarak iOS kilidini açar. */
     unlock() {
       if (!supported || unlocked) return;

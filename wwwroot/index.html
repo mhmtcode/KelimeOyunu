@@ -99,7 +99,10 @@
   <!-- Oyun -->
   <section id="screen-game" class="screen">
     <header class="topbar">
-      <button class="icon-btn" id="btn-back" title="Haritaya dön">☰</button>
+      <div class="top-btns">
+        <button class="icon-btn" id="btn-back" title="Haritaya dön" aria-label="Haritaya dön">☰</button>
+        <button class="icon-btn" id="btn-settings" title="Ayarlar" aria-label="Ayarlar">⚙️</button>
+      </div>
       <div class="level-info">
         <div class="level-no">Bölüm <b id="g-level">1</b></div>
         <div class="stage" id="g-stage"></div>
@@ -122,12 +125,8 @@
     <div id="tiles" class="tiles"></div>
 
     <div class="actions">
-      <button class="action" id="btn-shuffle" title="Karıştır"><span class="ico">🔀</span><span>Karıştır</span></button>
-      <button class="action" id="btn-clear" title="Temizle"><span class="ico">⌫</span><span>Sil</span></button>
       <button class="action" id="btn-meaning" title="Bir kelimenin Türkçesini göster"><span class="ico">🇹🇷</span><span>Anlam <small>🪙10</small></span></button>
       <button class="action" id="btn-letter" title="Bir harf aç"><span class="ico">💡</span><span>Harf <small>🪙25</small></span></button>
-      <button class="action" id="btn-sound" title="Almanca sesli okuma"><span class="ico" id="sound-ico">🔊</span><span>Okuma</span></button>
-      <button class="action" id="btn-sfx" title="Ses efektleri"><span class="ico" id="sfx-ico">🎵</span><span>Efekt</span></button>
     </div>
   </section>
 
@@ -157,7 +156,10 @@
 
       <h3>Öğrendiğin kelimeler: <span id="acc-learned">0</span></h3>
       <div class="acc-cefr" id="acc-cefr"></div>
-      <button class="btn" id="btn-acc-dict" type="button">📖 Sözlüğüme git</button>
+      <div class="acc-links">
+        <button class="btn" id="btn-acc-dict" type="button">📖 Sözlüğüm</button>
+        <button class="btn" id="btn-acc-settings" type="button">⚙️ Ayarlar</button>
+      </div>
 
       <p class="acc-dates" id="acc-dates"></p>
     </div>
@@ -236,6 +238,31 @@
       <button class="btn primary" id="btn-code-ok" type="button">Kaydettim ▶</button>
     </div>
     <p class="muted">Kodu daha sonra 👤 Hesabım sayfasında da görebilirsin.</p>
+  </div>
+</div>
+
+<!-- Ayarlar (KEL-43) -->
+<div id="settings-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="card ios-card settings-card">
+    <h2 id="settings-title">⚙️ Ayarlar</h2>
+    <label class="switch-row">
+      <span><b>🔊 Almanca sesli okuma</b><small>Bulunan kelime yüksek sesle okunur</small></span>
+      <input type="checkbox" id="set-sound"><i class="switch" aria-hidden="true"></i>
+    </label>
+    <label class="switch-row">
+      <span><b>🎵 Ses efektleri</b><small>Harf, doğru/yanlış ve bölüm sonu sesleri</small></span>
+      <input type="checkbox" id="set-sfx"><i class="switch" aria-hidden="true"></i>
+    </label>
+    <div class="set-row">
+      <span><b>🐢 Okuma hızı</b></span>
+      <div class="seg" id="set-rate" role="radiogroup" aria-label="Okuma hızı">
+        <button type="button" data-rate="0.7" role="radio">Yavaş</button>
+        <button type="button" data-rate="0.9" role="radio">Normal</button>
+      </div>
+    </div>
+    <button class="btn" id="btn-sound-test" type="button">🔈 Sesi test et</button>
+    <p class="muted">iPhone'da ses gelmiyorsa telefonun yanındaki sessiz mod düğmesini kontrol et.</p>
+    <button class="btn primary" id="btn-settings-close" type="button">Tamam</button>
   </div>
 </div>
 

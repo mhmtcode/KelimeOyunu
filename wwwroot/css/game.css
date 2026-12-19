@@ -107,7 +107,8 @@ body.theme-7 { --bg1: #30cfd0; --bg2: #330867; }
 @keyframes bump { 50% { transform: scale(1.25); } }
 .level-info { text-align: center; }
 .level-no { font-size: 20px; font-weight: 800; }
-.stage { font-size: 12px; opacity: 0.9; font-weight: 700; }
+.stage { font-size: 12px; opacity: 0.9; font-weight: 700; white-space: nowrap; }
+#screen-game .level-info { min-width: 0; }
 
 .progress { height: 10px; background: rgba(0, 0, 0, 0.2); border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
 .progress-bar { height: 100%; width: 0; background: linear-gradient(90deg, #fff176, #69f0ae); transition: width 0.5s; }
@@ -193,13 +194,13 @@ body.theme-7 { --bg1: #30cfd0; --bg2: #330867; }
   stroke-linecap: round; stroke-linejoin: round;
 }
 .tile {
-  width: var(--tw); height: var(--th); border-radius: 12px; border: 0; cursor: pointer; position: relative;
+  width: var(--tw); height: var(--th); border-radius: calc(var(--tw) * 0.18); border: 0; cursor: pointer; position: relative;
   background: linear-gradient(180deg, #fffdf6, var(--tile));
   box-shadow: 0 5px 0 var(--tile-edge), 0 7px 10px rgba(0, 0, 0, 0.25);
   color: var(--ink); font: inherit; font-size: var(--tf); font-weight: 900;
   transition: transform 0.12s, opacity 0.3s;
 }
-.tile sub { position: absolute; right: 6px; bottom: 3px; font-size: 11px; font-weight: 800; opacity: 0.6; }
+.tile sub { position: absolute; right: 8%; bottom: 4%; font-size: var(--ts, 11px); font-weight: 800; opacity: 0.6; line-height: 1; }
 .tile:active { transform: translateY(3px); }
 .tile.selected { background: linear-gradient(180deg, #fff59d, #ffd54f); transform: translateY(-4px); box-shadow: 0 5px 0 #d4a10f, 0 10px 14px rgba(0,0,0,.3); }
 .tile.used { opacity: 0; transform: scale(0.3) rotate(20deg); pointer-events: none; }
@@ -212,17 +213,16 @@ body.theme-7 { --bg1: #30cfd0; --bg2: #330867; }
 }
 
 /* ---------- Aksiyon butonları ---------- */
-.actions { display: flex; justify-content: center; gap: 4px; margin-top: 14px; flex-wrap: wrap; }
+.actions { display: flex; justify-content: center; gap: 12px; margin-top: 14px; }
 .action {
-  border: 0; border-radius: 16px; background: rgba(255, 255, 255, 0.95); color: var(--ink);
-  flex: 1 1 0; min-width: 44px; max-width: 54px; min-height: 44px; padding: 5px 1px; border-radius: 13px;
-  font: inherit; font-weight: 800; font-size: 11px; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border: 0; background: rgba(255, 255, 255, 0.95); color: var(--ink);
+  flex: 0 1 150px; min-height: 52px; padding: 6px 14px; border-radius: 16px;
+  font: inherit; font-weight: 800; font-size: 16px; cursor: pointer;
+  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px;
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
 }
-.action .ico { font-size: 19px; }
-.action small { font-size: 9px; }
-.action small { color: #b07d00; }
+.action .ico { font-size: 24px; }
+.action small { font-size: 12px; color: #b07d00; }
 .action:active { transform: translateY(3px); }
 .action.attention { animation: pulse 1s infinite; background: #fff59d; }
 
@@ -279,7 +279,6 @@ body.theme-7 { --bg1: #30cfd0; --bg2: #330867; }
 .dict-item .tr { color: #6b5d80; font-weight: 600; }
 .dict-item .meta { font-size: 11px; font-weight: 800; color: #999; text-align: right; }
 .dict-item .meta .hard { color: var(--die); }
-.dict-item .meta .box { color: #e0a800; letter-spacing: 1px; }
 .dict-filter { flex-wrap: wrap; }
 .done-words .again { color: var(--die); font-weight: 800; }
 .empty { text-align: center; opacity: 0.9; padding: 30px; }
@@ -353,3 +352,67 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
 .code-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .logout-btn { display: block; margin: 6px auto 20px; background: rgba(255,255,255,.25); color: #fff; box-shadow: none; }
 .btn.danger { background: var(--die); color: #fff; }
+
+/* ---------- Büyük karolar, Ayarlar, sade alt çubuk (KEL-42/43/44) ---------- */
+#app:has(#screen-game.active) { max-width: 640px; }
+.top-btns { display: flex; gap: 6px; }
+.shuffle-btn {
+  position: absolute; top: -12px; right: -12px; z-index: 3;
+  width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer; font-size: 18px;
+  background: #fff; color: var(--ink); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2), 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+.shuffle-btn:active { transform: translateY(2px); }
+.acc-links { display: flex; gap: 8px; }
+.acc-links .btn { flex: 1; }
+.settings-card { display: grid; gap: 12px; text-align: left; }
+.settings-card h2 { margin: 0; }
+.settings-card .btn { justify-self: stretch; }
+.switch-row, .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+.switch-row span, .set-row span { display: grid; gap: 2px; }
+.switch-row small { font-size: 12px; opacity: 0.7; font-weight: 600; }
+.switch-row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch { flex: 0 0 auto; width: 52px; height: 30px; border-radius: 99px; background: #d9cfe8; position: relative; transition: background 0.2s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.25); transition: transform 0.2s; }
+.switch-row input:checked + .switch { background: var(--das); }
+.switch-row input:checked + .switch::after { transform: translateX(22px); }
+.switch-row input:focus-visible + .switch { outline: 3px solid var(--der); outline-offset: 2px; }
+.seg { display: flex; background: #eee6f7; border-radius: 12px; padding: 3px; }
+.seg button { border: 0; background: none; font: inherit; font-weight: 800; padding: 6px 12px; border-radius: 9px; cursor: pointer; color: var(--ink); }
+.seg button.active { background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.15); }
+
+/* KEL-41: sözlükte yıldızlar taşmasın */
+.dict-item { gap: 10px; }
+.dict-item > div:first-child { flex: 1; min-width: 0; }
+.dict-item .de, .dict-item .tr { overflow-wrap: break-word; }
+.dict-item .de.long { font-size: 15px; }
+.dict-item .de.xlong { font-size: 13px; }
+.dict-item .meta { flex-shrink: 0; white-space: nowrap; }
+.dict-item .meta .stars { color: #e0a800; letter-spacing: 0; font-size: 12px; font-family: system-ui, sans-serif; }
+
+/* ---------- Kısa ekranlar: karolara daha çok yer (KEL-44) ---------- */
+@media (max-height: 820px) {
+  #screen-game .topbar { margin-bottom: 6px; }
+  #screen-game .slots { min-height: 0; gap: 5px; }
+  #screen-game .current-wrap { height: 48px; margin: 6px 0 4px; }
+  #screen-game .current { min-height: 40px; font-size: 26px; }
+  #screen-game .actions { margin-top: 8px; }
+  #screen-game .action { min-height: 46px; }
+  #screen-game .slot-clue { margin-top: 1px; }
+}
+
+/* ---------- Yatay telefon: kelimeler solda, karolar sağda ---------- */
+@media (orientation: landscape) and (max-height: 540px) {
+  #app:has(#screen-game.active) { max-width: 980px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  #screen-game.active {
+    display: grid; column-gap: 14px; align-items: start;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "top top" "prog prog" "slots tiles" "cur tiles" "act tiles";
+    grid-template-rows: auto auto auto auto 1fr;
+  }
+  #screen-game .topbar { grid-area: top; }
+  #screen-game .progress { grid-area: prog; }
+  #screen-game .slots { grid-area: slots; }
+  #screen-game .current-wrap { grid-area: cur; }
+  #screen-game .tiles { grid-area: tiles; margin: 0; }
+  #screen-game .actions { grid-area: act; }
+}
