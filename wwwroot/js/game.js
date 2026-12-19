@@ -230,7 +230,7 @@ async function startLevel(n) {
     data,
     words: data.words.map((w, i) => ({ ...w, idx: i, key: w.letters.join(""), solved: false, revealed: new Set(), clue: data.showClues })),
     tiles: data.tiles.map((t) => ({ ...t, used: false })),
-    order: data.tiles.map((t) => t.id),
+    pos: {}, plan: {}, rows: 1, cols: 1,
     selected: [],
     hintsUsed: 0,
     wordPoints: 0,
@@ -248,6 +248,7 @@ async function startLevel(n) {
   $("g-stage").textContent = data.stage;
   $("g-coins").textContent = player.coins;
   updateScore();
+  layoutTiles();
   renderSlots();
   renderTiles();
   renderCurrent();
@@ -298,21 +299,121 @@ function renderSlots() {
   });
 }
 
+// ---- Karo yerleşimi ----
+// Her kelimenin harfleri ızgarada birbirine komşu (yatay/dikey/çapraz) bir yol olarak yerleştirilir.
+// Böylece kelime, parmağı başka harflerin üzerinden geçirmeden tek hamlede sürüklenebilir.
+function shuffleArr(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function layoutTiles() {
+  const open = G.words.filter((w) => !w.solved);
+  // Kalan karoları açık kelimelere dağıt (kalan harfler her zaman tam olarak bu kelimelerin harfleridir)
+  const pool = G.tiles.filter((t) => !t.used).map((t) => t.id);
+  const words = open.map((w) => ({
+    idx: w.idx,
+    tiles: w.letters.map((l) => {
+      const k = pool.findIndex((id) => G.tiles[id].letter === l);
+      return pool.splice(k, 1)[0];
+    }),
+  }));
+  const n = words.reduce((s, w) => s + w.tiles.length, 0);
+  if (!n) return;
+
+  let C = Math.min(6, Math.max(3, Math.ceil(Math.sqrt(n * 1.2))));
+  let R = Math.max(1, Math.ceil((n * 1.15) / C));
+  for (let grow = 0; grow < 8; grow++, R++) {
+    for (let attempt = 0; attempt < 300; attempt++) {
+      const pos = tryPlace(words, R, C);
+      if (pos) {
+        G.rows = R; G.cols = C; G.pos = pos;
+        G.plan = Object.fromEntries(words.map((w) => [w.idx, w.tiles]));
+        return;
+      }
+    }
+  }
+  // Çok nadir: yerleşim bulunamazsa sırayla diz (dokunarak seçim yine çalışır)
+  G.cols = C; G.rows = Math.ceil(n / C); G.pos = {}; G.plan = {};
+  words.flatMap((w) => w.tiles).forEach((id, i) => (G.pos[id] = { r: Math.floor(i / C), c: i % C }));
+}
+
+function tryPlace(words, R, C) {
+  const grid = new Array(R * C).fill(-1);
+  const pos = {};
+  const order = shuffleArr([...words]).sort((a, b) => b.tiles.length - a.tiles.length);
+  for (const w of order) {
+    const L = w.tiles.length;
+    const starts = shuffleArr(grid.map((v, i) => (v < 0 ? i : -1)).filter((i) => i >= 0)).slice(0, 10);
+    let path = null;
+    for (const s of starts) { path = findPath(grid, R, C, s, L); if (path) break; }
+    if (!path) return null;
+    path.forEach((cell, k) => {
+      grid[cell] = w.tiles[k];
+      pos[w.tiles[k]] = { r: Math.floor(cell / C), c: cell % C };
+    });
+  }
+  return pos;
+}
+
+function findPath(grid, R, C, start, L) {
+  const path = [start];
+  const inPath = new Set(path);
+  let steps = 0;
+  const rec = () => {
+    if (path.length === L) return true;
+    if (++steps > 2500) return false;
+    const cur = path[path.length - 1];
+    const r = Math.floor(cur / C), c = cur % C;
+    const nb = [];
+    for (let dr = -1; dr <= 1; dr++)
+      for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr < 0 || nc < 0 || nr >= R || nc >= C) continue;
+        const cell = nr * C + nc;
+        if (grid[cell] < 0 && !inPath.has(cell)) nb.push({ cell, diag: dr && dc });
+      }
+    // Yatay/dikey adımlar biraz daha olası (sürüklemesi daha kolay)
+    shuffleArr(nb).sort((a, b) => (a.diag ? 1 : 0) - (b.diag ? 1 : 0) + (Math.random() - 0.5) * 1.4);
+    for (const { cell } of nb) {
+      path.push(cell); inPath.add(cell);
+      if (rec()) return true;
+      path.pop(); inPath.delete(cell);
+    }
+    return false;
+  };
+  return rec() ? path : null;
+}
+
+function isAdjacent(a, b) {
+  const p = G.pos[a], q = G.pos[b];
+  return p && q && Math.max(Math.abs(p.r - q.r), Math.abs(p.c - q.c)) === 1;
+}
+
 function renderTiles() {
   const box = $("tiles");
   box.replaceChildren();
-  const remaining = G.order.map((id) => G.tiles[id]).filter((t) => !t.used);
-  const n = remaining.length;
-  const cols = Math.min(6, Math.max(3, Math.ceil(Math.sqrt(n * 1.3))));
-  box.style.setProperty("--cols", Math.min(cols, Math.max(n, 1)));
-  box.style.display = n ? "" : "none";
-  box.classList.toggle("compact", n > 20);
+  const remaining = G.tiles.filter((t) => !t.used);
+  box.style.setProperty("--cols", G.cols);
+  box.style.gridTemplateRows = `repeat(${G.rows}, var(--th))`;
+  box.style.display = remaining.length ? "" : "none";
+  box.classList.toggle("compact", G.rows * G.cols > 20);
+  // Sürükleme sırasında seçilen harfleri birleştiren çizgi
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.classList.add("trail");
+  svg.append(document.createElementNS("http://www.w3.org/2000/svg", "polyline"));
+  box.append(svg);
   remaining.forEach((t) => {
     const b = el("button", "tile");
     b.dataset.id = t.id;
+    const p = G.pos[t.id];
+    if (p) { b.style.gridRow = p.r + 1; b.style.gridColumn = p.c + 1; }
     b.append(document.createTextNode(t.letter), el("sub", null, String(t.points)));
     if (G.selected.includes(t.id)) b.classList.add("selected");
-    b.addEventListener("click", () => tapTile(t.id));
     box.append(b);
   });
 }
@@ -326,7 +427,84 @@ function renderCurrent(state) {
   c.className = "current" + (state ? " " + state : "");
   c.textContent = currentString();
   document.querySelectorAll(".tile").forEach((b) => b.classList.toggle("selected", G.selected.includes(+b.dataset.id)));
+  drawTrail();
 }
+
+function drawTrail() {
+  const box = $("tiles");
+  const line = box.querySelector(".trail polyline");
+  if (!line) return;
+  const base = box.getBoundingClientRect();
+  const pts = G.selected
+    .map((id) => box.querySelector(`.tile[data-id="${id}"]`))
+    .filter(Boolean)
+    .map((b) => {
+      const r = b.getBoundingClientRect();
+      return `${r.left + r.width / 2 - base.left},${r.top + r.height / 2 - base.top}`;
+    });
+  line.setAttribute("points", pts.join(" "));
+}
+
+// ---- Parmakla / fareyle sürükleyerek harf seçme ----
+// Bir harfe basılı tut, diğer harflerin üzerinden geçir, bırakınca kelime kontrol edilir.
+// Geri gitmek için bir önceki harfe dönmen yeterli. Tek tek dokunmak da hâlâ çalışır.
+const tilesBox = $("tiles");
+let drag = null;
+
+function tileAt(x, y) {
+  for (const b of tilesBox.querySelectorAll(".tile:not(.used)")) {
+    const r = b.getBoundingClientRect();
+    // Kenarlardan %22 içeride algıla: çapraz geçerken yanlışlıkla komşu harf seçilmesin
+    const ix = r.width * 0.22, iy = r.height * 0.22;
+    if (x > r.left + ix && x < r.right - ix && y > r.top + iy && y < r.bottom - iy) return +b.dataset.id;
+  }
+  return null;
+}
+
+tilesBox.addEventListener("pointerdown", (e) => {
+  if (!G || G.done || G.locked) return;
+  const b = e.target.closest(".tile");
+  if (!b || b.classList.contains("used")) return;
+  e.preventDefault();
+  tilesBox.setPointerCapture(e.pointerId);
+  const id = +b.dataset.id;
+  const pos = G.selected.indexOf(id);
+  drag = { id, moved: false, tapRemove: pos >= 0 };
+  if (pos >= 0) G.selected.splice(pos + 1); // seçili harften devam et
+  else G.selected.push(id);
+  renderCurrent();
+});
+
+tilesBox.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const id = tileAt(e.clientX, e.clientY);
+  if (id === null || id === G.selected.at(-1)) return;
+  if (id === G.selected.at(-2)) G.selected.pop();          // geri sürükleme = son harfi bırak
+  else if (!G.selected.includes(id) && (!G.selected.length || isAdjacent(G.selected.at(-1), id))) G.selected.push(id);
+  else return;
+  drag.moved = true;
+  renderCurrent();
+});
+
+function endDrag() {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  if (!d.moved) {
+    // Sürüklemeden bırakıldı: klasik dokunma davranışı
+    if (d.tapRemove) G.selected.splice(G.selected.indexOf(d.id));
+    return evaluate();
+  }
+  const cur = currentString();
+  const match = G.words.find((w) => !w.solved && w.key === cur);
+  if (match) return solve(match);
+  if (!cur) return renderCurrent();
+  G.locked = true;
+  renderCurrent("wrong");
+  setTimeout(() => { G.selected = []; G.locked = false; renderCurrent(); }, 450);
+}
+tilesBox.addEventListener("pointerup", endDrag);
+tilesBox.addEventListener("pointercancel", endDrag);
 
 function tapTile(id) {
   if (G.done || G.locked) return;
@@ -366,6 +544,8 @@ function solve(w) {
 
   // Kullanılan karoları uçur
   const used = G.selected.slice();
+  const planned = G.plan[w.idx];
+  const keepLayout = planned && planned.length === used.length && planned.every((id) => used.includes(id));
   used.forEach((id) => {
     G.tiles[id].used = true;
     document.querySelector(`.tile[data-id="${id}"]`)?.classList.add("used");
@@ -379,7 +559,8 @@ function solve(w) {
     $("combo").textContent = `🔥 Kombo x${mult.toFixed(2).replace(/\.?0+$/, "")}`;
     setTimeout(() => ($("combo").textContent = ""), 1800);
   }
-  setTimeout(() => { renderCurrent(); renderTiles(); }, 350);
+  // Oyuncu kelimeyi farklı karolarla yazdıysa kalan harfleri yeniden yerleştir (asla tıkanma olmasın)
+  setTimeout(() => { if (!keepLayout) layoutTiles(); renderCurrent(); renderTiles(); }, 350);
 
   renderSlots();
   updateScore();
@@ -461,12 +642,13 @@ function giveLetterHint() {
   w.revealed.add(i);
   w.clue = true; // harf açılınca anlamı da göster
   renderSlots();
-  glowLetter(w.letters[i]);
+  glowLetter(w.letters[i], G.plan[w.idx]?.[i]);
   return true;
 }
 
-function glowLetter(letter) {
-  const tile = G.tiles.find((t) => !t.used && t.letter === letter && !G.selected.includes(t.id));
+function glowLetter(letter, plannedId) {
+  const tile = (plannedId !== undefined && !G.tiles[plannedId].used ? G.tiles[plannedId] : null)
+    || G.tiles.find((t) => !t.used && t.letter === letter && !G.selected.includes(t.id));
   if (!tile) return;
   const b = document.querySelector(`.tile[data-id="${tile.id}"]`);
   b?.classList.add("glow");
@@ -484,12 +666,10 @@ $("btn-letter").addEventListener("click", async () => {
 });
 
 $("btn-shuffle").addEventListener("click", () => {
-  const o = G.order;
-  for (let i = o.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [o[i], o[j]] = [o[j], o[i]];
-  }
+  G.selected = [];
+  layoutTiles();
   renderTiles();
+  renderCurrent();
 });
 
 $("btn-clear").addEventListener("click", () => { G.selected = []; renderCurrent(); });
