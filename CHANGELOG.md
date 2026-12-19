@@ -1,7 +1,7 @@
 # Değişiklik günlüğü
 
 Sürümler [Semantic Versioning](https://semver.org/lang/tr/) ile numaralanır: yeni özellik → MINOR, hata düzeltme → PATCH, uyumsuz büyük değişiklik → MAJOR.
-Sürüm numarası `KelimeOyunu.csproj` içindeki `<Version>` alanındadır; oyunun giriş ekranında, Ayarlar'da ve `/api/version` adresinde görünür.
+`KelimeOyunu.csproj` içinde sadece MAJOR.MINOR (`<VersionBase>`) yazılır; PATCH her başarılı yayında otomatik artar ve GitHub Release notları otomatik oluşur (KEL-48). Bu dosyada MINOR/MAJOR sürümler özetlenir.
 Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 
 ## [1.1.0] - 2026-12-19
@@ -17,6 +17,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 - KEL-24 GitHub Actions ile otomatik yayın, yayın öncesi veritabanı yedeği, `/health`
 - KEL-40 Güvenli giriş: gizli cihaz anahtarı, benzersiz isim, kurtarma kodu, 👤 Hesabım sayfası
 - KEL-43 ⚙️ Ayarlar: sesli okuma, efektler, okuma hızı, ses testi
+- KEL-48 Otomatik sürüm: her yayında son hane artar, etiket ve GitHub Release otomatik
 - KEL-46 🏆 Skor tablosu: tüm zamanlar / bu hafta, dil seviyesi rozeti, kendi sıram
 - KEL-39 Sürüm numarası, `/api/version`, bu değişiklik günlüğü
 

@@ -126,9 +126,11 @@ Haritadaki 🏆 **Skorlar** butonuyla (giriş ekranında ilk 3 + "Tümünü gör
 
 ## Sürüm
 
-- Sürüm numarası `KelimeOyunu.csproj` → `<Version>` (Semantic Versioning: yeni özellik → MINOR, hata düzeltme → PATCH). Giriş ekranının altında, ⚙️ Ayarlar'da, `/api/version` ve `/health` cevabında görünür. Git ile derlenince sona commit eki gelir (`1.1.0+abc1234`).
-- Yapılan her şey [CHANGELOG.md](CHANGELOG.md) dosyasına Jira anahtarıyla yazılır. Jira'da her bilet "Düzeltme sürümü" (Fix Version) alanıyla bir sürüme bağlıdır.
-- Sürüm çıkarmak: `<Version>` ve CHANGELOG'u güncelle, commit + push, sonra `git tag v1.1.0 && git push origin v1.1.0`, GitHub'da bu etiketten bir Release oluştur ve Jira'da sürümü "Yayınla".
+- Sürüm numarası `MAJOR.MINOR.PATCH` (Semantic Versioning). `KelimeOyunu.csproj` içinde **sadece** `<VersionBase>1.1</VersionBase>` yazar; son hane (PATCH) otomatik artar (KEL-48). Giriş ekranının altında, ⚙️ Ayarlar'da, `/api/version` ve `/health` cevabında görünür. Yerel derlemede `1.1.0-dev` görünür.
+- **Otomatik artış:** `master`'a her push'ta GitHub Actions son `v1.1.*` etiketine bakar ve 1 ekler (yoksa `v1.1.0`). Yayın ve sağlık kontrolü başarılı olursa `v1.1.N` etiketi ve GitHub Release (otomatik sürüm notlarıyla) oluşturulur. Repoya commit atılmaz. Aynı commit için "Run workflow" tekrar çalıştırılırsa sürüm artmaz. Yayın başarısız olursa etiket oluşmaz ve numara boşa gitmez.
+- **Yeni özellik grubu (MINOR):** `<VersionBase>` değerini `1.1` → `1.2` yap, `CHANGELOG.md`'ye `[1.2.0]` bölümü ekle ve push et; ilk yayın `v1.2.0` olur. Jira'da sürümü "Yayınla".
+- Workflow etiket ve Release için `permissions: contents: write` kullanır. Etiket push'u workflow'u tekrar tetiklemez (`tags` tetikleyicisi yok).
+- Yapılan her şey [CHANGELOG.md](CHANGELOG.md) dosyasına Jira anahtarıyla yazılır. Jira'da her bilet "Düzeltme sürümü" (Fix Version) alanıyla bir sürüme bağlıdır. Küçük düzeltmelerin listesi GitHub Release notlarında otomatik oluşur.
 
 ## Telefona yükleme (PWA)
 

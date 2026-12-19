@@ -4,8 +4,12 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- Sürüm (KEL-39): yeni özellik → MINOR, hata düzeltme → PATCH. CHANGELOG.md ile birlikte güncelle. -->
-    <Version>1.1.0</Version>
+    <!-- Sürüm (KEL-39, KEL-48): burada sadece MAJOR.MINOR yazılır. Son hane (PATCH) her
+         başarılı yayında GitHub Actions tarafından git etiketinden hesaplanır (v1.1.0, v1.1.1, ...).
+         Yeni özellik grubu için "1.1" → "1.2" yap ve CHANGELOG.md'ye bölüm ekle.
+         Yerel derlemede sürüm "1.1.0-dev" görünür. -->
+    <VersionBase>1.1</VersionBase>
+    <Version>$(VersionBase).0-dev</Version>
   </PropertyGroup>
 
   <ItemGroup>

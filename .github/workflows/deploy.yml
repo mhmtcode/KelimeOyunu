@@ -3,6 +3,10 @@
 # Repo herkese açık: sunucu adresi, kullanıcı ve SSH anahtarı SADECE
 # GitHub → Settings → Secrets and variables → Actions → Repository secrets içinde durur:
 # SSH_HOST, SSH_USER, SSH_KEY (diğer projelerdeki düzenle aynı).
+#
+# Sürüm (KEL-48): csproj'daki <VersionBase> (ör. 1.1) + son etiketten hesaplanan PATCH.
+# Başarılı yayından sonra vX.Y.Z etiketi ve GitHub Release otomatik oluşturulur.
+# Repoya commit atılmaz. Etiket push'u bu workflow'u tekrar tetiklemez (tags tetikleyicisi yok).
 name: Deploy
 
 on:
@@ -11,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # sadece etiket + Release oluşturmak için (KEL-48)
 
 concurrency:
   group: production
@@ -30,6 +34,26 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # önceki sürüm etiketlerini görmek için
+
+      - name: Sürüm numarasını hesapla
+        id: ver
+        run: |
+          BASE=$(sed -n 's:.*<VersionBase>\([0-9]*\.[0-9]*\)</VersionBase>.*:\1:p' KelimeOyunu.csproj)
+          if ! [[ "$BASE" =~ ^[0-9]+\.[0-9]+$ ]]; then echo "::error::csproj'da <VersionBase>X.Y</VersionBase> bulunamadı"; exit 1; fi
+          # Bu commit zaten bir sürüm aldıysa (ör. elle tekrar çalıştırma) aynı sürümü kullan.
+          SAME=$(git tag --points-at HEAD -l "v$BASE.*" | sed "s/^v$BASE\.//" | grep -E '^[0-9]+$' | sort -n | tail -1 || true)
+          if [ -n "$SAME" ]; then
+            V="$BASE.$SAME"; NEW=false
+          else
+            LAST=$(git tag -l "v$BASE.*" | sed "s/^v$BASE\.//" | grep -E '^[0-9]+$' | sort -n | tail -1 || true)
+            if [ -z "$LAST" ]; then V="$BASE.0"; else V="$BASE.$((LAST + 1))"; fi
+            NEW=true
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "new=$NEW" >> "$GITHUB_OUTPUT"
+          echo "Sürüm: v$V (yeni etiket: $NEW)"
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -38,10 +62,11 @@ jobs:
       - name: Derle
         run: |
           dotnet restore KelimeOyunu.csproj
-          dotnet build KelimeOyunu.csproj -c Release --no-restore
+          dotnet build KelimeOyunu.csproj -c Release --no-restore \
+            -p:Version=${{ steps.ver.outputs.version }} -p:SourceRevisionId=${{ github.sha }}
 
       - name: Yayın dosyalarını hazırla
-        run: dotnet publish KelimeOyunu.csproj -c Release --no-build -o publish
+        run: dotnet publish KelimeOyunu.csproj -c Release --no-build -o publish -p:Version=${{ steps.ver.outputs.version }}
 
       - name: SSH ayarla
         env:
@@ -95,6 +120,15 @@ jobs:
           ssh target "curl -fsS --retry 10 --retry-delay 3 --retry-all-errors http://127.0.0.1:$APP_PORT/health"
           echo
           ssh target "systemctl is-active $SERVICE"
+
+      - name: Etiket ve Release oluştur
+        if: steps.ver.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.ver.outputs.version }}
+        run: |
+          gh release create "v$V" --target "$GITHUB_SHA" --title "v$V" --generate-notes
+          echo "### Yayınlandı: v$V" >> "$GITHUB_STEP_SUMMARY"
 
       - name: SSH anahtarını sil
         if: always()
