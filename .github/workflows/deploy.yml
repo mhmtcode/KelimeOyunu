@@ -1,0 +1,101 @@
+# KelimeOyunu otomatik yayın (KEL-24)
+# master dalına her push'ta (ve elle "Run workflow" ile) derler ve sunucuya yükler.
+# Repo herkese açık: sunucu adresi, kullanıcı ve SSH anahtarı SADECE
+# GitHub → Settings → Secrets and variables → Actions → Repository secrets içinde durur:
+# SSH_HOST, SSH_USER, SSH_KEY (diğer projelerdeki düzenle aynı).
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+env:
+  APP_DIR: /var/www/wordtiles.mehmetkarahuyuk.de
+  SERVICE: wordtiles.mehmetkarahuyuk   # sunucudaki systemd servis adı (sudoers satırıyla aynı olmalı)
+  APP_PORT: "5030"
+  DATA_DIR: /var/lib/wordtiles
+  BACKUP_DIR: /home/github/backups
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Derle
+        run: |
+          dotnet restore KelimeOyunu.csproj
+          dotnet build KelimeOyunu.csproj -c Release --no-restore
+
+      - name: Yayın dosyalarını hazırla
+        run: dotnet publish KelimeOyunu.csproj -c Release --no-build -o publish
+
+      - name: SSH ayarla
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -T 15 -p 22 "$SSH_HOST" 2>/dev/null > ~/.ssh/known_hosts
+          if [ ! -s ~/.ssh/known_hosts ]; then echo "::error::Sunucuya ulaşılamadı (ssh-keyscan boş)"; exit 1; fi
+          {
+            echo "Host target"
+            echo "  HostName $SSH_HOST"
+            echo "  Port 22"
+            echo "  User $SSH_USER"
+            echo "  IdentityFile ~/.ssh/deploy_key"
+            echo "  IdentitiesOnly yes"
+            echo "  StrictHostKeyChecking yes"
+            echo "  LogLevel ERROR"
+          } > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+
+      - name: Veritabanı yedeği al
+        run: |
+          ssh target "DATA_DIR='$DATA_DIR' BACKUP_DIR='$BACKUP_DIR' bash -s" <<'SH'
+          set -euo pipefail
+          DB="$DATA_DIR/kelimeoyunu.db"
+          if [ ! -f "$DB" ]; then echo "Veritabanı yok, yedek atlandı."; exit 0; fi
+          if ! command -v sqlite3 >/dev/null; then echo "::warning::sqlite3 kurulu değil, yedek atlandı."; exit 0; fi
+          mkdir -p "$BACKUP_DIR"
+          OUT="$BACKUP_DIR/kelimeoyunu-$(date +%Y%m%d-%H%M%S).db"
+          if sqlite3 "$DB" ".backup '$OUT'"; then echo "Yedek: $OUT"
+          else echo "::warning::Yedek alınamadı (izinleri kontrol et). Veritabanı deploy'da silinmez, devam ediliyor."; rm -f "$OUT"; fi
+          ls -1t "$BACKUP_DIR"/kelimeoyunu-*.db | tail -n +11 | xargs -r rm -f
+          SH
+
+      - name: Dosyaları yükle
+        run: |
+          rsync -az --delete \
+            --exclude '*.db' --exclude '*.db-shm' --exclude '*.db-wal' \
+            --exclude 'appsettings.Production.json' \
+            publish/ "target:$APP_DIR/"
+
+      - name: Servisi yeniden başlat
+        run: ssh target "sudo systemctl restart $SERVICE"
+
+      - name: Sağlık kontrolü
+        run: |
+          ssh target "curl -fsS --retry 10 --retry-delay 3 --retry-all-errors http://127.0.0.1:$APP_PORT/health"
+          echo
+          ssh target "systemctl is-active $SERVICE"
+
+      - name: SSH anahtarını sil
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

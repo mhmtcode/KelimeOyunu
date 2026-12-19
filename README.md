@@ -128,14 +128,14 @@ Ardından [Google Search Console](https://search.google.com/search-console)'da a
 `master` dalına her push'ta GitHub Actions (`.github/workflows/deploy.yml`) oyunu derler ve sunucuya yükler. Actions sekmesinden **Run workflow** ile elle de çalıştırılabilir. Sırasıyla şunları yapar:
 
 1. `dotnet publish -c Release`
-2. Sunucudaki veritabanının yedeğini alır (`/home/deploy/backups`, son 10 yedek kalır)
+2. Sunucudaki veritabanının yedeğini alır (`/home/github/backups`, son 10 yedek kalır)
 3. Dosyaları `rsync` ile `/var/www/wordtiles.mehmetkarahuyuk.de/` klasörüne yükler (`*.db` dosyalarına dokunmaz)
 4. `wordtiles.mehmetkarahuyuk` servisini yeniden başlatır
 5. `http://127.0.0.1:5030/health` adresinden "Healthy" cevabını bekler, gelmezse iş kırmızı olur
 
 Veritabanı yayın klasörünün dışında, `/var/lib/wordtiles/kelimeoyunu.db` içinde durur (`ConnectionStrings__Game` ortam değişkeni ile).
 
-**Gizli bilgiler:** Repo herkese açık olduğu için sunucu bilgileri sadece GitHub → Settings → Environments → `production` → Secrets içindedir: `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`. Özel SSH anahtarı asla repoya eklenmez. Workflow sadece `master`'a push ve elle çalıştırmada tetiklenir; pull request'ler deploy etmez.
+**Gizli bilgiler:** Repo herkese açık olduğu için sunucu bilgileri sadece GitHub → Settings → Secrets and variables → Actions içindedir: `SSH_HOST`, `SSH_USER`, `SSH_KEY`. Özel SSH anahtarı asla repoya eklenmez. Workflow sadece `master`'a push ve elle çalıştırmada tetiklenir; pull request'ler deploy etmez.
 
 **İlk kurulum (sunucuda bir kez):**
 
@@ -159,37 +159,33 @@ sudo systemctl edit wordtiles.mehmetkarahuyuk
 sudo systemctl daemon-reload && sudo systemctl start wordtiles.mehmetkarahuyuk
 curl -s http://127.0.0.1:5030/health   # → Healthy
 
-# 2) Kısıtlı deploy kullanıcısı
-sudo adduser --disabled-password --gecos "" deploy
-sudo usermod -aG www-data deploy        # veritabanı yedeği okuyabilsin
-sudo chown -R deploy:www-data /var/www/wordtiles.mehmetkarahuyuk.de
-sudo chmod -R u=rwX,g=rX,o= /var/www/wordtiles.mehmetkarahuyuk.de
-sudo install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
-sudo visudo -f /etc/sudoers.d/deploy-wordtiles
-#   tek satır:
-#   deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart wordtiles.mehmetkarahuyuk, /usr/bin/systemctl is-active wordtiles.mehmetkarahuyuk
+# 2) GitHub Actions kullanıcısı (sunucuda zaten var: github) → bu uygulama için izin
+usermod -aG www-data github             # veritabanı yedeğini okuyabilsin
+chmod 660 /var/lib/wordtiles/kelimeoyunu.db*
+chown -R github:www-data /var/www/wordtiles.mehmetkarahuyuk.de
+chmod -R u=rwX,g=rX,o= /var/www/wordtiles.mehmetkarahuyuk.de
+echo 'github ALL=(root) NOPASSWD: /usr/bin/systemctl restart wordtiles.mehmetkarahuyuk' > /etc/sudoers.d/github-wordtiles
+chmod 440 /etc/sudoers.d/github-wordtiles
+visudo -c
 ```
 
 Kendi bilgisayarında yeni bir anahtar üret ve açık anahtarı sunucuya koy:
 
 ```bash
 ssh-keygen -t ed25519 -C "github-actions-wordtiles" -f wordtiles_deploy -N ""
-# wordtiles_deploy.pub içeriğini sunucuda /home/deploy/.ssh/authorized_keys dosyasına ekle (izin 600, sahibi deploy)
-ssh-keyscan -p <port> <sunucu-adresi>       # çıktı → DEPLOY_KNOWN_HOSTS
-ssh -i wordtiles_deploy -p <port> deploy@<sunucu-adresi> "sudo systemctl is-active wordtiles.mehmetkarahuyuk"   # → active
+# wordtiles_deploy.pub satırını sunucuda /home/github/.ssh/authorized_keys dosyasının SONUNA ekle (>>)
+ssh -i wordtiles_deploy -p <port> github@<sunucu-adresi> "systemctl is-active wordtiles.mehmetkarahuyuk"   # → active
 ```
 
-GitHub → repo → Settings → Environments → **New environment** `production` → Environment secrets:
+GitHub → KelimeOyunu reposu → **Settings → Secrets and variables → Actions → New repository secret** (diğer projelerle aynı adlar):
 
 | Secret | Değer |
 |---|---|
-| `DEPLOY_HOST` | sunucu adresi |
-| `DEPLOY_PORT` | SSH portu (ör. 22) |
-| `DEPLOY_USER` | `deploy` |
-| `DEPLOY_SSH_KEY` | `wordtiles_deploy` dosyasının tamamı (özel anahtar) |
-| `DEPLOY_KNOWN_HOSTS` | `ssh-keyscan` çıktısı |
+| `SSH_HOST` | sunucu adresi |
+| `SSH_USER` | `github` |
+| `SSH_KEY` | özel anahtar dosyasının tamamı (`-----BEGIN OPENSSH PRIVATE KEY-----` … `END` satırları dahil) |
 
-İsteğe bağlı: production ortamında "Deployment branches" → sadece `master`.
+SSH portu 22 kabul edilir; sunucunun parmak izi her çalışmada `ssh-keyscan` ile alınır.
 
 **Servis adı değişirse:** `deploy.yml` içindeki `SERVICE` değeri ile sunucudaki sudoers satırı aynı olmalı.
 
@@ -197,7 +193,7 @@ GitHub → repo → Settings → Environments → **New environment** `productio
 
 ```bash
 sudo systemctl stop wordtiles.mehmetkarahuyuk
-sudo cp /home/deploy/backups/kelimeoyunu-YYYYMMDD-HHMMSS.db /var/lib/wordtiles/kelimeoyunu.db
+sudo cp /home/github/backups/kelimeoyunu-YYYYMMDD-HHMMSS.db /var/lib/wordtiles/kelimeoyunu.db
 sudo rm -f /var/lib/wordtiles/kelimeoyunu.db-wal /var/lib/wordtiles/kelimeoyunu.db-shm
 sudo chown www-data:www-data /var/lib/wordtiles/kelimeoyunu.db
 sudo systemctl start wordtiles.mehmetkarahuyuk
