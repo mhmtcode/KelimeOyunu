@@ -30,6 +30,15 @@ public class Player
     public List<LearnedWord> LearnedWords { get; set; } = [];
 }
 
+/// <summary>KEL-46: kazanılan her puan (haftalık skor tablosu için).</summary>
+public class ScoreEvent
+{
+    public int Id { get; set; }
+    public int PlayerId { get; set; }
+    public int Points { get; set; }
+    public DateTime At { get; set; } = DateTime.UtcNow;
+}
+
 public class LevelResult
 {
     public int Id { get; set; }

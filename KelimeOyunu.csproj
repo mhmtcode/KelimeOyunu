@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Sürüm (KEL-39): yeni özellik → MINOR, hata düzeltme → PATCH. CHANGELOG.md ile birlikte güncelle. -->
+    <Version>1.1.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

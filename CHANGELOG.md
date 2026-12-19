@@ -1,0 +1,49 @@
+# Değişiklik günlüğü
+
+Sürümler [Semantic Versioning](https://semver.org/lang/tr/) ile numaralanır: yeni özellik → MINOR, hata düzeltme → PATCH, uyumsuz büyük değişiklik → MAJOR.
+Sürüm numarası `KelimeOyunu.csproj` içindeki `<Version>` alanındadır; oyunun giriş ekranında, Ayarlar'da ve `/api/version` adresinde görünür.
+Her madde ilgili Jira biletine bağlıdır (KEL projesi).
+
+## [1.1.0] - 2026-12-19
+
+### Eklendi
+- KEL-23 Harfleri parmakla sürükleyerek birleştirme
+- KEL-13 Kelime listesi DTZ konularıyla 1622 kelimeye genişledi
+- KEL-16 Aralıklı tekrar: zorlanılan kelimeler daha sık geliyor, sözlükte "Zorlandıklarım" filtresi
+- KEL-38 Ses efektleri (Web Audio): harf, doğru/yanlış, bölüm sonu, altın
+- KEL-33 PWA: telefona uygulama olarak yükleme, çevrimdışı ekranı, yeni sürüm bildirimi
+- KEL-47 Yüklü olmayan mobil oyunculara bölüm sonunda / 2. ziyarette "Uygulamayı yükle" önerisi
+- KEL-35 SEO: başlık, açıklama, paylaşım kartı, robots.txt, sitemap.xml
+- KEL-24 GitHub Actions ile otomatik yayın, yayın öncesi veritabanı yedeği, `/health`
+- KEL-40 Güvenli giriş: gizli cihaz anahtarı, benzersiz isim, kurtarma kodu, 👤 Hesabım sayfası
+- KEL-43 ⚙️ Ayarlar: sesli okuma, efektler, okuma hızı, ses testi
+- KEL-46 🏆 Skor tablosu: tüm zamanlar / bu hafta, dil seviyesi rozeti, kendi sıram
+- KEL-39 Sürüm numarası, `/api/version`, bu değişiklik günlüğü
+
+### Değişti
+- KEL-36, KEL-37, KEL-44 Karolar ekrana sığan en büyük boyutta, ızgarada boşluk kalmıyor, yatay telefonda iki sütun
+- KEL-42 Dizilim ve sürükleme sadece yatay/dikey (çapraz yok)
+- KEL-43 Alt çubukta sadece Anlam ve Harf ipuçları; Karıştır ızgara köşesinde
+
+### Düzeltildi
+- KEL-14 Kelime kontrolü: Türkçe karşılıklar, boşluklu ve uzun kelimeler
+- KEL-34 iOS'ta Almanca sesli okuma
+- KEL-40 Başkasının adıyla girilebilme açığı
+- KEL-41 Sözlükte yıldızların ekrandan taşması
+
+## [1.0.0] - 2026-12-19
+
+İlk sürüm (KEL-1).
+
+### Eklendi
+- KEL-5 .NET 10 Minimal API + SQLite (EF Core) proje iskeleti
+- KEL-6 ~620 kelimelik A1–B2 listesi (artikel ve Türkçe karşılığıyla)
+- KEL-7 Seviyeye göre zorluk karışımıyla bölüm üretici
+- KEL-8 Harf karoları, klavye desteği, canlı renkler
+- KEL-9 Kelime bulununca artikel + Almanca + Türkçe penceresi
+- KEL-10 Puan sistemi: karo puanı, kombo, bölüm/hız/yıldız bonusu, altın
+- KEL-11 İpuçları: anlam, harf ve otomatik ücretsiz ipucu
+- KEL-12 Oyuncu girişi, öğrenilen kelimeler sözlüğü, liderlik tablosu
+
+[1.1.0]: https://github.com/mhmtcode/KelimeOyunu/releases/tag/v1.1.0
+[1.0.0]: https://github.com/mhmtcode/KelimeOyunu/releases/tag/v1.0.0

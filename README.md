@@ -109,7 +109,26 @@ Oyuncuya ait uçlar `Authorization: Bearer <token>` ister, yoksa `401` döner.
 | POST | /api/players/me/spend | ipucu için altın harca |
 | GET | /api/levels/{n} | bölüm üret (kilitli bölüm → `400`) |
 | POST | /api/levels/{n}/complete | bölüm sonucu kaydet |
-| GET | /api/leaderboard | ilk 10 (herkese açık) |
+| GET | /api/leaderboard?period=all\|week&take=50 | skor tablosu (herkese açık): `{rank, name, score, level, cefr, learnedCount, stars}`; id, anahtar ve altın dönmez |
+| GET | /api/leaderboard/me?period=all\|week | oyuncunun kendi sırası (puanı yoksa `rank: null`) |
+| GET | /api/version | `{version, commit, buildDate}` |
+| GET | /health | `{status, version}`: veritabanı açılıyor mu |
+
+## Skor tablosu
+
+Haritadaki 🏆 **Skorlar** butonuyla (giriş ekranında ilk 3 + "Tümünü gör") açılır. Satırlarda sıra (🥇🥈🥉), ad, puan, bölüm ve oyuncunun şu anki dil seviyesi rozeti (bölüm 1–10 A1, 11–35 A2, 36–70 B1, 71+ B2) var.
+
+- **Tüm zamanlar** toplam puana, **Bu hafta** pazartesi 00:00'dan (Almanya saati) beri kazanılan puana göre sıralar. Haftalık puan `ScoreEvents` tablosunda tutulur; tablo ilk açıldığında eski bölüm sonuçlarından doldurulur.
+- Eşitlikte: puan ↓, bölüm ↓, kayıt tarihi ↑. Hiç puanı olmayan oyuncu listelenmez.
+- Oyuncu ilk 50'de değilse kendi sırası altta sabit satırda, kendi satırı her zaman sarı görünür.
+- Sonuç 30 sn önbellekte tutulur, bölüm bitince önbellek temizlenir.
+- İsimler herkese görünür olduğu için kayıt ve isim değişikliğinde basit bir küfür filtresi var (`Auth.IsOffensive`).
+
+## Sürüm
+
+- Sürüm numarası `KelimeOyunu.csproj` → `<Version>` (Semantic Versioning: yeni özellik → MINOR, hata düzeltme → PATCH). Giriş ekranının altında, ⚙️ Ayarlar'da, `/api/version` ve `/health` cevabında görünür. Git ile derlenince sona commit eki gelir (`1.1.0+abc1234`).
+- Yapılan her şey [CHANGELOG.md](CHANGELOG.md) dosyasına Jira anahtarıyla yazılır. Jira'da her bilet "Düzeltme sürümü" (Fix Version) alanıyla bir sürüme bağlıdır.
+- Sürüm çıkarmak: `<Version>` ve CHANGELOG'u güncelle, commit + push, sonra `git tag v1.1.0 && git push origin v1.1.0`, GitHub'da bu etiketten bir Release oluştur ve Jira'da sürümü "Yayınla".
 
 ## Telefona yükleme (PWA)
 
@@ -118,6 +137,7 @@ Oyun bir PWA: telefonda siteyi açıp **Uygulama olarak yükle** (Android/Chrome
 - `sw.js` CSS/JS/ikonları önbelleğe alır, `/api` isteklerini **asla** önbelleğe almaz (puan ve ilerleme hep sunucudan).
 - İnternet yoksa `offline.html` ("Bağlantı yok") açılır.
 - Sürüm otomatik: sunucu açılırken `wwwroot` dosyalarından bir özet üretir ve `index.html` ile `sw.js` içindeki `{{v}}` yerine yazar. Yeni yayında oyunda "✨ Yeni sürüm var · Yenile" çıkar. Elle sürüm numarası artırmak gerekmez.
+- **Yükleme önerisi:** yüklü olmayan mobil oyunculara ilk bölüm bitince (veya 2. ziyarette haritada) alttan bir "Ana ekranına ekle" kartı açılır. Bölüm oynanırken ve masaüstünde açılmaz; Android'de tarayıcının yükleme penceresini, iPhone Safari'de talimatı açar, iPhone'da başka tarayıcıdaysa "Safari'de aç" der. "Sonra" denince 7 gün sorulmaz, 3 kez "Sonra" denince bir daha kendiliğinden açılmaz (`ko-install-dismissed`). Hesabım sayfasında her zaman "📲 Uygulamayı yükle" butonu var.
 - İkonları yeniden üretmek gerekirse: 192/512 PNG, maskable 512 (logo ortadaki %80'lik alanda), 180 `apple-touch-icon`.
 
 ## SEO

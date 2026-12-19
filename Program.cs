@@ -4,6 +4,7 @@ using KelimeOyunu.Services;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<GameDbContext>(o =>
     o.UseSqlite(builder.Configuration.GetConnectionString("Game") ?? "Data Source=kelimeoyunu.db"));
 builder.Services.AddScoped<LevelGenerator>();
+builder.Services.AddMemoryCache();
 builder.Services.AddResponseCompression(o =>
 {
     o.EnableForHttps = true;   // sayfada gizli veri yok; HTML/CSS/JS/JSON küçülür
@@ -81,11 +83,17 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 // Sağlık kontrolü: deploy sonrası "uygulama ayakta ve veritabanı açılıyor mu?"
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    ResponseWriter = (ctx, report) => ctx.Response.WriteAsJsonAsync(new { status = report.Status.ToString(), version = AppInfo.Version }),
+});
 
 app.UseRateLimiter();
 
 var api = app.MapGroup("/api");
+
+// Sürüm (KEL-39): oyunun altında ve Ayarlar'da görünen numarayla aynı
+api.MapGet("/version", () => Results.Ok(new { version = AppInfo.Version, commit = AppInfo.Commit, buildDate = AppInfo.BuildDate }));
 
 // ---- Oyuncu (KEL-40) ----
 // Kimlik: kayıtta sunucu rastgele bir cihaz anahtarı (token) verir; istekler "Authorization: Bearer <token>" ile gelir.
@@ -220,7 +228,7 @@ api.MapGet("/levels/{level:int}", async (int level, HttpContext ctx, LevelGenera
 });
 
 // Bölüm tamamlandı
-api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest req, HttpContext ctx, GameDbContext db) =>
+api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest req, HttpContext ctx, GameDbContext db, IMemoryCache cache) =>
 {
     if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
     if (level < 1 || level > p.UnlockedLevel) return Results.BadRequest("Bu bölüm henüz kilitli.");
@@ -242,7 +250,9 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     result.PlayedAt = DateTime.UtcNow;
 
     p.LastPlayedAt = DateTime.UtcNow;
-    p.Score += firstTime ? score : score / 4;   // tekrar oynamak da biraz puan verir
+    var gained = firstTime ? score : score / 4;   // tekrar oynamak da biraz puan verir
+    p.Score += gained;
+    db.ScoreEvents.Add(new ScoreEvent { PlayerId = p.Id, Points = gained, At = DateTime.UtcNow });
     p.Coins += coinsEarned;
     if (level >= p.UnlockedLevel) p.UnlockedLevel = level + 1;
 
@@ -264,13 +274,38 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
         SpacedRepetition.Apply(lw, hard, now);
     }
     await db.SaveChangesAsync();
+    cache.Remove("lb:all"); cache.Remove("lb:week");   // skor tablosu yeni puanı hemen göstersin
 
     return Results.Ok(new { score, stars, coinsEarned, levelBonus, speedBonus, player = await PlayerView(db, p) });
 });
 
-api.MapGet("/leaderboard", async (GameDbContext db) =>
-    await db.Players.OrderByDescending(p => p.Score).Take(10)
-        .Select(p => new { p.Name, p.Score, Level = p.UnlockedLevel - 1 }).ToListAsync());
+// ---- Skor tablosu (KEL-46) ----
+// Sadece ad, puan, bölüm, seviye ve istatistik döner: oyuncu id'si, anahtar, kurtarma kodu ve altın asla.
+api.MapGet("/leaderboard", async (string? period, int? take, GameDbContext db, IMemoryCache cache) =>
+{
+    var week = period == "week";
+    var n = Math.Clamp(take ?? 10, 1, 100);
+    var rows = await cache.GetOrCreateAsync($"lb:{(week ? "week" : "all")}", e =>
+    {
+        e.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(30);
+        return Leaderboard.RankAsync(db, week);
+    });
+    return Results.Ok(rows!.Take(n).Select(r => r.Public()));
+});
+
+// Oyuncunun kendi sırası (ilk 50'de değilse listenin altında gösterilir)
+api.MapGet("/leaderboard/me", async (string? period, HttpContext ctx, GameDbContext db, IMemoryCache cache) =>
+{
+    if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
+    var week = period == "week";
+    var rows = await cache.GetOrCreateAsync($"lb:{(week ? "week" : "all")}", e =>
+    {
+        e.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(30);
+        return Leaderboard.RankAsync(db, week);
+    });
+    var me = rows!.FirstOrDefault(r => r.PlayerId == p.Id);
+    return Results.Ok(me?.Public() ?? (object)new { rank = (int?)null, name = p.Name, score = 0, level = Math.Max(1, p.UnlockedLevel - 1), cefr = Leaderboard.Cefr(p.UnlockedLevel) });
+});
 
 api.MapGet("/stats", async (GameDbContext db) =>
     await db.Words.GroupBy(w => w.Cefr).Select(g => new { Cefr = g.Key, Count = g.Count() }).ToListAsync());
@@ -330,10 +365,67 @@ class AssetVersion
             if (!_cache.TryGetValue(file, out var text))
             {
                 var path = Path.Combine(_root, file);
-                text = File.Exists(path) ? File.ReadAllText(path).Replace("{{v}}", Version) : "";
+                text = File.Exists(path) ? File.ReadAllText(path).Replace("{{v}}", Version).Replace("{{appver}}", AppInfo.Version) : "";
                 _cache[file] = text;
             }
             return text;
         }
+    }
+}
+
+/// <summary>Uygulama sürümü: csproj'daki &lt;Version&gt;; git ile derlenince "+commit" eki de gelir.</summary>
+static class AppInfo
+{
+    private static readonly System.Reflection.Assembly Asm = typeof(AppInfo).Assembly;
+    private static readonly string Informational =
+        Asm.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+           .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "0.0.0";
+    public static string Version { get; } = Informational.Split('+')[0];
+    public static string? Commit { get; } = Informational.Contains('+') ? Informational.Split('+')[1][..Math.Min(7, Informational.Split('+')[1].Length)] : null;
+    public static DateTime BuildDate { get; } = File.GetLastWriteTimeUtc(Asm.Location);
+}
+
+/// <summary>Skor tablosu sıralaması (KEL-46). Eşitlikte: puan ↓, bölüm ↓, kayıt tarihi ↑.</summary>
+static class Leaderboard
+{
+    public record Row(int PlayerId, int Rank, string Name, int Score, int Level, string Cefr, int LearnedCount, int Stars)
+    {
+        public object Public() => new { rank = Rank, name = Name, score = Score, level = Level, cefr = Cefr, learnedCount = LearnedCount, stars = Stars };
+    }
+
+    /// <summary>Oyuncunun şu an oynadığı bölümün dil seviyesi (bölüm haritasındaki aşamalarla aynı).</summary>
+    public static string Cefr(int level) => level <= 10 ? "A1" : level <= 35 ? "A2" : level <= 70 ? "B1" : "B2";
+
+    /// <summary>Haftanın başı: Almanya saatiyle pazartesi 00:00, UTC olarak.</summary>
+    public static DateTime WeekStartUtc()
+    {
+        var tz = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz).Date;
+        var monday = local.AddDays(-(((int)local.DayOfWeek + 6) % 7));
+        return TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(monday, DateTimeKind.Unspecified), tz);
+    }
+
+    public static async Task<List<Row>> RankAsync(GameDbContext db, bool week)
+    {
+        var players = await db.Players.Select(p => new { p.Id, p.Name, p.Score, p.UnlockedLevel, p.CreatedAt }).ToListAsync();
+        Dictionary<int, int> points;
+        if (week)
+        {
+            var from = WeekStartUtc();
+            points = await db.ScoreEvents.Where(e => e.At >= from).GroupBy(e => e.PlayerId)
+                .Select(g => new { g.Key, Sum = g.Sum(e => e.Points) }).ToDictionaryAsync(x => x.Key, x => x.Sum);
+        }
+        else points = players.ToDictionary(p => p.Id, p => p.Score);
+
+        var learned = await db.LearnedWords.GroupBy(l => l.PlayerId).Select(g => new { g.Key, C = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.C);
+        var stars = await db.LevelResults.GroupBy(r => r.PlayerId).Select(g => new { g.Key, S = g.Sum(r => r.Stars) }).ToDictionaryAsync(x => x.Key, x => x.S);
+
+        return players
+            .Select(p => new { p, pts = points.GetValueOrDefault(p.Id) })
+            .Where(x => x.pts > 0)                       // hiç puanı olmayanlar listelenmez
+            .OrderByDescending(x => x.pts).ThenByDescending(x => x.p.UnlockedLevel).ThenBy(x => x.p.CreatedAt).ThenBy(x => x.p.Id)
+            .Select((x, i) => new Row(x.p.Id, i + 1, x.p.Name, x.pts, Math.Max(1, x.p.UnlockedLevel - 1), Cefr(x.p.UnlockedLevel),
+                learned.GetValueOrDefault(x.p.Id), stars.GetValueOrDefault(x.p.Id)))
+            .ToList();
     }
 }

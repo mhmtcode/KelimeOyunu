@@ -32,6 +32,34 @@ public static class DbUpgrader
         foreach (var sql in adds) await db.Database.ExecuteSqlRawAsync(sql);
 
         await UpgradePlayersAsync(db, conn);
+        await UpgradeScoresAsync(db, conn);
+    }
+
+    /// <summary>KEL-46: haftalık skor için puan kayıtları. Tablo yeni açılıyorsa eski bölüm sonuçlarından doldurulur.</summary>
+    private static async Task UpgradeScoresAsync(GameDbContext db, System.Data.Common.DbConnection conn)
+    {
+        await using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='ScoreEvents';";
+            if (Convert.ToInt64(await cmd.ExecuteScalarAsync()) == 0)
+            {
+                await db.Database.ExecuteSqlRawAsync("""
+                    CREATE TABLE "ScoreEvents" (
+                        "Id" INTEGER NOT NULL CONSTRAINT "PK_ScoreEvents" PRIMARY KEY AUTOINCREMENT,
+                        "PlayerId" INTEGER NOT NULL,
+                        "Points" INTEGER NOT NULL,
+                        "At" TEXT NOT NULL,
+                        CONSTRAINT "FK_ScoreEvents_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
+                    """);
+                await db.Database.ExecuteSqlRawAsync("""
+                    INSERT INTO "ScoreEvents" ("PlayerId", "Points", "At")
+                    SELECT "PlayerId", "BestScore", "PlayedAt" FROM "LevelResults" WHERE "BestScore" > 0;
+                    """);
+            }
+        }
+        await db.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS \"IX_ScoreEvents_PlayerId\" ON \"ScoreEvents\" (\"PlayerId\");");
+        await db.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS \"IX_ScoreEvents_At\" ON \"ScoreEvents\" (\"At\");");
+        await db.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS \"IX_Players_Score\" ON \"Players\" (\"Score\");");
     }
 
     /// <summary>KEL-40: güvenli giriş için oyuncu anahtarları, benzersiz isim anahtarı, kurtarma kodu.</summary>

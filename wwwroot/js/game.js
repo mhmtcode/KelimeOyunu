@@ -103,23 +103,81 @@ function setTheme(i) {
 }
 
 // ---------------- Giriş ----------------
+// Giriş ekranındaki küçük kutu: ilk 3 + "Tümünü gör"
 async function loadLeaderboard() {
   try {
-    const list = await api("/leaderboard");
+    const list = await api("/leaderboard?take=3");
     const box = $("leaderboard");
     box.replaceChildren();
     if (!list.length) { box.style.display = "none"; return; }
     box.style.display = "";
-    box.append(el("h2", null, "🏆 Liderlik tablosu"));
+    box.append(el("h2", null, "🏆 Skor tablosu"));
     const ol = el("ol");
     list.forEach((p) => {
       const li = el("li");
       li.append(el("span", null, p.name), el("b", null, `${p.score} ⭐ · Bölüm ${p.level}`));
       ol.append(li);
     });
-    box.append(ol);
+    const all = el("button", "link-btn", "Tümünü gör →");
+    all.type = "button";
+    all.addEventListener("click", () => openLeaderboard("login"));
+    box.append(ol, all);
   } catch { /* sessiz */ }
 }
+
+// ---------------- Skor tablosu (KEL-46) ----------------
+let lbPeriod = "all", lbFrom = "map";
+const MEDALS = ["🥇", "🥈", "🥉"];
+function lbRow(r, mine) {
+  const li = el("li", "lb-row" + (mine ? " mine" : ""));
+  li.append(
+    el("span", "lb-rank", r.rank == null ? "–" : r.rank <= 3 ? MEDALS[r.rank - 1] : String(r.rank)),
+    el("span", "lb-name", r.name),
+    el("span", "cefr-badge " + r.cefr.toLowerCase(), r.cefr),
+    el("span", "lb-level", "Bölüm " + r.level),
+    el("b", "lb-score", r.score.toLocaleString("tr-TR") + " ⭐"),
+  );
+  return li;
+}
+async function renderLeaderboard() {
+  const list = $("lb-list"), meBar = $("lb-me");
+  list.replaceChildren(el("li", "empty", "Yükleniyor…"));
+  meBar.classList.add("hidden");
+  try {
+    const [rows, me] = await Promise.all([
+      api(`/leaderboard?period=${lbPeriod}&take=50`),
+      player ? api(`/leaderboard/me?period=${lbPeriod}`).catch(() => null) : null,
+    ]);
+    list.replaceChildren();
+    if (!rows.length) list.append(el("li", "empty", lbPeriod === "week" ? "Bu hafta henüz kimse puan almadı. İlk sen ol! 🚀" : "Henüz kimse yok."));
+    const myName = player?.name;
+    rows.forEach((r) => list.append(lbRow(r, r.name === myName)));
+    // Kendi sıram listede yoksa altta sabit satır
+    if (me && !rows.some((r) => r.name === myName)) {
+      meBar.replaceChildren(...lbRow(me, true).childNodes);
+      meBar.prepend(el("span", "lb-you", "Sen"));
+      if (me.rank == null) meBar.querySelector(".lb-score").textContent = lbPeriod === "week" ? "Bu hafta puanın yok" : "Henüz puanın yok";
+      meBar.classList.remove("hidden");
+    }
+  } catch (err) {
+    list.replaceChildren(el("li", "empty", "Skor tablosu yüklenemedi: " + err.message));
+  }
+}
+function openLeaderboard(from) {
+  lbFrom = from;
+  show("lb");
+  renderLeaderboard();
+}
+$("btn-lb").addEventListener("click", () => openLeaderboard("map"));
+$("btn-lb-back").addEventListener("click", () => (lbFrom === "login" || !player ? show("login") : openMap()));
+document.querySelectorAll("#lb-period .chip").forEach((c) => c.addEventListener("click", () => {
+  lbPeriod = c.dataset.p;
+  document.querySelectorAll("#lb-period .chip").forEach((x) => {
+    x.classList.toggle("active", x === c);
+    x.setAttribute("aria-selected", x === c);
+  });
+  renderLeaderboard();
+}));
 
 function showLoginForm(which) {
   $("login-form").classList.toggle("hidden", which !== "new");
@@ -243,6 +301,7 @@ $("btn-logout-ok").addEventListener("click", async () => {
 
 // ---------------- Harita ----------------
 function openMap() {
+  setTimeout(() => window.offerInstall?.("map"), 1200);
   setTheme(((player.unlockedLevel - 1) % 8 + 8) % 8);
   $("map-name").textContent = "👋 " + player.name;
   $("map-score").textContent = player.score;
@@ -393,6 +452,7 @@ $("btn-sound-test").addEventListener("click", () => {
 
 // ---------------- Oyun ----------------
 async function startLevel(n) {
+  $("install-prompt").classList.add("hidden");
   let data;
   try {
     data = await api(`/levels/${n}`);
@@ -1092,6 +1152,7 @@ async function finishLevel() {
   $("level-done").classList.remove("hidden");
   confetti();
   Sfx.levelUp();
+  setTimeout(() => window.offerInstall?.("level-done"), 1800);
 }
 
 $("btn-next").addEventListener("click", () => {
@@ -1162,9 +1223,13 @@ document.addEventListener("keydown", (e) => {
     // iPhone Safari'de yükleme olayı yok: buton talimatı açar
     if (isIOS) showInstall(true);
   }
-  addEventListener("appinstalled", () => { deferredPrompt = null; showInstall(false); toast("📲 Uygulama yüklendi!"); });
+  addEventListener("appinstalled", () => {
+    deferredPrompt = null; showInstall(false); hideSheet();
+    localStorage.removeItem(DISMISS_KEY);
+    toast("📲 Uygulama yüklendi!");
+  });
 
-  installBtns.forEach((b) => b.addEventListener("click", async () => {
+  async function install() {
     if (deferredPrompt) {
       deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
@@ -1173,7 +1238,61 @@ document.addEventListener("keydown", (e) => {
     } else if (isIOS) {
       $("ios-install").classList.remove("hidden");
     }
-  }));
+  }
+  installBtns.forEach((b) => b.addEventListener("click", install));
+
+  // ---- Kendiliğinden açılan öneri kartı (KEL-47) ----
+  const DISMISS_KEY = "ko-install-dismissed"; // {count, at}
+  const ua = navigator.userAgent;
+  const isMobile = isIOS || /android|mobile/i.test(ua) || matchMedia("(pointer: coarse)").matches;
+  // iOS'ta Safari dışı tarayıcılar (Chrome, Firefox, Edge, Instagram/Facebook içi) ana ekrana ekleyemez
+  const iosNotSafari = isIOS && /crios|fxios|edgios|opios|instagram|fban|fbav|line\/|gsa\//i.test(ua);
+  const visits = +(localStorage.getItem("ko-visits") || 0) + 1;
+  localStorage.setItem("ko-visits", visits);
+  let shownThisSession = false;
+
+  function canOffer() {
+    if (isStandalone || !isMobile || shownThisSession) return false;
+    if (!deferredPrompt && !isIOS) return false; // Android'de tarayıcı hazır değilse gösterme
+    const d = JSON.parse(localStorage.getItem(DISMISS_KEY) || "null");
+    if (d && (d.count >= 3 || Date.now() - d.at < 7 * 864e5)) return false;
+    return true;
+  }
+  function hideSheet() { $("install-prompt").classList.add("hidden"); }
+  function offer() {
+    shownThisSession = true;
+    const yes = $("btn-ip-yes");
+    if (iosNotSafari) {
+      $("ip-body").textContent = "Yüklemek için bu sayfayı Safari'de aç, sonra Paylaş ⬆︎ → Ana Ekrana Ekle.";
+      yes.textContent = "Tamam";
+      yes.dataset.mode = "ok";
+    } else {
+      $("ip-body").textContent = "Tam ekran, daha hızlı, tek dokunuşla aç.";
+      yes.textContent = "📲 Yükle";
+      yes.dataset.mode = "install";
+    }
+    $("install-prompt").classList.remove("hidden");
+  }
+  $("btn-ip-yes").addEventListener("click", () => {
+    hideSheet();
+    if ($("btn-ip-yes").dataset.mode === "install") install();
+    else later();
+  });
+  function later() {
+    const d = JSON.parse(localStorage.getItem(DISMISS_KEY) || "null") || { count: 0 };
+    localStorage.setItem(DISMISS_KEY, JSON.stringify({ count: d.count + 1, at: Date.now() }));
+  }
+  $("btn-ip-later").addEventListener("click", () => { hideSheet(); later(); });
+
+  // reason: "level-done" (ilk bölüm bitince) veya "map" (2. ziyaretten itibaren haritada)
+  window.offerInstall = (reason) => {
+    if (!canOffer()) return;
+    // oyun sırasında asla: sadece bölüm sonu penceresi açıkken veya haritada
+    if (reason === "level-done" ? $("level-done").classList.contains("hidden") : !$("screen-map").classList.contains("active")) return;
+    if (reason === "map" && visits < 2) return;
+    offer();
+  };
+
   $("btn-ios-ok").addEventListener("click", () => $("ios-install").classList.add("hidden"));
 
   if (!("serviceWorker" in navigator)) return;

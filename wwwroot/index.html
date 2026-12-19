@@ -76,6 +76,7 @@
         <li>Takılırsan ipucu al, kelimeleri sesli dinle</li>
       </ul>
     </section>
+    <p class="app-version">v{{appver}}</p>
   </section>
 
   <!-- Bölüm haritası -->
@@ -91,6 +92,7 @@
     <div class="map-actions">
       <button class="btn primary" id="btn-continue">Devam et ▶</button>
       <button class="btn" id="btn-dict">📖 Sözlüğüm (<span id="learned-count">0</span>)</button>
+      <button class="btn" id="btn-lb">🏆 Skorlar</button>
       <button class="btn install-btn hidden" type="button">📲 Yükle</button>
     </div>
     <div id="level-map" class="level-map"></div>
@@ -159,6 +161,7 @@
       <div class="acc-links">
         <button class="btn" id="btn-acc-dict" type="button">📖 Sözlüğüm</button>
         <button class="btn" id="btn-acc-settings" type="button">⚙️ Ayarlar</button>
+        <button class="btn install-btn hidden" type="button">📲 Uygulamayı yükle</button>
       </div>
 
       <p class="acc-dates" id="acc-dates"></p>
@@ -178,6 +181,21 @@
   </section>
 
   <!-- Sözlük -->
+  <!-- Skor tablosu (KEL-46) -->
+  <section id="screen-lb" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" id="btn-lb-back" aria-label="Geri">←</button>
+      <h2 class="player-name">🏆 Skor tablosu</h2>
+      <div></div>
+    </header>
+    <div class="dict-filter" id="lb-period" role="tablist">
+      <button class="chip active" data-p="all" role="tab" aria-selected="true">Tüm zamanlar</button>
+      <button class="chip" data-p="week" role="tab" aria-selected="false">Bu hafta</button>
+    </div>
+    <ol id="lb-list" class="lb-list"></ol>
+    <div id="lb-me" class="lb-row lb-me-bar hidden"></div>
+  </section>
+
   <section id="screen-dict" class="screen">
     <header class="topbar">
       <button class="icon-btn" id="btn-dict-back">←</button>
@@ -263,6 +281,7 @@
     <button class="btn" id="btn-sound-test" type="button">🔈 Sesi test et</button>
     <p class="muted">iPhone'da ses gelmiyorsa telefonun yanındaki sessiz mod düğmesini kontrol et.</p>
     <button class="btn primary" id="btn-settings-close" type="button">Tamam</button>
+    <p class="app-version">KelimeOyunu v{{appver}}</p>
   </div>
 </div>
 
@@ -296,6 +315,18 @@
     </ol>
     <p class="muted">Oyun kendi ikonuyla, tam ekran açılır.</p>
     <button class="btn primary" id="btn-ios-ok" type="button">Tamam</button>
+  </div>
+</div>
+<!-- Yükleme önerisi (KEL-47): mobilde, yüklü değilse, uygun bir anda bir kez -->
+<div id="install-prompt" class="install-sheet hidden" role="dialog" aria-labelledby="ip-title">
+  <img src="/icons/icon-192.png?v={{v}}" alt="" width="56" height="56">
+  <div class="ip-text">
+    <b id="ip-title">KelimeOyunu'nu ana ekranına ekle</b>
+    <span id="ip-body">Tam ekran, daha hızlı, tek dokunuşla aç.</span>
+  </div>
+  <div class="ip-btns">
+    <button class="btn" id="btn-ip-later" type="button">Sonra</button>
+    <button class="btn primary" id="btn-ip-yes" type="button">📲 Yükle</button>
   </div>
 </div>
 <div id="confetti"></div>

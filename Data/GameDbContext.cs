@@ -10,6 +10,7 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
     public DbSet<LevelResult> LevelResults => Set<LevelResult>();
     public DbSet<LearnedWord> LearnedWords => Set<LearnedWord>();
     public DbSet<PlayerToken> PlayerTokens => Set<PlayerToken>();
+    public DbSet<ScoreEvent> ScoreEvents => Set<ScoreEvent>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -21,5 +22,9 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
         b.Entity<PlayerToken>().HasIndex(t => t.TokenHash).IsUnique();
         b.Entity<LevelResult>().HasIndex(r => new { r.PlayerId, r.LevelNo }).IsUnique();
         b.Entity<LearnedWord>().HasKey(l => new { l.PlayerId, l.WordId });
+        // Skor tablosu (KEL-46)
+        b.Entity<Player>().HasIndex(p => p.Score);
+        b.Entity<ScoreEvent>().HasOne<Player>().WithMany().HasForeignKey(e => e.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<ScoreEvent>().HasIndex(e => e.At);
     }
 }

@@ -53,7 +53,25 @@ public static class Auth
         if (name.Length is < 2 or > 20) return "İsim 2-20 karakter olmalı.";
         if (!name.All(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_' or '.'))
             return "İsimde sadece harf, rakam, boşluk ve - _ . kullanılabilir.";
+        if (IsOffensive(name)) return "Bu isim skor tablosunda herkese görünür, lütfen başka bir isim seç.";
         return null;
+    }
+
+    // KEL-46: isimler skor tablosunda herkese görünür. Basit küfür filtresi (Türkçe, Almanca, İngilizce).
+    // Kısa kökler sadece tam kelime olarak, uzunlar kelimenin içinde de aranır (ör. "Sıkı" engellenmesin).
+    private static readonly string[] BadWords = ["AMK", "AQ", "SIK", "SIKERIM", "SIKTIR", "YARRAK", "OROSPU", "PIC", "PIÇ", "GOT", "GÖT", "IBNE", "PEZEVENK", "KAHPE",
+        "FUCK", "SHIT", "BITCH", "CUNT", "NIGGER", "NAZI", "HITLER", "HURE", "FOTZE", "ARSCHLOCH", "WICHSER", "SCHLAMPE", "MISTSTÜCK"];
+    public static bool IsOffensive(string name)
+    {
+        var key = NameKey(name);
+        var flat = new string(key.Replace('0', 'O').Where(char.IsLetter).ToArray());
+        var words = key.Split([' ', '-', '_', '.'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(w => new string(w.Where(char.IsLetter).ToArray())).ToArray();   // "amk123" → "AMK"
+        foreach (var bad in BadWords)
+        {
+            if (bad.Length <= 4 ? words.Contains(bad) : flat.Contains(bad)) return true;
+        }
+        return false;
     }
 
     /// <summary>Authorization: Bearer &lt;token&gt; başlığından oyuncuyu bulur.</summary>
