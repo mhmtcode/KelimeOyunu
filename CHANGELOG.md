@@ -6,6 +6,9 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 
 ## [Yayınlanmadı]
 
+### Eklendi
+- KEL-45 Kelime listesi 1622'den 3627'ye çıktı (A1 709, A2 1382, B1 884, B2 652); yeni kelimelerde DTZ konusu ve isimlerde çoğul hali var
+
 ### Değişti
 - KEL-52 Kelimelerin asıl kaynağı veritabanı: panelden düzenlenen kelimeyi `kelimeler.txt` artık ezmiyor; pasif kelime (oyunda çıkmaz, sözlükte kalır); Almanca + artikel benzersizliği (`der See` / `die See`); kelimeye kaynak, konu, çoğul, örnek, tarih alanları
 

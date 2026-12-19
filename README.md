@@ -69,7 +69,7 @@ Services/WordStore.cs      kelime düzenleme/ekleme/silme kuralları (yönetim p
 Data/DbUpgrader.cs         eski veritabanına yeni sütunları ekler
 Services/SpacedRepetition.cs Leitner kutusu / tekrar aralıkları
 Services/Auth.cs           oyuncu anahtarı, kurtarma kodu, benzersiz isim
-Data/kelimeler.txt         1622 kelime (A1 382, A2 459, B1 426, B2 355; DTZ / günlük hayat)
+Data/kelimeler.txt         3627 kelime (A1 709, A2 1382, B1 884, B2 652; DTZ / günlük hayat)
 Services/LevelGenerator.cs Bölüm üretimi, zorluk karışımı, karo puanları
 wwwroot/                   index.html, css/game.css, js/game.js (oyun arayüzü), js/sfx.js (ses efektleri + sesli okuma)
 wwwroot/sw.js              service worker (önbellek, çevrimdışı ekranı); manifest.webmanifest, icons/ (PWA)
