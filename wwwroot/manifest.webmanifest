@@ -1,0 +1,20 @@
+{
+  "name": "KelimeOyunu · Almanca kelime öğren",
+  "short_name": "KelimeOyunu",
+  "description": "Almanca kelimeleri oynayarak öğren: A1–B2, DTZ, artikel ve Türkçe anlamlarıyla.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#3813c2",
+  "theme_color": "#d957d9",
+  "lang": "tr",
+  "dir": "ltr",
+  "categories": ["education", "games"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

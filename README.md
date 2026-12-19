@@ -61,7 +61,7 @@ Kelime uzunluğu ve toplam harf sayısı da bölümle birlikte artar. Seçimde �
 
 ## Proje yapısı
 ```
-Program.cs                 API uç noktaları + başlangıç (DB oluşturma, kelime yükleme)
+Program.cs                 API uç noktaları + başlangıç (DB oluşturma, kelime yükleme), /health
 Models/Entities.cs         Word, Player, LevelResult, LearnedWord
 Data/GameDbContext.cs      EF Core SQLite context
 Data/WordSeeder.cs         kelimeler.txt → veritabanı (yeni ekler, düzeltmeleri günceller)
@@ -70,6 +70,8 @@ Services/SpacedRepetition.cs Leitner kutusu / tekrar aralıkları
 Data/kelimeler.txt         1622 kelime (A1 382, A2 459, B1 426, B2 355; DTZ / günlük hayat)
 Services/LevelGenerator.cs Bölüm üretimi, zorluk karışımı, karo puanları
 wwwroot/                   index.html, css/game.css, js/game.js (oyun arayüzü), js/sfx.js (ses efektleri + sesli okuma)
+wwwroot/sw.js              service worker (önbellek, çevrimdışı ekranı); manifest.webmanifest, icons/ (PWA)
+wwwroot/robots.txt         arama motorları; sitemap.xml, icons/og-image.png (paylaşım görseli)
 ```
 
 ## Kelime eklemek
@@ -90,3 +92,113 @@ Uygulamayı yeniden başlatınca yeni kelimeler eklenir; var olan bir kelimenin 
 | POST | /api/players/{id}/spend | ipucu için altın harca |
 | POST | /api/levels/{n}/complete | bölüm sonucu kaydet |
 | GET | /api/leaderboard | ilk 10 |
+
+## Telefona yükleme (PWA)
+
+Oyun bir PWA: telefonda siteyi açıp **Uygulama olarak yükle** (Android/Chrome) ya da Safari → Paylaş → **Ana Ekrana Ekle** (iPhone) ile kendi ikonuyla, tam ekran açılır. HTTPS gerekir.
+
+- `sw.js` CSS/JS/ikonları önbelleğe alır, `/api` isteklerini **asla** önbelleğe almaz (puan ve ilerleme hep sunucudan).
+- İnternet yoksa `offline.html` ("Bağlantı yok") açılır.
+- Sürüm otomatik: sunucu açılırken `wwwroot` dosyalarından bir özet üretir ve `index.html` ile `sw.js` içindeki `{{v}}` yerine yazar. Yeni yayında oyunda "✨ Yeni sürüm var · Yenile" çıkar. Elle sürüm numarası artırmak gerekmez.
+- İkonları yeniden üretmek gerekirse: 192/512 PNG, maskable 512 (logo ortadaki %80'lik alanda), 180 `apple-touch-icon`.
+
+## SEO
+
+`index.html` başlık, açıklama, canonical, Open Graph/Twitter kartı (`icons/og-image.png`, 1200×630) ve JSON-LD (`WebApplication`) içerir. Giriş ekranındaki "Nasıl bir oyun?" metni JavaScript olmadan da okunur. `robots.txt` `/api/`'yi kapatır, `sitemap.xml` ana sayfayı listeler. Sunucu HTML/CSS/JS'i gzip/brotli ile sıkıştırır; `?v=` ile istenen CSS/JS 1 yıl önbellekte kalır.
+
+Sunucuda bir kez yapılacaklar:
+
+```nginx
+# http ve www → https://wordtiles.mehmetkarahuyuk.de (tek adres)
+server {
+    listen 80;
+    server_name wordtiles.mehmetkarahuyuk.de www.wordtiles.mehmetkarahuyuk.de;
+    return 301 https://wordtiles.mehmetkarahuyuk.de$request_uri;
+}
+# www'nin https bloğunda da (sertifika www'yi kapsıyorsa):
+#   return 301 https://wordtiles.mehmetkarahuyuk.de$request_uri;
+```
+
+Ardından [Google Search Console](https://search.google.com/search-console)'da alan adını DNS TXT kaydıyla doğrula ve `https://wordtiles.mehmetkarahuyuk.de/sitemap.xml` adresini gönder.
+
+## Yayınlama (otomatik deploy)
+
+> ⏸️ **Henüz aktif değil.** Şimdilik yayın elle yapılıyor. `deploy.yml` hazır ama repoya eklenmedi (KEL-24, KEL-30). Aşağıdaki adımlar o iş yapılınca geçerli olacak.
+
+`master` dalına her push'ta GitHub Actions (`.github/workflows/deploy.yml`) oyunu derler ve sunucuya yükler. Actions sekmesinden **Run workflow** ile elle de çalıştırılabilir. Sırasıyla şunları yapar:
+
+1. `dotnet publish -c Release`
+2. Sunucudaki veritabanının yedeğini alır (`/home/deploy/backups`, son 10 yedek kalır)
+3. Dosyaları `rsync` ile `/var/www/wordtiles.mehmetkarahuyuk.de/` klasörüne yükler (`*.db` dosyalarına dokunmaz)
+4. `wordtiles.mehmetkarahuyuk` servisini yeniden başlatır
+5. `http://127.0.0.1:5030/health` adresinden "Healthy" cevabını bekler, gelmezse iş kırmızı olur
+
+Veritabanı yayın klasörünün dışında, `/var/lib/wordtiles/kelimeoyunu.db` içinde durur (`ConnectionStrings__Game` ortam değişkeni ile).
+
+**Gizli bilgiler:** Repo herkese açık olduğu için sunucu bilgileri sadece GitHub → Settings → Environments → `production` → Secrets içindedir: `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`. Özel SSH anahtarı asla repoya eklenmez. Workflow sadece `master`'a push ve elle çalıştırmada tetiklenir; pull request'ler deploy etmez.
+
+**İlk kurulum (sunucuda bir kez):**
+
+```bash
+# 0) Servis adını doğrula (aşağıdaki komutlarda ve deploy.yml'de bu ad kullanılır)
+systemctl list-units --type=service | grep wordtiles
+dotnet --list-runtimes          # Microsoft.AspNetCore.App 10.x görünmeli
+sudo apt install -y rsync sqlite3
+
+# 1) Veritabanını yayın klasörünün dışına taşı
+sudo mkdir -p /var/lib/wordtiles
+sudo chown www-data:www-data /var/lib/wordtiles
+sudo chmod 2770 /var/lib/wordtiles
+sudo systemctl stop wordtiles.mehmetkarahuyuk
+sudo mv /var/www/wordtiles.mehmetkarahuyuk.de/kelimeoyunu.db* /var/lib/wordtiles/ 2>/dev/null || true
+sudo systemctl edit wordtiles.mehmetkarahuyuk
+#   açılan dosyaya ekle:
+#   [Service]
+#   Environment="ConnectionStrings__Game=Data Source=/var/lib/wordtiles/kelimeoyunu.db"
+#   UMask=0007
+sudo systemctl daemon-reload && sudo systemctl start wordtiles.mehmetkarahuyuk
+curl -s http://127.0.0.1:5030/health   # → Healthy
+
+# 2) Kısıtlı deploy kullanıcısı
+sudo adduser --disabled-password --gecos "" deploy
+sudo usermod -aG www-data deploy        # veritabanı yedeği okuyabilsin
+sudo chown -R deploy:www-data /var/www/wordtiles.mehmetkarahuyuk.de
+sudo chmod -R u=rwX,g=rX,o= /var/www/wordtiles.mehmetkarahuyuk.de
+sudo install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+sudo visudo -f /etc/sudoers.d/deploy-wordtiles
+#   tek satır:
+#   deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart wordtiles.mehmetkarahuyuk, /usr/bin/systemctl is-active wordtiles.mehmetkarahuyuk
+```
+
+Kendi bilgisayarında yeni bir anahtar üret ve açık anahtarı sunucuya koy:
+
+```bash
+ssh-keygen -t ed25519 -C "github-actions-wordtiles" -f wordtiles_deploy -N ""
+# wordtiles_deploy.pub içeriğini sunucuda /home/deploy/.ssh/authorized_keys dosyasına ekle (izin 600, sahibi deploy)
+ssh-keyscan -p <port> <sunucu-adresi>       # çıktı → DEPLOY_KNOWN_HOSTS
+ssh -i wordtiles_deploy -p <port> deploy@<sunucu-adresi> "sudo systemctl is-active wordtiles.mehmetkarahuyuk"   # → active
+```
+
+GitHub → repo → Settings → Environments → **New environment** `production` → Environment secrets:
+
+| Secret | Değer |
+|---|---|
+| `DEPLOY_HOST` | sunucu adresi |
+| `DEPLOY_PORT` | SSH portu (ör. 22) |
+| `DEPLOY_USER` | `deploy` |
+| `DEPLOY_SSH_KEY` | `wordtiles_deploy` dosyasının tamamı (özel anahtar) |
+| `DEPLOY_KNOWN_HOSTS` | `ssh-keyscan` çıktısı |
+
+İsteğe bağlı: production ortamında "Deployment branches" → sadece `master`.
+
+**Servis adı değişirse:** `deploy.yml` içindeki `SERVICE` değeri ile sunucudaki sudoers satırı aynı olmalı.
+
+**Geri alma:** Hatalı commit'i `git revert <commit>` ile geri alıp push et; workflow eski hâli yeniden yayınlar. Veritabanını geri yüklemek gerekirse:
+
+```bash
+sudo systemctl stop wordtiles.mehmetkarahuyuk
+sudo cp /home/deploy/backups/kelimeoyunu-YYYYMMDD-HHMMSS.db /var/lib/wordtiles/kelimeoyunu.db
+sudo rm -f /var/lib/wordtiles/kelimeoyunu.db-wal /var/lib/wordtiles/kelimeoyunu.db-shm
+sudo chown www-data:www-data /var/lib/wordtiles/kelimeoyunu.db
+sudo systemctl start wordtiles.mehmetkarahuyuk
+```

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#d957d9">
+  <title>Bağlantı yok · KelimeOyunu</title>
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: #fff; display: grid; place-items: center;
+           background: linear-gradient(160deg, #ff6fd8, #3813c2); text-align: center; padding: 24px; box-sizing: border-box; }
+    .card { background: rgba(255,255,255,.95); color: #2b2140; border-radius: 22px; padding: 28px 24px; max-width: 340px;
+            box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+    .big { font-size: 56px; }
+    h1 { margin: 8px 0; font-size: 22px; }
+    p { margin: 0 0 18px; line-height: 1.45; }
+    .de { color: #7a2fd6; font-weight: 700; }
+    button { font: inherit; font-weight: 800; color: #fff; background: #12c26b; border: 0; border-radius: 14px;
+             padding: 12px 22px; box-shadow: 0 4px 0 #0b8a4b; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="big">📡</div>
+    <h1>Bağlantı yok</h1>
+    <p>İlerlemen sunucuda saklandığı için oyun internet ister.<br><span class="de">Keine Verbindung</span> · Bağlanınca tekrar dene.</p>
+    <button onclick="location.reload()">Tekrar dene ↻</button>
+  </div>
+  <script>addEventListener("online", () => location.reload());</script>
+</body>
+</html>

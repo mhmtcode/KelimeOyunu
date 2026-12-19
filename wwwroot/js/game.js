@@ -36,7 +36,7 @@ async function api(path, opts = {}) {
     ...opts,
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) { const e = new Error(await res.text()); e.status = res.status; throw e; }
   return res.json();
 }
 
@@ -74,7 +74,7 @@ async function loadLeaderboard() {
     box.replaceChildren();
     if (!list.length) { box.style.display = "none"; return; }
     box.style.display = "";
-    box.append(el("h3", null, "🏆 Liderlik tablosu"));
+    box.append(el("h2", null, "🏆 Liderlik tablosu"));
     const ol = el("ol");
     list.forEach((p) => {
       const li = el("li");
@@ -907,6 +907,68 @@ document.addEventListener("keydown", (e) => {
   if (btn) tapTile(+btn.dataset.id);
 });
 
+// ---------------- PWA: kurulum ve güncelleme (KEL-33) ----------------
+(function pwa() {
+  const isStandalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const installBtns = document.querySelectorAll(".install-btn");
+  const showInstall = (on) => installBtns.forEach((b) => b.classList.toggle("hidden", !on));
+  let deferredPrompt = null;
+
+  if (!isStandalone) {
+    // Android / Chrome / Edge: tarayıcı yüklemeye hazır olduğunda buton görünür
+    addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      showInstall(true);
+    });
+    // iPhone Safari'de yükleme olayı yok: buton talimatı açar
+    if (isIOS) showInstall(true);
+  }
+  addEventListener("appinstalled", () => { deferredPrompt = null; showInstall(false); toast("📲 Uygulama yüklendi!"); });
+
+  installBtns.forEach((b) => b.addEventListener("click", async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      if (outcome === "accepted") showInstall(false);
+    } else if (isIOS) {
+      $("ios-install").classList.remove("hidden");
+    }
+  }));
+  $("btn-ios-ok").addEventListener("click", () => $("ios-install").classList.add("hidden"));
+
+  if (!("serviceWorker" in navigator)) return;
+  // Sadece "Yenile"ye basılınca sayfayı yenile (ilk kurulumdaki clients.claim oyunu bölmesin)
+  let updateRequested = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!updateRequested) return;
+    updateRequested = false;
+    location.reload();
+  });
+  const offerUpdate = (worker) => {
+    $("update-bar").classList.remove("hidden");
+    $("btn-update").onclick = () => { updateRequested = true; worker.postMessage("skip-waiting"); };
+  };
+  addEventListener("load", async () => {
+    try {
+      const reg = await navigator.serviceWorker.register("/sw.js");
+      if (reg.waiting && navigator.serviceWorker.controller) offerUpdate(reg.waiting);
+      reg.addEventListener("updatefound", () => {
+        const nw = reg.installing;
+        nw?.addEventListener("statechange", () => {
+          // İlk kurulumda değil, sadece eski bir sürüm çalışırken bildir
+          if (nw.state === "installed" && navigator.serviceWorker.controller) offerUpdate(nw);
+        });
+      });
+      // Uygulama uzun süre açık kalırsa saatte bir yeni sürüm kontrolü
+      setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
+    } catch (err) { console.warn("Service worker kaydedilemedi", err); }
+  });
+})();
+
 // ---------------- Başlangıç ----------------
 (async function init() {
   const saved = localStorage.getItem("ko-player");
@@ -915,7 +977,11 @@ document.addEventListener("keydown", (e) => {
       player = await api("/players/" + saved);
       openMap();
       return;
-    } catch { localStorage.removeItem("ko-player"); }
+    } catch (e) {
+      // Sadece oyuncu gerçekten yoksa kaydı sil; bağlantı hatasında ilerleme kaybolmasın
+      if (e.status === 404) localStorage.removeItem("ko-player");
+      else { toast("📡 Sunucuya ulaşılamadı, tekrar deneniyor…", 3000); setTimeout(() => location.reload(), 4000); return; }
+    }
   }
   loadLeaderboard();
   show("login");

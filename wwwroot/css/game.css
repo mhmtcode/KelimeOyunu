@@ -34,7 +34,11 @@ body.theme-5 { --bg1: #a18cd1; --bg2: #6a11cb; }
 body.theme-6 { --bg1: #f83600; --bg2: #b31e6f; }
 body.theme-7 { --bg1: #30cfd0; --bg2: #330867; }
 
-#app { max-width: 560px; margin: 0 auto; min-height: 100vh; padding: 10px 14px 24px; overflow-x: hidden; }
+#app {
+  max-width: 560px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; overflow-x: hidden;
+  /* çentikli telefonlarda (tam ekran PWA) güvenli alan */
+  padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+}
 .screen { display: none; }
 .screen.active { display: block; animation: fadeIn 0.3s; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -87,7 +91,7 @@ body.theme-7 { --bg1: #30cfd0; --bg2: #330867; }
 }
 .login-card input:focus { border-color: var(--verb); }
 .leaderboard { max-width: 360px; margin: 0 auto; }
-.leaderboard h3 { margin: 0 0 8px; }
+.leaderboard h2 { margin: 0 0 8px; font-size: 18px; }
 .leaderboard ol { margin: 0; padding-left: 22px; }
 .leaderboard li { padding: 3px 0; display: flex; justify-content: space-between; }
 
@@ -282,7 +286,7 @@ body.theme-7 { --bg1: #30cfd0; --bg2: #330867; }
 
 /* ---------- Toast & konfeti ---------- */
 .toast {
-  position: fixed; left: 50%; top: 70px; transform: translateX(-50%);
+  position: fixed; left: 50%; top: calc(70px + env(safe-area-inset-top)); transform: translateX(-50%);
   background: #fff; color: var(--ink); padding: 12px 20px; border-radius: 16px;
   font-weight: 800; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); z-index: 60;
   transition: opacity 0.3s; max-width: 92vw; text-align: center;
@@ -291,3 +295,33 @@ body.theme-7 { --bg1: #30cfd0; --bg2: #330867; }
 #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 45; overflow: hidden; }
 .confetto { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 3px; animation: fall linear forwards; }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+/* ---------- PWA: yükleme ve güncelleme (KEL-33) ---------- */
+.install-btn.hidden, .update-bar.hidden { display: none; }
+#screen-login .install-btn:not(.hidden) { display: block; margin: 0 auto 14px; }
+.btn.small { font-size: 14px; padding: 8px 14px; border-radius: 12px; }
+.update-bar {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 70;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 12px; white-space: nowrap;
+  background: #fff; color: var(--ink); font-weight: 800; padding: 10px 12px 10px 18px;
+  border-radius: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); animation: fadeIn 0.3s;
+}
+.ios-card { max-width: 360px; color: var(--ink); }
+.ios-card h2 { margin: 0 0 10px; }
+.ios-card ol { margin: 0 0 10px; padding-left: 22px; line-height: 1.7; text-align: left; }
+.ios-card .muted { opacity: 0.7; margin: 0 0 14px; }
+.share-ico { display: inline-block; border: 2px solid var(--der); color: var(--der); border-radius: 6px; padding: 0 4px; font-size: 13px; line-height: 1.3; }
+
+/* ---------- Tanıtım metni (SEO, KEL-35) ---------- */
+h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
+.about { max-width: 360px; margin: 22px auto 6px; font-size: 14px; line-height: 1.5; opacity: 0.95; }
+.about h2 { font-size: 17px; margin: 0 0 6px; text-shadow: 0 2px 0 rgba(0,0,0,.2); }
+.about p { margin: 0 0 8px; }
+.about ul { margin: 0; padding-left: 20px; }
+.about li { margin: 3px 0; }
+.about .a-der, .about .a-die, .about .a-das { font-weight: 800; padding: 0 5px; border-radius: 6px; }
+.about .a-der { background: #1f5fd1; }
+.about .a-die { background: #c8184a; }
+.about .a-das { background: #0a7a42; }
+.noscript { background: #fff; color: var(--ink); text-align: center; padding: 14px; font-weight: 800; }

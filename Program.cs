@@ -1,27 +1,79 @@
 using KelimeOyunu.Data;
 using KelimeOyunu.Models;
 using KelimeOyunu.Services;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<GameDbContext>(o =>
     o.UseSqlite(builder.Configuration.GetConnectionString("Game") ?? "Data Source=kelimeoyunu.db"));
 builder.Services.AddScoped<LevelGenerator>();
+builder.Services.AddResponseCompression(o =>
+{
+    o.EnableForHttps = true;   // sayfada gizli veri yok; HTML/CSS/JS/JSON küçülür
+    o.MimeTypes = Microsoft.AspNetCore.ResponseCompression.ResponseCompressionDefaults.MimeTypes
+        .Concat(["application/manifest+json", "image/svg+xml"]);
+});
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+
+// Nginx arkasında gerçek istemci IP'si ve https bilgisi (127.0.0.1'den gelen başlıklara güvenilir)
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
+app.UseResponseCompression();
 
 // Veritabanını oluştur ve kelimeleri yükle
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
+    // Veritabanı başka bir klasördeyse (ör. /var/lib/wordtiles) klasörü oluştur
+    var dbFile = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(db.Database.GetConnectionString()).DataSource;
+    var dbDir = Path.GetDirectoryName(Path.GetFullPath(dbFile));
+    if (!string.IsNullOrEmpty(dbDir)) Directory.CreateDirectory(dbDir);
     await db.Database.EnsureCreatedAsync();
     await DbUpgrader.UpgradeAsync(db);
     await WordSeeder.SeedAsync(db, Path.Combine(app.Environment.ContentRootPath, "Data", "kelimeler.txt"), app.Logger);
 }
 
-app.UseDefaultFiles();
-app.UseStaticFiles();
+// index.html ve sw.js içindeki {{v}} yerine dosyaların özetinden üretilen sürüm yazılır.
+// Her yayında sürüm kendiliğinden değişir: tarayıcı yeni CSS/JS'i alır, service worker güncellenir.
+var assets = new AssetVersion(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"));
+app.Use(async (ctx, next) =>
+{
+    var path = ctx.Request.Path.Value;
+    var file = path switch { "/" or "/index.html" => "index.html", "/sw.js" => "sw.js", _ => null };
+    if (file is null || !HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method)) { await next(); return; }
+    ctx.Response.ContentType = file == "sw.js" ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8";
+    ctx.Response.Headers.CacheControl = "no-cache";
+    if (file == "sw.js") ctx.Response.Headers["Service-Worker-Allowed"] = "/";
+    await ctx.Response.WriteAsync(assets.Render(file));
+});
+
+var contentTypes = new FileExtensionContentTypeProvider();
+contentTypes.Mappings[".webmanifest"] = "application/manifest+json";
+app.UseStaticFiles(new StaticFileOptions
+{
+    ContentTypeProvider = contentTypes,
+    OnPrepareResponse = ctx =>
+    {
+        var h = ctx.Context.Response.Headers;
+        if (ctx.Context.Request.Query.ContainsKey("v"))
+            h.CacheControl = "public, max-age=31536000, immutable";   // ?v=sürüm ile istenen CSS/JS
+        else if (ctx.File.Name.EndsWith(".webmanifest") || ctx.File.Name.EndsWith(".html"))
+            h.CacheControl = "no-cache";
+        else
+            h.CacheControl = "public, max-age=86400";                  // ikonlar, görseller: 1 gün
+    }
+});
+
+// Sağlık kontrolü: deploy sonrası "uygulama ayakta ve veritabanı açılıyor mu?"
+app.MapHealthChecks("/health");
 
 var api = app.MapGroup("/api");
 
@@ -143,3 +195,43 @@ record LoginRequest(string? Name);
 record SpendRequest(int Amount);
 record WordResult(int WordId, bool Hinted, int Seconds);
 record CompleteRequest(int PlayerId, int WordPoints, int HintsUsed, int Seconds, List<int> WordIds, List<WordResult>? Results);
+
+class DatabaseHealthCheck(GameDbContext db) : IHealthCheck
+{
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken ct = default) =>
+        await db.Database.CanConnectAsync(ct) && await db.Words.AnyAsync(ct)
+            ? HealthCheckResult.Healthy()
+            : HealthCheckResult.Unhealthy("Veritabanına ulaşılamıyor ya da kelime yok.");
+}
+
+class AssetVersion
+{
+    private readonly string _root;
+    private readonly Dictionary<string, string> _cache = new();
+    public string Version { get; }
+
+    public AssetVersion(string webRoot)
+    {
+        _root = webRoot;
+        using var sha = System.Security.Cryptography.SHA256.Create();
+        foreach (var f in Directory.EnumerateFiles(webRoot, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        {
+            var name = System.Text.Encoding.UTF8.GetBytes(Path.GetRelativePath(webRoot, f).Replace('\\', '/'));
+            sha.TransformBlock(name, 0, name.Length, null, 0);
+            var bytes = File.ReadAllBytes(f);
+            sha.TransformBlock(bytes, 0, bytes.Length, null, 0);
+        }
+        sha.TransformFinalBlock([], 0, 0);
+        Version = Convert.ToHexString(sha.Hash!)[..10].ToLowerInvariant();
+    }
+
+    public string Render(string file)
+    {
+        lock (_cache)
+        {
+            if (!_cache.TryGetValue(file, out var text))
+                _cache[file] = text = File.ReadAllText(Path.Combine(_root, file)).Replace("{{v}}", Version);
+            return text;
+        }
+    }
+}
