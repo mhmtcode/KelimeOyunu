@@ -30,14 +30,50 @@ let soundOn = localStorage.getItem("ko-sound") !== "off";
 let G = null; // aktif bölüm durumu
 
 // ---------------- API ----------------
+// Oturum: sunucunun verdiği gizli cihaz anahtarı (KEL-40). İsim şifre değildir.
+const TOKEN_KEY = "ko-token", CODE_KEY = "ko-recovery", LEGACY_KEY = "ko-player";
+let token = localStorage.getItem(TOKEN_KEY);
+
 async function api(path, opts = {}) {
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = "Bearer " + token;
   const res = await fetch("/api" + path, {
-    headers: { "Content-Type": "application/json" },
     ...opts,
+    headers,
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
-  if (!res.ok) { const e = new Error(await res.text()); e.status = res.status; throw e; }
-  return res.json();
+  if (!res.ok) {
+    const text = await res.text();
+    let msg = text;
+    try { const j = JSON.parse(text); msg = typeof j === "string" ? j : j.error || j.title || text; } catch { /* düz metin */ }
+    if (res.status === 429) msg = "Çok fazla deneme. Bir dakika sonra tekrar dene.";
+    const e = new Error(msg || "Bir hata oluştu");
+    e.status = res.status;
+    if (res.status === 401 && token && !opts.noAuthReset) signedOut();
+    throw e;
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+function saveSession(r) {
+  token = r.token;
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.removeItem(LEGACY_KEY);
+  if (r.recoveryCode) localStorage.setItem(CODE_KEY, r.recoveryCode);
+  player = r.player;
+}
+
+// Anahtar geçersizse (başka cihazdan çıkış vb.) giriş ekranına dön
+function signedOut(msg) {
+  token = null;
+  player = null;
+  localStorage.removeItem(TOKEN_KEY);
+  stopGame?.();
+  setTheme(0);
+  loadLeaderboard();
+  showLoginForm("new");
+  show("login");
+  if (msg) toast(msg, 3000);
 }
 
 // ---------------- Ekranlar ----------------
@@ -85,23 +121,124 @@ async function loadLeaderboard() {
   } catch { /* sessiz */ }
 }
 
+function showLoginForm(which) {
+  $("login-form").classList.toggle("hidden", which !== "new");
+  $("recover-form").classList.toggle("hidden", which !== "recover");
+}
+$("btn-show-recover").addEventListener("click", () => { showLoginForm("recover"); $("recover-code").focus(); });
+$("btn-show-new").addEventListener("click", () => { showLoginForm("new"); $("name").focus(); });
+
 $("login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  const btn = e.submitter; if (btn) btn.disabled = true;
   try {
-    player = await api("/players", { method: "POST", body: { name: $("name").value } });
-    localStorage.setItem("ko-player", player.id);
+    const r = await api("/players", { method: "POST", body: { name: $("name").value } });
+    saveSession(r);
     openMap();
+    showCodeDialog(r.recoveryCode);
   } catch (err) {
-    toast(err.message || "Giriş yapılamadı");
-  }
+    toast(err.message || "Giriş yapılamadı", 3500);
+    if (err.status === 409) $("name").select();
+  } finally { if (btn) btn.disabled = false; }
+});
+
+$("recover-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = e.submitter; if (btn) btn.disabled = true;
+  const code = $("recover-code").value.trim().toUpperCase();
+  try {
+    const r = await api("/players/recover", { method: "POST", body: { code } });
+    r.recoveryCode = code;
+    saveSession(r);
+    openMap();
+    toast("👋 Tekrar hoş geldin, " + player.name + "!");
+  } catch (err) {
+    toast(err.message || "Kod kabul edilmedi", 3500);
+  } finally { if (btn) btn.disabled = false; }
+});
+
+// ---------------- Kurtarma kodu penceresi ----------------
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast("📋 Kopyalandı"); }
+  catch { toast("Kodu seçip kopyala: " + text, 4000); }
+}
+function showCodeDialog(code) {
+  if (!code) return;
+  $("code-dialog-code").textContent = code;
+  $("code-dialog").classList.remove("hidden");
+}
+$("btn-code-copy").addEventListener("click", () => copyText($("code-dialog-code").textContent));
+$("btn-code-ok").addEventListener("click", () => $("code-dialog").classList.add("hidden"));
+
+// ---------------- Hesabım ----------------
+const fmtDate = (d) => d ? new Date(d.endsWith?.("Z") ? d : d + "Z").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "–";
+
+async function openAccount() {
+  let a;
+  try { a = await api("/players/me/account"); } catch (err) { if (err.status !== 401) toast(err.message); return; }
+  player = a.player;
+  $("acc-name").value = player.name;
+  $("acc-score").textContent = player.score;
+  $("acc-coins").textContent = player.coins;
+  $("acc-level").textContent = player.unlockedLevel;
+  $("acc-stars").textContent = a.totalStars;
+  $("acc-learned").textContent = player.learnedCount;
+  const box = $("acc-cefr");
+  box.replaceChildren();
+  const max = Math.max(1, ...a.learned.map((x) => x.count));
+  a.learned.forEach((x) => {
+    const row = el("div", "row");
+    const bar = el("div", "bar");
+    const fill = el("i");
+    fill.style.width = Math.round((x.count / max) * 100) + "%";
+    bar.append(fill);
+    row.append(el("span", null, x.cefr), bar, el("span", null, String(x.count)));
+    box.append(row);
+  });
+  $("acc-dates").textContent = `Katılma: ${fmtDate(a.createdAt)} · Son oynama: ${fmtDate(a.lastPlayedAt)}` +
+    (a.devices > 1 ? ` · ${a.devices} cihazda açık` : "");
+  const code = localStorage.getItem(CODE_KEY);
+  $("acc-code").textContent = code || "";
+  $("btn-copy-code").classList.toggle("hidden", !code);
+  $("btn-new-code").textContent = code ? "🔄 Yeni kod oluştur" : "🔑 Kurtarma kodu oluştur";
+  show("account");
+}
+
+$("btn-account").addEventListener("click", openAccount);
+$("btn-account-back").addEventListener("click", openMap);
+$("btn-acc-dict").addEventListener("click", () => $("btn-dict").click());
+$("btn-copy-code").addEventListener("click", () => copyText($("acc-code").textContent));
+
+$("name-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    player = await api("/players/me/name", { method: "PUT", body: { name: $("acc-name").value } });
+    $("acc-name").value = player.name;
+    toast("✅ Adın güncellendi");
+  } catch (err) { toast(err.message, 3500); }
+});
+
+$("btn-new-code").addEventListener("click", async () => {
+  const had = !!localStorage.getItem(CODE_KEY);
+  try {
+    const r = await api("/players/me/recovery", { method: "POST" });
+    localStorage.setItem(CODE_KEY, r.recoveryCode);
+    await openAccount();
+    showCodeDialog(r.recoveryCode);
+    if (had) toast("Eski kod artık geçersiz.", 3000);
+  } catch (err) { toast(err.message); }
 });
 
 $("btn-logout").addEventListener("click", () => {
-  localStorage.removeItem("ko-player");
-  player = null;
-  setTheme(0);
-  loadLeaderboard();
-  show("login");
+  $("logout-code").textContent = localStorage.getItem(CODE_KEY) || "";
+  $("logout-dialog").classList.remove("hidden");
+});
+$("btn-logout-cancel").addEventListener("click", () => $("logout-dialog").classList.add("hidden"));
+$("btn-logout-ok").addEventListener("click", async () => {
+  $("logout-dialog").classList.add("hidden");
+  try { await api("/players/me/logout", { method: "POST", noAuthReset: true }); } catch { /* yine de çık */ }
+  localStorage.removeItem(CODE_KEY);
+  signedOut("Çıkış yapıldı.");
 });
 
 // ---------------- Harita ----------------
@@ -153,7 +290,7 @@ $("btn-back").addEventListener("click", () => { stopGame(); openMap(); });
 let dictWords = [];
 let dictFilter = "all";
 $("btn-dict").addEventListener("click", async () => {
-  dictWords = await api(`/players/${player.id}/words`);
+  dictWords = await api("/players/me/words");
   renderDict();
   show("dict");
 });
@@ -227,7 +364,7 @@ updateSoundIcon();
 async function startLevel(n) {
   let data;
   try {
-    data = await api(`/levels/${n}?playerId=${player.id}`);
+    data = await api(`/levels/${n}`);
   } catch (err) {
     toast(err.message || "Bölüm yüklenemedi");
     return;
@@ -735,7 +872,7 @@ async function spend(amount) {
     return false;
   }
   try {
-    const r = await api(`/players/${player.id}/spend`, { method: "POST", body: { amount } });
+    const r = await api("/players/me/spend", { method: "POST", body: { amount } });
     player.coins = r.coins;
     Sfx.coin();
     $("g-coins").textContent = player.coins;
@@ -830,7 +967,7 @@ async function finishLevel() {
   try {
     r = await api(`/levels/${G.level}/complete`, {
       method: "POST",
-      body: { playerId: player.id, wordPoints: G.wordPoints, hintsUsed: G.hintsUsed, seconds, wordIds: G.words.map((w) => w.id),
+      body: { wordPoints: G.wordPoints, hintsUsed: G.hintsUsed, seconds, wordIds: G.words.map((w) => w.id),
               results: G.words.map((w) => ({ wordId: w.id, hinted: w.hinted, seconds: w.seconds })) },
     });
   } catch (err) {
@@ -971,16 +1108,33 @@ document.addEventListener("keydown", (e) => {
 
 // ---------------- Başlangıç ----------------
 (async function init() {
-  const saved = localStorage.getItem("ko-player");
-  if (saved) {
-    try {
-      player = await api("/players/" + saved);
+  const legacyId = localStorage.getItem(LEGACY_KEY);
+  try {
+    if (token) {
+      player = await api("/players/me");
       openMap();
       return;
-    } catch (e) {
-      // Sadece oyuncu gerçekten yoksa kaydı sil; bağlantı hatasında ilerleme kaybolmasın
-      if (e.status === 404) localStorage.removeItem("ko-player");
-      else { toast("📡 Sunucuya ulaşılamadı, tekrar deneniyor…", 3000); setTimeout(() => location.reload(), 4000); return; }
+    }
+    if (legacyId) {
+      // Eski sürüm: sadece oyuncu id'si vardı → bir kez güvenli anahtar al (KEL-40)
+      try {
+        const r = await api("/players/claim", { method: "POST", body: { playerId: Number(legacyId) } });
+        saveSession(r);
+        openMap();
+        showCodeDialog(r.recoveryCode);
+        return;
+      } catch (e) {
+        if (e.status === 404 || e.status === 403) localStorage.removeItem(LEGACY_KEY);
+        else throw e;
+        if (e.status === 403) { showLoginForm("recover"); toast(e.message, 4000); }
+      }
+    }
+  } catch (e) {
+    if (e.status !== 401) {
+      // Bağlantı hatası: oturum silinmez, biraz sonra tekrar denenir
+      toast("📡 Sunucuya ulaşılamadı, tekrar deneniyor…", 3000);
+      setTimeout(() => location.reload(), 4000);
+      return;
     }
   }
   loadLeaderboard();

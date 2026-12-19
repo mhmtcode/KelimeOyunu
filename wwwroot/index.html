@@ -52,8 +52,16 @@
     <h1 class="tagline">Almanca kelime oyunu: oynayarak öğren · A1 → B2 · DTZ</h1>
     <form id="login-form" class="card login-card">
       <label for="name">Adın</label>
-      <input id="name" maxlength="30" autocomplete="nickname" placeholder="ör. Mehmet" required>
+      <input id="name" maxlength="20" autocomplete="nickname" placeholder="ör. Mehmet" required>
+      <small class="login-hint">Adın sadece bir kez sorulur, bu cihaz seni hatırlar.</small>
       <button class="btn big primary" type="submit">Oyna ▶</button>
+      <button class="link-btn" id="btn-show-recover" type="button">🔑 Hesabım var: kurtarma koduyla gir</button>
+    </form>
+    <form id="recover-form" class="card login-card hidden">
+      <label for="recover-code">Kurtarma kodun</label>
+      <input id="recover-code" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KELI-XXXX-XXXX-XXXX" required>
+      <button class="btn big primary" type="submit">Hesabıma gir ▶</button>
+      <button class="link-btn" id="btn-show-new" type="button">← Yeni oyuncuyum</button>
     </form>
     <button class="btn install-btn hidden" type="button">📲 Uygulama olarak yükle</button>
     <div id="leaderboard" class="card leaderboard"></div>
@@ -73,7 +81,7 @@
   <!-- Bölüm haritası -->
   <section id="screen-map" class="screen">
     <header class="topbar">
-      <button class="icon-btn" id="btn-logout" title="Çıkış">⏏</button>
+      <button class="icon-btn" id="btn-account" title="Hesabım" aria-label="Hesabım">👤</button>
       <div class="player-name" id="map-name"></div>
       <div class="stats">
         <span class="pill score">⭐ <b id="map-score">0</b></span>
@@ -121,6 +129,50 @@
       <button class="action" id="btn-sound" title="Almanca sesli okuma"><span class="ico" id="sound-ico">🔊</span><span>Okuma</span></button>
       <button class="action" id="btn-sfx" title="Ses efektleri"><span class="ico" id="sfx-ico">🎵</span><span>Efekt</span></button>
     </div>
+  </section>
+
+  <!-- Hesabım (KEL-40) -->
+  <section id="screen-account" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" id="btn-account-back" aria-label="Haritaya dön">←</button>
+      <div class="player-name">👤 Hesabım</div>
+      <div></div>
+    </header>
+
+    <div class="card account-card">
+      <form id="name-form" class="name-row">
+        <label for="acc-name">Adın</label>
+        <div class="name-edit">
+          <input id="acc-name" maxlength="20" autocomplete="nickname" required>
+          <button class="btn small primary" type="submit">Kaydet</button>
+        </div>
+      </form>
+
+      <div class="acc-stats">
+        <div><b id="acc-score">0</b><span>⭐ puan</span></div>
+        <div><b id="acc-coins">0</b><span>🪙 altın</span></div>
+        <div><b id="acc-level">1</b><span>🗺️ bölüm</span></div>
+        <div><b id="acc-stars">0</b><span>★ yıldız</span></div>
+      </div>
+
+      <h3>Öğrendiğin kelimeler: <span id="acc-learned">0</span></h3>
+      <div class="acc-cefr" id="acc-cefr"></div>
+      <button class="btn" id="btn-acc-dict" type="button">📖 Sözlüğüme git</button>
+
+      <p class="acc-dates" id="acc-dates"></p>
+    </div>
+
+    <div class="card account-card">
+      <h3>🔑 Kurtarma kodu</h3>
+      <p class="muted">Bu kodu sakla (ekran görüntüsü al ya da not et). Başka bir cihazda veya tarayıcı verisi silinince hesabına bununla dönersin.</p>
+      <div class="code-box" id="acc-code"></div>
+      <div class="code-actions">
+        <button class="btn small" id="btn-copy-code" type="button">📋 Kopyala</button>
+        <button class="btn small" id="btn-new-code" type="button">🔄 Yeni kod oluştur</button>
+      </div>
+    </div>
+
+    <button class="btn logout-btn" id="btn-logout" type="button">Çıkış yap</button>
   </section>
 
   <!-- Sözlük -->
@@ -172,6 +224,33 @@
 </div>
 
 <div id="toast" class="toast hidden"></div>
+
+<!-- Kurtarma kodu (kayıttan sonra bir kez) -->
+<div id="code-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="code-title">
+  <div class="card ios-card">
+    <h2 id="code-title">🔑 Kurtarma kodun</h2>
+    <p>Bu kodu sakla. Telefonunu değiştirirsen veya tarayıcı verisi silinirse hesabına <b>sadece bu kodla</b> dönebilirsin.</p>
+    <div class="code-box" id="code-dialog-code"></div>
+    <div class="code-actions">
+      <button class="btn small" id="btn-code-copy" type="button">📋 Kopyala</button>
+      <button class="btn primary" id="btn-code-ok" type="button">Kaydettim ▶</button>
+    </div>
+    <p class="muted">Kodu daha sonra 👤 Hesabım sayfasında da görebilirsin.</p>
+  </div>
+</div>
+
+<!-- Çıkış onayı -->
+<div id="logout-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="logout-title">
+  <div class="card ios-card">
+    <h2 id="logout-title">Çıkış yapılsın mı?</h2>
+    <p>Kurtarma kodunu kaydettin mi? Kod olmadan bu hesaba tekrar giremezsin.</p>
+    <div class="code-box small" id="logout-code"></div>
+    <div class="code-actions">
+      <button class="btn" id="btn-logout-cancel" type="button">Vazgeç</button>
+      <button class="btn danger" id="btn-logout-ok" type="button">Çıkış yap</button>
+    </div>
+  </div>
+</div>
 
 <!-- Yeni sürüm bildirimi (PWA) -->
 <div id="update-bar" class="update-bar hidden" role="status">

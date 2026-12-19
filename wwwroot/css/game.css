@@ -289,7 +289,7 @@ body.theme-7 { --bg1: #30cfd0; --bg2: #330867; }
   position: fixed; left: 50%; top: calc(70px + env(safe-area-inset-top)); transform: translateX(-50%);
   background: #fff; color: var(--ink); padding: 12px 20px; border-radius: 16px;
   font-weight: 800; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); z-index: 60;
-  transition: opacity 0.3s; max-width: 92vw; text-align: center;
+  transition: opacity 0.3s; max-width: 92vw; text-align: center; pointer-events: none;
 }
 .toast.hidden { opacity: 0; pointer-events: none; }
 #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 45; overflow: hidden; }
@@ -325,3 +325,31 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
 .about .a-die { background: #c8184a; }
 .about .a-das { background: #0a7a42; }
 .noscript { background: #fff; color: var(--ink); text-align: center; padding: 14px; font-weight: 800; }
+
+/* ---------- Giriş ve Hesabım (KEL-40) ---------- */
+.login-card.hidden { display: none; }
+.login-hint { opacity: 0.65; font-weight: 600; margin-top: -4px; }
+.link-btn { background: none; border: 0; font: inherit; font-weight: 700; color: #6b3fd1; cursor: pointer; padding: 6px; text-decoration: underline; }
+.account-card { max-width: 440px; margin: 0 auto 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.account-card > * { min-width: 0; }
+.account-card h3 { margin: 4px 0 0; }
+.name-row label { font-weight: 800; display: block; margin-bottom: 4px; }
+.name-edit { display: flex; gap: 8px; }
+.name-edit input { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 8px 12px; border-radius: 12px; border: 3px solid #eadff7; outline: none; }
+.name-edit input:focus { border-color: var(--verb); }
+.acc-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.acc-stats div { background: #f4edff; border-radius: 12px; padding: 8px 2px; display: grid; }
+.acc-stats b { font-size: 20px; }
+.acc-stats span { font-size: 11px; font-weight: 700; opacity: 0.75; }
+.acc-cefr { display: grid; gap: 6px; }
+.acc-cefr .row { display: grid; grid-template-columns: 34px 1fr 42px; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; }
+.acc-cefr .bar { height: 10px; border-radius: 99px; background: #eee6f7; overflow: hidden; }
+.acc-cefr .bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--das), var(--der)); }
+.acc-dates { margin: 0; font-size: 13px; opacity: 0.7; }
+.code-box { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 21px; font-weight: 800; letter-spacing: 1px; text-align: center;
+  background: #fff8ec; border: 3px dashed var(--tile-edge); border-radius: 14px; padding: 12px 6px; color: var(--ink); user-select: all; word-break: break-all; }
+.code-box.small { font-size: 16px; }
+.code-box:empty { display: none; }
+.code-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.logout-btn { display: block; margin: 6px auto 20px; background: rgba(255,255,255,.25); color: #fff; box-shadow: none; }
+.btn.danger { background: var(--die); color: #fff; }

@@ -19,8 +19,14 @@ public class Player
     public int Coins { get; set; } = 150;
     public int UnlockedLevel { get; set; } = 1;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Benzersizlik için büyük/küçük harf ve boşluktan bağımsız isim anahtarı.</summary>
+    public string NameKey { get; set; } = "";
+    /// <summary>Kurtarma kodunun SHA-256 özeti (kodun kendisi saklanmaz).</summary>
+    public string? RecoveryHash { get; set; }
+    public DateTime? LastPlayedAt { get; set; }
 
     public List<LevelResult> LevelResults { get; set; } = [];
+    public List<PlayerToken> Tokens { get; set; } = [];
     public List<LearnedWord> LearnedWords { get; set; } = [];
 }
 
@@ -49,4 +55,15 @@ public class LearnedWord
     public int HardCount { get; set; }
     /// <summary>Bu tarihten sonra tekrar olarak bölümlere gelir.</summary>
     public DateTime NextReview { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Bir cihazın oturum anahtarı. Sadece SHA-256 özeti saklanır.</summary>
+public class PlayerToken
+{
+    public int Id { get; set; }
+    public int PlayerId { get; set; }
+    public Player? Player { get; set; }
+    public string TokenHash { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime LastUsedAt { get; set; } = DateTime.UtcNow;
 }

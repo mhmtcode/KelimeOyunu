@@ -17,6 +17,14 @@ builder.Services.AddResponseCompression(o =>
     o.MimeTypes = Microsoft.AspNetCore.ResponseCompression.ResponseCompressionDefaults.MimeTypes
         .Concat(["application/manifest+json", "image/svg+xml"]);
 });
+// Kayıt / kurtarma kodu denemelerine sınır (IP başına dakikada 10)
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("auth", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 // Nginx arkasında gerçek istemci IP'si ve https bilgisi (127.0.0.1'den gelen başlıklara güvenilir)
@@ -75,61 +83,147 @@ app.UseStaticFiles(new StaticFileOptions
 // Sağlık kontrolü: deploy sonrası "uygulama ayakta ve veritabanı açılıyor mu?"
 app.MapHealthChecks("/health");
 
+app.UseRateLimiter();
+
 var api = app.MapGroup("/api");
 
-// ---- Oyuncu ----
+// ---- Oyuncu (KEL-40) ----
+// Kimlik: kayıtta sunucu rastgele bir cihaz anahtarı (token) verir; istekler "Authorization: Bearer <token>" ile gelir.
+// İsim artık şifre değildir: aynı isimle ikinci kayıt reddedilir. Başka cihaz için kurtarma kodu kullanılır.
+
+// Yeni oyuncu
 api.MapPost("/players", async (LoginRequest req, GameDbContext db) =>
 {
-    var name = (req.Name ?? "").Trim();
-    if (name.Length is < 2 or > 30) return Results.BadRequest("İsim 2-30 karakter olmalı.");
+    if (Auth.ValidateName(req.Name, out var name) is { } err) return Results.BadRequest(err);
+    var key = Auth.NameKey(name);
+    if (await db.Players.AnyAsync(p => p.NameKey == key))
+        return Results.Conflict("Bu isim kullanılıyor, başka bir isim seç. Bu senin hesabınsa kurtarma kodunla gir.");
 
-    var player = await db.Players.FirstOrDefaultAsync(p => p.Name == name);
-    if (player is null)
+    var code = Auth.NewRecoveryCode();
+    var player = new Player { Name = name, NameKey = key, RecoveryHash = Auth.RecoveryHash(code), LastPlayedAt = DateTime.UtcNow };
+    db.Players.Add(player);
+    var token = Auth.IssueToken(db, player);
+    await db.SaveChangesAsync();
+    return Results.Ok(new { token, recoveryCode = code, player = await PlayerView(db, player) });
+}).RequireRateLimiting("auth");
+
+// Kurtarma koduyla başka cihazdan / tarayıcı verisi silindikten sonra giriş
+api.MapPost("/players/recover", async (RecoverRequest req, GameDbContext db) =>
+{
+    var normalized = Auth.NormalizeCode(req.Code);
+    if (normalized.Length != 12) return Results.BadRequest("Kurtarma kodu KELI-XXXX-XXXX-XXXX biçiminde olmalı.");
+    var hash = Auth.RecoveryHash(normalized);
+    var player = await db.Players.FirstOrDefaultAsync(p => p.RecoveryHash == hash);
+    if (player is null) return Results.BadRequest("Kurtarma kodu bulunamadı. Harfleri kontrol et.");
+    var token = Auth.IssueToken(db, player);
+    await db.SaveChangesAsync();
+    return Results.Ok(new { token, player = await PlayerView(db, player) });
+}).RequireRateLimiting("auth");
+
+// Eski sürümden geçiş: cihazda sadece oyuncu id'si kayıtlıysa ve hesabın hiç anahtarı yoksa bir kez anahtar verilir
+api.MapPost("/players/claim", async (ClaimRequest req, GameDbContext db) =>
+{
+    var player = await db.Players.FindAsync(req.PlayerId);
+    if (player is null) return Results.NotFound();
+    if (await db.PlayerTokens.AnyAsync(t => t.PlayerId == player.Id))
+        return Results.Json(new { error = "Bu hesap zaten bir cihaza bağlı. Kurtarma koduyla gir." }, statusCode: 403);
+    var code = Auth.NewRecoveryCode();
+    player.RecoveryHash = Auth.RecoveryHash(code);
+    var token = Auth.IssueToken(db, player);
+    await db.SaveChangesAsync();
+    return Results.Ok(new { token, recoveryCode = code, player = await PlayerView(db, player) });
+}).RequireRateLimiting("auth");
+
+// Bundan sonraki uçlar oturum anahtarı ister
+var me = api.MapGroup("/players/me");
+
+me.MapGet("", async (HttpContext ctx, GameDbContext db) =>
+    await Auth.CurrentPlayerAsync(ctx, db) is { } p ? Results.Ok(await PlayerView(db, p)) : Results.Unauthorized());
+
+// Hesabım sayfası
+me.MapGet("/account", async (HttpContext ctx, GameDbContext db) =>
+{
+    if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
+    var byLevel = await db.LearnedWords.Where(l => l.PlayerId == p.Id)
+        .GroupBy(l => l.Word!.Cefr).Select(g => new { Cefr = g.Key, Count = g.Count() }).ToListAsync();
+    var totalStars = await db.LevelResults.Where(r => r.PlayerId == p.Id).SumAsync(r => (int?)r.Stars) ?? 0;
+    var completed = await db.LevelResults.CountAsync(r => r.PlayerId == p.Id);
+    var devices = await db.PlayerTokens.CountAsync(t => t.PlayerId == p.Id);
+    return Results.Ok(new
     {
-        player = new Player { Name = name };
-        db.Players.Add(player);
-        await db.SaveChangesAsync();
-    }
-    return Results.Ok(await PlayerView(db, player));
+        player = await PlayerView(db, p),
+        p.CreatedAt, p.LastPlayedAt, TotalStars = totalStars, CompletedLevels = completed, Devices = devices,
+        Learned = new[] { "A1", "A2", "B1", "B2" }.Select(c => new { Cefr = c, Count = byLevel.FirstOrDefault(x => x.Cefr == c)?.Count ?? 0 }),
+    });
 });
 
-api.MapGet("/players/{id:int}", async (int id, GameDbContext db) =>
-    await db.Players.FindAsync(id) is { } p ? Results.Ok(await PlayerView(db, p)) : Results.NotFound());
+// İsim değiştir
+me.MapPut("/name", async (LoginRequest req, HttpContext ctx, GameDbContext db) =>
+{
+    if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
+    if (Auth.ValidateName(req.Name, out var name) is { } err) return Results.BadRequest(err);
+    var key = Auth.NameKey(name);
+    if (await db.Players.AnyAsync(x => x.NameKey == key && x.Id != p.Id))
+        return Results.Conflict("Bu isim kullanılıyor, başka bir isim seç.");
+    p.Name = name;
+    p.NameKey = key;
+    await db.SaveChangesAsync();
+    return Results.Ok(await PlayerView(db, p));
+});
+
+// Yeni kurtarma kodu (eskisi geçersiz olur)
+me.MapPost("/recovery", async (HttpContext ctx, GameDbContext db) =>
+{
+    if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
+    var code = Auth.NewRecoveryCode();
+    p.RecoveryHash = Auth.RecoveryHash(code);
+    await db.SaveChangesAsync();
+    return Results.Ok(new { recoveryCode = code });
+});
+
+// Çıkış: sadece bu cihazın anahtarı silinir
+me.MapPost("/logout", async (HttpContext ctx, GameDbContext db) =>
+{
+    if (await Auth.CurrentPlayerAsync(ctx, db) is null) return Results.Unauthorized();
+    if (ctx.Items["tokenId"] is int tid) await db.PlayerTokens.Where(t => t.Id == tid).ExecuteDeleteAsync();
+    return Results.NoContent();
+});
 
 // Öğrenilen kelimeler (sözlük ekranı)
-api.MapGet("/players/{id:int}/words", async (int id, GameDbContext db) =>
-    await db.LearnedWords.Where(l => l.PlayerId == id)
+me.MapGet("/words", async (HttpContext ctx, GameDbContext db) =>
+{
+    if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
+    return Results.Ok(await db.LearnedWords.Where(l => l.PlayerId == p.Id)
         .OrderByDescending(l => l.LastSeen)
         .Select(l => new { l.Word!.Id, l.Word.Cefr, l.Word.Article, l.Word.German, l.Word.Turkish, l.Word.Type,
                            l.TimesFound, l.Box, l.HardCount, Hard = l.Box == 0 })
         .ToListAsync());
-
-// ---- Bölüm ----
-api.MapGet("/levels/{level:int}", async (int level, int? playerId, LevelGenerator gen, GameDbContext db) =>
-{
-    if (level < 1) return Results.BadRequest();
-    if (playerId is int pid && await db.Players.FindAsync(pid) is { } p && level > p.UnlockedLevel)
-        return Results.BadRequest("Bu bölüm henüz kilitli.");
-    return Results.Ok(await gen.GenerateAsync(level, playerId));
 });
 
 // İpucu: altın harcar (sunucu tarafında kontrol edilir)
-api.MapPost("/players/{id:int}/spend", async (int id, SpendRequest req, GameDbContext db) =>
+me.MapPost("/spend", async (SpendRequest req, HttpContext ctx, GameDbContext db) =>
 {
-    var p = await db.Players.FindAsync(id);
-    if (p is null) return Results.NotFound();
+    if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
     if (req.Amount <= 0 || p.Coins < req.Amount) return Results.BadRequest("Yeterli altın yok.");
     p.Coins -= req.Amount;
     await db.SaveChangesAsync();
     return Results.Ok(new { p.Coins });
 });
 
-// Bölüm tamamlandı
-api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest req, GameDbContext db) =>
+// ---- Bölüm ----
+api.MapGet("/levels/{level:int}", async (int level, HttpContext ctx, LevelGenerator gen, GameDbContext db) =>
 {
-    var p = await db.Players.FindAsync(req.PlayerId);
-    if (p is null) return Results.NotFound();
+    if (level < 1) return Results.BadRequest();
+    if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
+    if (level > p.UnlockedLevel) return Results.BadRequest("Bu bölüm henüz kilitli.");
+    return Results.Ok(await gen.GenerateAsync(level, p.Id));
+});
 
+// Bölüm tamamlandı
+api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest req, HttpContext ctx, GameDbContext db) =>
+{
+    if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
+    if (level < 1 || level > p.UnlockedLevel) return Results.BadRequest("Bu bölüm henüz kilitli.");
     var stars = req.HintsUsed == 0 ? 3 : req.HintsUsed <= 2 ? 2 : 1;
     var levelBonus = 50 + level * 10;
     var speedBonus = Math.Max(0, 120 - req.Seconds);           // hızlı bitirene ekstra
@@ -147,6 +241,7 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     result.BestScore = Math.Max(result.BestScore, score);
     result.PlayedAt = DateTime.UtcNow;
 
+    p.LastPlayedAt = DateTime.UtcNow;
     p.Score += firstTime ? score : score / 4;   // tekrar oynamak da biraz puan verir
     p.Coins += coinsEarned;
     if (level >= p.UnlockedLevel) p.UnlockedLevel = level + 1;
@@ -192,9 +287,11 @@ static async Task<object> PlayerView(GameDbContext db, Player p)
 }
 
 record LoginRequest(string? Name);
+record RecoverRequest(string? Code);
+record ClaimRequest(int PlayerId);
 record SpendRequest(int Amount);
 record WordResult(int WordId, bool Hinted, int Seconds);
-record CompleteRequest(int PlayerId, int WordPoints, int HintsUsed, int Seconds, List<int> WordIds, List<WordResult>? Results);
+record CompleteRequest(int WordPoints, int HintsUsed, int Seconds, List<int> WordIds, List<WordResult>? Results);
 
 class DatabaseHealthCheck(GameDbContext db) : IHealthCheck
 {
@@ -214,6 +311,7 @@ class AssetVersion
     {
         _root = webRoot;
         using var sha = System.Security.Cryptography.SHA256.Create();
+        if (!Directory.Exists(webRoot)) { Version = "dev"; return; }
         foreach (var f in Directory.EnumerateFiles(webRoot, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
             var name = System.Text.Encoding.UTF8.GetBytes(Path.GetRelativePath(webRoot, f).Replace('\\', '/'));
@@ -230,7 +328,11 @@ class AssetVersion
         lock (_cache)
         {
             if (!_cache.TryGetValue(file, out var text))
-                _cache[file] = text = File.ReadAllText(Path.Combine(_root, file)).Replace("{{v}}", Version);
+            {
+                var path = Path.Combine(_root, file);
+                text = File.Exists(path) ? File.ReadAllText(path).Replace("{{v}}", Version) : "";
+                _cache[file] = text;
+            }
             return text;
         }
     }

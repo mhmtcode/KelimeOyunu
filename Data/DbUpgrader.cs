@@ -8,17 +8,21 @@ namespace KelimeOyunu.Data;
 /// </summary>
 public static class DbUpgrader
 {
+    private static async Task<HashSet<string>> ColumnsAsync(System.Data.Common.DbConnection conn, string table)
+    {
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = $"PRAGMA table_info('{table}');";
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync()) columns.Add(r.GetString(1));
+        return columns;
+    }
+
     public static async Task UpgradeAsync(GameDbContext db)
     {
         var conn = db.Database.GetDbConnection();
         await conn.OpenAsync();
-        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        await using (var cmd = conn.CreateCommand())
-        {
-            cmd.CommandText = "PRAGMA table_info('LearnedWords');";
-            await using var r = await cmd.ExecuteReaderAsync();
-            while (await r.ReadAsync()) columns.Add(r.GetString(1));
-        }
+        var columns = await ColumnsAsync(conn, "LearnedWords");
 
         var adds = new List<string>();
         if (!columns.Contains("Box")) adds.Add("ALTER TABLE LearnedWords ADD COLUMN Box INTEGER NOT NULL DEFAULT 1;");
@@ -26,5 +30,55 @@ public static class DbUpgrader
         if (!columns.Contains("NextReview")) adds.Add("ALTER TABLE LearnedWords ADD COLUMN NextReview TEXT NOT NULL DEFAULT '2000-01-01 00:00:00';");
 
         foreach (var sql in adds) await db.Database.ExecuteSqlRawAsync(sql);
+
+        await UpgradePlayersAsync(db, conn);
+    }
+
+    /// <summary>KEL-40: güvenli giriş için oyuncu anahtarları, benzersiz isim anahtarı, kurtarma kodu.</summary>
+    private static async Task UpgradePlayersAsync(GameDbContext db, System.Data.Common.DbConnection conn)
+    {
+        var cols = await ColumnsAsync(conn, "Players");
+        if (!cols.Contains("NameKey")) await db.Database.ExecuteSqlRawAsync("ALTER TABLE Players ADD COLUMN NameKey TEXT NOT NULL DEFAULT '';");
+        if (!cols.Contains("RecoveryHash")) await db.Database.ExecuteSqlRawAsync("ALTER TABLE Players ADD COLUMN RecoveryHash TEXT NULL;");
+        if (!cols.Contains("LastPlayedAt")) await db.Database.ExecuteSqlRawAsync("ALTER TABLE Players ADD COLUMN LastPlayedAt TEXT NULL;");
+
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "PlayerTokens" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_PlayerTokens" PRIMARY KEY AUTOINCREMENT,
+                "PlayerId" INTEGER NOT NULL,
+                "TokenHash" TEXT NOT NULL,
+                "CreatedAt" TEXT NOT NULL,
+                "LastUsedAt" TEXT NOT NULL,
+                CONSTRAINT "FK_PlayerTokens_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
+            """);
+        await db.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS \"IX_PlayerTokens_PlayerId\" ON \"PlayerTokens\" (\"PlayerId\");");
+        await db.Database.ExecuteSqlRawAsync("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_PlayerTokens_TokenHash\" ON \"PlayerTokens\" (\"TokenHash\");");
+        await db.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS \"IX_Players_RecoveryHash\" ON \"Players\" (\"RecoveryHash\");");
+
+        // Eski oyuncular: NameKey doldur; "Mehmet" ve "mehmet" gibi çakışanlara sayı ekle
+        var players = await db.Players.OrderBy(p => p.Id).ToListAsync();
+        var todo = players.Where(p => p.NameKey == "").ToList();
+        // Dolu olanlar + bekleyenlerin orijinal adları: yeni ad hiçbiriyle çakışmasın
+        var taken = players.Select(p => p.NameKey != "" ? p.NameKey : Services.Auth.NameKey(p.Name)).ToList();
+        var used = players.Where(p => p.NameKey != "").Select(p => p.NameKey).ToHashSet();
+        var changed = false;
+        foreach (var p in todo)
+        {
+            var key = Services.Auth.NameKey(p.Name);
+            if (used.Contains(key))   // aynı ismin ikinci kaydı → sonuna sayı ekle
+            {
+                var baseName = p.Name.Length > 17 ? p.Name[..17] : p.Name;
+                var i = 2;
+                string name;
+                do name = $"{baseName}{i++}"; while (used.Contains(Services.Auth.NameKey(name)) || taken.Contains(Services.Auth.NameKey(name)));
+                p.Name = name;
+                key = Services.Auth.NameKey(name);
+            }
+            p.NameKey = key;
+            used.Add(key);
+            changed = true;
+        }
+        if (changed) await db.SaveChangesAsync();
+        await db.Database.ExecuteSqlRawAsync("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_Players_NameKey\" ON \"Players\" (\"NameKey\");");
     }
 }
