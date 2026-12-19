@@ -253,6 +253,7 @@ async function startLevel(n) {
   };
   setTheme(data.themeIndex);
   $("g-level").textContent = n;
+  $("current").dataset.hint = n <= 5 ? "1" : "0"; // yönlendirme yazısı sadece ilk bölümlerde
   $("g-stage").textContent = data.stage;
   $("g-coins").textContent = player.coins;
   updateScore();
@@ -331,71 +332,130 @@ function layoutTiles() {
     }),
   }));
   const n = words.reduce((s, w) => s + w.tiles.length, 0);
-  if (!n) return;
+  if (!n) { G.pos = {}; G.plan = {}; G.rows = 0; G.cols = 0; return; }
 
-  let C = Math.min(6, Math.max(3, Math.ceil(Math.sqrt(n * 1.2))));
-  let R = Math.max(1, Math.ceil((n * 1.15) / C));
-  for (let grow = 0; grow < 8; grow++, R++) {
-    for (let attempt = 0; attempt < 300; attempt++) {
-      const pos = tryPlace(words, R, C);
-      if (pos) {
-        G.rows = R; G.cols = C; G.pos = pos;
-        G.plan = Object.fromEntries(words.map((w) => [w.idx, w.tiles]));
-        return;
-      }
+  // Boşluksuz ızgara: R*C >= n olan en küçük ızgara; eksik hücreler sadece son sırada (ortalanmış).
+  const base = Math.min(6, Math.max(n < 3 ? n : 3, Math.ceil(Math.sqrt(n))));
+  const colOptions = [base, base + 1, base - 1].filter((c) => c >= Math.min(3, n) && c <= 6);
+  for (let attempt = 0; attempt < 300; attempt++) {
+    const C = colOptions[attempt % colOptions.length];
+    const pos = solveGapless(words, n, C);
+    if (pos) {
+      G.cols = C; G.rows = Math.ceil(n / C); G.pos = pos;
+      G.plan = Object.fromEntries(words.map((w) => [w.idx, w.tiles]));
+      return;
     }
   }
-  // Çok nadir: yerleşim bulunamazsa sırayla diz (dokunarak seçim yine çalışır)
-  G.cols = C; G.rows = Math.ceil(n / C); G.pos = {}; G.plan = {};
-  words.flatMap((w) => w.tiles).forEach((id, i) => (G.pos[id] = { r: Math.floor(i / C), c: i % C }));
+  // Yedek (çok nadir): sırayla, boşluksuz diz. Dokunarak seçim yine çalışır.
+  console.warn("KelimeOyunu: boşluksuz yol yerleşimi bulunamadı, harfler sırayla dizildi.");
+  const C = base, R = Math.ceil(n / C);
+  const cells = gridCells(n, C);
+  G.cols = C; G.rows = R; G.pos = {}; G.plan = {};
+  words.flatMap((w) => w.tiles).forEach((id, i) => (G.pos[id] = cells[i]));
 }
 
-function tryPlace(words, R, C) {
-  const grid = new Array(R * C).fill(-1);
+// Kullanılabilir hücreler: tam sıralar + son sırada ortalanmış k hücre
+function gridCells(n, C) {
+  const R = Math.ceil(n / C);
+  const k = n - (R - 1) * C;
+  const off = Math.floor((C - k) / 2);
+  const cells = [];
+  for (let r = 0; r < R; r++)
+    for (let c = 0; c < C; c++)
+      if (r < R - 1 || (c >= off && c < off + k)) cells.push({ r, c });
+  return cells;
+}
+
+// Hücreleri kelime yollarına tam olarak bölen geri izlemeli (backtracking) çözücü.
+// Her adımda okuma sırasındaki ilk boş hücreden bir kelime yolu başlatılır; bu, iç boşluk
+// kalmasını engeller. Ayrıca kalan boş bölgelerin boyutu kalan kelime uzunluklarıyla
+// doldurulabilir değilse dal erkenden budanır.
+function solveGapless(words, n, C) {
+  const R = Math.ceil(n / C);
+  const free = new Array(R * C).fill(false);
+  gridCells(n, C).forEach(({ r, c }) => (free[r * C + c] = true));
+  const owner = new Array(R * C).fill(-1);
   const pos = {};
-  const order = shuffleArr([...words]).sort((a, b) => b.tiles.length - a.tiles.length);
-  for (const w of order) {
-    const L = w.tiles.length;
-    const starts = shuffleArr(grid.map((v, i) => (v < 0 ? i : -1)).filter((i) => i >= 0)).slice(0, 10);
-    let path = null;
-    for (const s of starts) { path = findPath(grid, R, C, s, L); if (path) break; }
-    if (!path) return null;
-    path.forEach((cell, k) => {
-      grid[cell] = w.tiles[k];
-      pos[w.tiles[k]] = { r: Math.floor(cell / C), c: cell % C };
-    });
-  }
-  return pos;
-}
+  let budget = 4000;
 
-function findPath(grid, R, C, start, L) {
-  const path = [start];
-  const inPath = new Set(path);
-  let steps = 0;
-  const rec = () => {
-    if (path.length === L) return true;
-    if (++steps > 2500) return false;
-    const cur = path[path.length - 1];
-    const r = Math.floor(cur / C), c = cur % C;
-    const nb = [];
+  const neighbors = (cell) => {
+    const r = Math.floor(cell / C), c = cell % C, out = [];
     for (let dr = -1; dr <= 1; dr++)
       for (let dc = -1; dc <= 1; dc++) {
         if (!dr && !dc) continue;
         const nr = r + dr, nc = c + dc;
         if (nr < 0 || nc < 0 || nr >= R || nc >= C) continue;
-        const cell = nr * C + nc;
-        if (grid[cell] < 0 && !inPath.has(cell)) nb.push({ cell, diag: dr && dc });
+        out.push({ cell: nr * C + nc, diag: !!(dr && dc) });
       }
-    // Yatay/dikey adımlar biraz daha olası (sürüklemesi daha kolay)
-    shuffleArr(nb).sort((a, b) => (a.diag ? 1 : 0) - (b.diag ? 1 : 0) + (Math.random() - 0.5) * 1.4);
-    for (const { cell } of nb) {
-      path.push(cell); inPath.add(cell);
-      if (rec()) return true;
-      path.pop(); inPath.delete(cell);
+    return out;
+  };
+  const isEmpty = (cell) => free[cell] && owner[cell] < 0;
+
+  // Kalan boş bölgeler kalan kelimelerle doldurulabilir mi? (alt küme toplamı kontrolü)
+  function regionsOk(lengths) {
+    const seen = new Set();
+    for (let i = 0; i < R * C; i++) {
+      if (!isEmpty(i) || seen.has(i)) continue;
+      let size = 0;
+      const stack = [i];
+      seen.add(i);
+      while (stack.length) {
+        const x = stack.pop(); size++;
+        for (const { cell } of neighbors(x)) if (isEmpty(cell) && !seen.has(cell)) { seen.add(cell); stack.push(cell); }
+      }
+      let sums = 1; // bit maskesi ile alt küme toplamları
+      for (const L of lengths) sums |= sums << L;
+      if (!((sums >> size) & 1)) return false;
+    }
+    return true;
+  }
+
+  // start hücresinden L uzunluğunda yollar üret (rastgele sırayla, en fazla birkaç tane)
+  function* paths(start, L) {
+    const path = [start];
+    const inPath = new Set(path);
+    let found = 0;
+    function* rec() {
+      if (budget-- <= 0) return;
+      if (path.length === L) { found++; yield path.slice(); return; }
+      const nb = shuffleArr(neighbors(path[path.length - 1]).filter((x) => isEmpty(x.cell) && !inPath.has(x.cell)))
+        .sort((a, b) => (a.diag ? 1 : 0) - (b.diag ? 1 : 0) + (Math.random() - 0.5) * 1.4);
+      for (const { cell } of nb) {
+        path.push(cell); inPath.add(cell);
+        yield* rec();
+        path.pop(); inPath.delete(cell);
+        if (found >= 6 || budget <= 0) return;
+      }
+    }
+    yield* rec();
+  }
+
+  function solve(remaining) {
+    if (!remaining.length) return true;
+    if (budget <= 0) return false;
+    let start = -1;
+    for (let i = 0; i < R * C; i++) if (isEmpty(i)) { start = i; break; }
+    if (start < 0) return false;
+    const tried = new Set();
+    for (const w of shuffleArr([...remaining])) {
+      const L = w.tiles.length;
+      if (tried.has(L)) continue; // aynı uzunluk aynı yolları dener
+      tried.add(L);
+      const rest = remaining.filter((x) => x !== w);
+      for (const path of paths(start, L)) {
+        path.forEach((cell, k) => (owner[cell] = w.tiles[k]));
+        if (regionsOk(rest.map((x) => x.tiles.length)) && solve(rest)) {
+          path.forEach((cell, k) => (pos[w.tiles[k]] = { r: Math.floor(cell / C), c: cell % C }));
+          return true;
+        }
+        path.forEach((cell) => (owner[cell] = -1));
+        if (budget <= 0) return false;
+      }
     }
     return false;
-  };
-  return rec() ? path : null;
+  }
+
+  return solve(words) ? pos : null;
 }
 
 function isAdjacent(a, b) {
@@ -403,28 +463,76 @@ function isAdjacent(a, b) {
   return p && q && Math.max(Math.abs(p.r - q.r), Math.abs(p.c - q.c)) === 1;
 }
 
-function renderTiles() {
+// Karo boyutu: büyük ve rahat dokunulur, ama ızgara ekrana sığacak kadar
+function tileSize() {
+  const narrow = window.innerWidth <= 420;
+  const compact = G.rows * G.cols > 20;
+  const base = compact ? (narrow ? 50 : 54) : (narrow ? 56 : 66);
+  const gap = compact ? 6 : 8;
+  const app = $("app");
+  const avail = app.clientWidth - 28 - 24; // #app iç boşluğu + .tiles iç boşluğu
+  const tw = Math.max(36, Math.min(base, Math.floor((avail - (G.cols - 1) * gap) / Math.max(G.cols, 1))));
+  return { tw, th: Math.round(tw * 1.07), gap };
+}
+
+function renderTiles({ animate = false } = {}) {
   const box = $("tiles");
+  // FLIP: eski konumları ölç
+  const before = new Map();
+  if (animate) box.querySelectorAll(".tile").forEach((b) => before.set(b.dataset.id, b.getBoundingClientRect()));
+
   box.replaceChildren();
   const remaining = G.tiles.filter((t) => !t.used);
+  const { tw, th, gap } = tileSize();
   box.style.setProperty("--cols", G.cols);
+  box.style.setProperty("--tw", tw + "px");
+  box.style.setProperty("--th", th + "px");
+  box.style.setProperty("--tf", Math.round(tw * 0.52) + "px");
+  box.style.gap = gap + "px";
   box.style.gridTemplateRows = `repeat(${G.rows}, var(--th))`;
   box.style.display = remaining.length ? "" : "none";
-  box.classList.toggle("compact", G.rows * G.cols > 20);
   // Sürükleme sırasında seçilen harfleri birleştiren çizgi
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.classList.add("trail");
   svg.append(document.createElementNS("http://www.w3.org/2000/svg", "polyline"));
   box.append(svg);
+  const glowing = G.glowId !== undefined && Date.now() < G.glowUntil ? G.glowId : -1;
+  const lastRowCount = remaining.length - (G.rows - 1) * G.cols;
+  const halfShift = (G.cols - lastRowCount) % 2 === 1;
   remaining.forEach((t) => {
     const b = el("button", "tile");
     b.dataset.id = t.id;
     const p = G.pos[t.id];
-    if (p) { b.style.gridRow = p.r + 1; b.style.gridColumn = p.c + 1; }
+    if (p) {
+      b.style.gridRow = p.r + 1; b.style.gridColumn = p.c + 1;
+      // Eksik son sıra tam ortalanamıyorsa (tek sayıda boş hücre) yarım karo sağa kaydır
+      if (p.r === G.rows - 1 && halfShift) b.style.marginLeft = `${(tw + gap) / 2}px`;
+    }
     b.append(document.createTextNode(t.letter), el("sub", null, String(t.points)));
     if (G.selected.includes(t.id)) b.classList.add("selected");
+    if (t.id === glowing) b.classList.add("glow");
     box.append(b);
   });
+
+  // FLIP: yeni konuma koy, eski konumdan kayarak gelsin
+  if (animate && before.size) {
+    const moved = [];
+    box.querySelectorAll(".tile").forEach((b) => {
+      const old = before.get(b.dataset.id);
+      if (!old) return;
+      const now = b.getBoundingClientRect();
+      const dx = old.left - now.left, dy = old.top - now.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      b.style.transition = "none";
+      b.style.transform = `translate(${dx}px, ${dy}px)`;
+      moved.push(b);
+    });
+    requestAnimationFrame(() => requestAnimationFrame(() => moved.forEach((b) => {
+      b.style.transition = "transform 0.25s ease";
+      b.style.transform = "";
+      b.addEventListener("transitionend", () => (b.style.transition = ""), { once: true });
+    })));
+  }
 }
 
 function currentString() {
@@ -561,8 +669,6 @@ function solve(w) {
 
   // Kullanılan karoları uçur
   const used = G.selected.slice();
-  const planned = G.plan[w.idx];
-  const keepLayout = planned && planned.length === used.length && planned.every((id) => used.includes(id));
   used.forEach((id) => {
     G.tiles[id].used = true;
     document.querySelector(`.tile[data-id="${id}"]`)?.classList.add("used");
@@ -576,8 +682,9 @@ function solve(w) {
     $("combo").textContent = `🔥 Kombo x${mult.toFixed(2).replace(/\.?0+$/, "")}`;
     setTimeout(() => ($("combo").textContent = ""), 1800);
   }
-  // Oyuncu kelimeyi farklı karolarla yazdıysa kalan harfleri yeniden yerleştir (asla tıkanma olmasın)
-  setTimeout(() => { if (!keepLayout) layoutTiles(); renderCurrent(); renderTiles(); }, 350);
+  // Kalan karoları boşluksuz yeniden diz ve kayarak yerlerine götür (KEL-37).
+  // Her açık kelime yine komşu bir yol olarak kalır, yani sürükleyerek yazılabilir.
+  setTimeout(() => { layoutTiles(); renderTiles({ animate: true }); renderCurrent(); }, 350);
 
   renderSlots();
   updateScore();
@@ -670,9 +777,12 @@ function glowLetter(letter, plannedId) {
   const tile = (plannedId !== undefined && !G.tiles[plannedId].used ? G.tiles[plannedId] : null)
     || G.tiles.find((t) => !t.used && t.letter === letter && !G.selected.includes(t.id));
   if (!tile) return;
+  // Yeniden dizilimde de doğru karo parlasın diye kimliğini sakla
+  G.glowId = tile.id;
+  G.glowUntil = Date.now() + 4000;
   const b = document.querySelector(`.tile[data-id="${tile.id}"]`);
   b?.classList.add("glow");
-  setTimeout(() => b?.classList.remove("glow"), 4000);
+  setTimeout(() => document.querySelector(`.tile[data-id="${tile.id}"]`)?.classList.remove("glow"), 4000);
 }
 
 $("btn-meaning").addEventListener("click", async () => {
@@ -688,7 +798,7 @@ $("btn-letter").addEventListener("click", async () => {
 $("btn-shuffle").addEventListener("click", () => {
   G.selected = [];
   layoutTiles();
-  renderTiles();
+  renderTiles({ animate: true });
   renderCurrent();
 });
 
@@ -780,6 +890,8 @@ function confetti() {
     setTimeout(() => c.remove(), 4500);
   }
 }
+
+window.addEventListener("resize", () => { if (G && $("screen-game").classList.contains("active")) { renderTiles(); renderCurrent(); } });
 
 // ---- Klavye desteği (bilgisayarda) ----
 document.addEventListener("keydown", (e) => {

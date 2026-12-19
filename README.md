@@ -14,6 +14,8 @@ Tarayıcıda: http://localhost:5080
 - Üstteki boş kutular bulunacak Almanca kelimelerdir (yanında A1/A2/B1/B2 etiketi).
 - Alttaki harflerin üzerinde **parmağını (veya fareyi) sürükleyerek** kelimeyi yaz, bırakınca kontrol edilir. Seçilen harfler sarı bir çizgiyle birleşir; bir önceki harfe geri sürüklersen son harf bırakılır.
 - Her kelimenin harfleri ızgarada birbirine komşu (yatay, dikey veya çapraz) bir yol olarak yerleştirilir, yani her kelime tek hamlede sürüklenebilir. Sürüklerken sadece komşu harfe geçilebilir.
+- Izgarada iç boşluk kalmaz: harfler en küçük ızgaraya tam olarak yerleşir, eksik hücreler sadece son sırada ve ortalanmış olur. Her kelime bulunduktan sonra kalan harfler yeniden dizilir ve kayarak yeni yerlerine gider (`solveGapless()` in `game.js`).
+- Karo boyutu ekran genişliğine göre hesaplanır (en fazla 66×70 px), hiçbir ekranda yatay kaydırma olmaz.
 - İstersen harflere tek tek dokunarak da seçebilirsin; bilgisayarda klavyeyle de yazabilirsin (⌫ siler).
 - Karolar, bölümdeki kelimelerin harflerinin **tamamıdır**. Bir kelimeyi farklı karolarla yazarsan kalan harfler otomatik yeniden yerleştirilir; 🔀 Karıştır da yeni bir yerleşim üretir. Yani oyuncu harf yüzünden asla tıkanmaz.
 - Kelimeyi bulunca 2,6 sn'lik bir pencere açılır: **artikel + Almanca** (der mavi, die kırmızı, das yeşil) ve altında **Türkçesi**. Ses açıksa kelime Almanca okunur.
