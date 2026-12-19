@@ -10,6 +10,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 - KEL-45 Kelime listesi 1622'den 3627'ye çıktı (A1 709, A2 1382, B1 884, B2 652); yeni kelimelerde DTZ konusu ve isimlerde çoğul hali var
 
 ### Değişti
+- KEL-22 Puan sunucuda hesaplanıyor: bölüm oturumu, harf puanlarından kelime puanı, süre ve ipucu sunucu tarafından sınırlanıyor, her bölüm bir kez kaydediliyor
 - KEL-52 Kelimelerin asıl kaynağı veritabanı: panelden düzenlenen kelimeyi `kelimeler.txt` artık ezmiyor; pasif kelime (oyunda çıkmaz, sözlükte kalır); Almanca + artikel benzersizliği (`der See` / `die See`); kelimeye kaynak, konu, çoğul, örnek, tarih alanları
 
 ## [1.1.0] - 2026-12-19

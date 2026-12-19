@@ -1,0 +1,73 @@
+using KelimeOyunu.Models;
+
+namespace KelimeOyunu.Services;
+
+/// <summary>
+/// KEL-22: bölüm puanı sunucuda hesaplanır. İstemciden sadece kelimelerin bulunma anları
+/// (combo için) ve toplam süre gelir; bunlar sunucunun ölçtüğü süreyle sınırlanır.
+///  • Kelime puanı = harf puanları × 10 × combo çarpanı (oyundaki hesapla aynı).
+///  • Combo: bir önceki kelimeden 12 sn içinde bulunan kelime, en fazla ×2.
+///  • Süre, sunucunun gördüğü süreden uzun olamaz ve harf başına 0,15 sn'den kısa olamaz.
+///  • Yıldız, sunucunun saydığı ipuçlarıyla (istemcinin söylediğinden az olamaz) belirlenir.
+/// </summary>
+public static class ScoreCalculator
+{
+    public const int ComboWindowMs = 12_000;
+    const int MinMsPerLetter = 80;        // bundan hızlı bulunan kelimeye combo verilmez
+    const int MinTotalMsPerLetter = 150;  // bölümün en kısa makul süresi
+    const int ClockToleranceMs = 5_000;   // istemci ile sunucu saati arasındaki pay
+
+    public record Result(int Score, int Stars, int Coins, int LevelBonus, int SpeedBonus, int WordPoints, string? Error = null);
+
+    public static Result Calculate(int level, IReadOnlyList<int> sessionIds, IReadOnlyDictionary<int, Word> words,
+                                   IReadOnlyList<WordResultInput>? results, int clientSeconds, int hintsUsed, TimeSpan serverElapsed)
+    {
+        static Result Fail(string e) => new(0, 0, 0, 0, 0, 0, e);
+        var elapsedMs = (long)serverElapsed.TotalMilliseconds;
+        var byId = (results ?? []).GroupBy(r => r.WordId).ToDictionary(g => g.Key, g => g.First());
+
+        if (sessionIds.Count == 0 || sessionIds.Any(id => !words.ContainsKey(id)))
+            return Fail("Bölüm kelimeleri bulunamadı. Bölümü yeniden başlat.");
+        if (byId.Keys.Any(id => !sessionIds.Contains(id)))
+            return Fail("Bu bölümde olmayan bir kelime gönderildi.");
+
+        // Bulunma sırası: istemcinin verdiği anlara göre; anı olmayanlar sona
+        var solved = sessionIds.Select(id => (Id: id, At: byId.TryGetValue(id, out var r) ? r.SolvedAtMs : null))
+                               .OrderBy(x => x.At ?? long.MaxValue).ToList();
+        if (solved.Any(x => x.At is < 0 || x.At > elapsedMs + ClockToleranceMs))
+            return Fail("Bölüm süresi geçersiz.");
+
+        int wordPoints = 0, combo = 0;
+        long? last = null;
+        foreach (var (id, at) in solved)
+        {
+            var w = words[id];
+            var letters = LevelGenerator.ToLetters(w.German);
+            var basePts = letters.Sum(LevelGenerator.PointsFor) * 10;
+            if (at is { } t && last is { } prev)
+            {
+                var gap = t - prev;
+                combo = gap < ComboWindowMs && gap >= letters.Length * MinMsPerLetter ? combo + 1 : 0;
+            }
+            else combo = 0;
+            if (at is not null) last = at;
+            wordPoints += (int)Math.Round(basePts * (1 + Math.Min(combo, 4) * 0.25));
+        }
+
+        var totalLetters = solved.Sum(x => words[x.Id].German.Length);
+        var minSeconds = (int)Math.Ceiling(totalLetters * MinTotalMsPerLetter / 1000.0);
+        var lastSolvedSeconds = (int)Math.Ceiling((solved.Max(x => x.At) ?? 0) / 1000.0);
+        var maxSeconds = (int)Math.Ceiling((elapsedMs + ClockToleranceMs) / 1000.0);
+        var seconds = Math.Clamp(Math.Max(clientSeconds, Math.Max(minSeconds, lastSolvedSeconds)), 0, Math.Max(maxSeconds, minSeconds));
+
+        var stars = hintsUsed == 0 ? 3 : hintsUsed <= 2 ? 2 : 1;
+        var levelBonus = 50 + level * 10;
+        var speedBonus = Math.Max(0, 120 - seconds);
+        var score = wordPoints + levelBonus + speedBonus + stars * 20;
+        var coins = 10 + stars * 5 + sessionIds.Count;
+        return new Result(score, stars, coins, levelBonus, speedBonus, wordPoints);
+    }
+}
+
+/// <summary>Hesap için gereken alanlar (Program.cs'deki WordResult'tan bağımsız, test edilebilir).</summary>
+public record WordResultInput(int WordId, long? SolvedAtMs);

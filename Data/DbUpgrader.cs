@@ -34,6 +34,26 @@ public static class DbUpgrader
         await UpgradePlayersAsync(db, conn);
         await UpgradeScoresAsync(db, conn);
         await UpgradeWordsAsync(db, conn);
+        await UpgradeSessionsAsync(db);
+    }
+
+    /// <summary>KEL-22: sunucunun verdiği bölüm oturumları.</summary>
+    private static async Task UpgradeSessionsAsync(GameDbContext db)
+    {
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "LevelSessions" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_LevelSessions" PRIMARY KEY,
+                "PlayerId" INTEGER NOT NULL,
+                "LevelNo" INTEGER NOT NULL,
+                "WordIds" TEXT NOT NULL,
+                "StartedAt" TEXT NOT NULL,
+                "CompletedAt" TEXT NULL,
+                "HintsUsed" INTEGER NOT NULL DEFAULT 0,
+                CONSTRAINT "FK_LevelSessions_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE CASCADE
+            );
+            """);
+        await db.Database.ExecuteSqlRawAsync(
+            "CREATE INDEX IF NOT EXISTS \"IX_LevelSessions_PlayerId_StartedAt\" ON \"LevelSessions\" (\"PlayerId\", \"StartedAt\");");
     }
 
     /// <summary>KEL-52: Words tablosuna kaynak/pasif/çoğul/örnek/konu/tarih alanları ve

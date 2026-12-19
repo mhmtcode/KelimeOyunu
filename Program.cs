@@ -214,6 +214,11 @@ me.MapPost("/spend", async (SpendRequest req, HttpContext ctx, GameDbContext db)
     if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
     if (req.Amount <= 0 || p.Coins < req.Amount) return Results.BadRequest("Yeterli altın yok.");
     p.Coins -= req.Amount;
+    if (!string.IsNullOrEmpty(req.SessionId))   // bölüm içinde alınan ipucu: yıldız hesabı için sunucu sayar (KEL-22)
+    {
+        var s = await db.LevelSessions.FirstOrDefaultAsync(x => x.Id == req.SessionId && x.PlayerId == p.Id && x.CompletedAt == null);
+        if (s is not null) s.HintsUsed++;
+    }
     await db.SaveChangesAsync();
     return Results.Ok(new { p.Coins });
 });
@@ -224,7 +229,18 @@ api.MapGet("/levels/{level:int}", async (int level, HttpContext ctx, LevelGenera
     if (level < 1) return Results.BadRequest();
     if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
     if (level > p.UnlockedLevel) return Results.BadRequest("Bu bölüm henüz kilitli.");
-    return Results.Ok(await gen.GenerateAsync(level, p.Id));
+    var dto = await gen.GenerateAsync(level, p.Id);
+    // KEL-22: hangi kelimelerin verildiğini sunucu hatırlar; puan sadece bunlardan hesaplanır.
+    var session = new LevelSession
+    {
+        Id = Auth.NewToken(), PlayerId = p.Id, LevelNo = level,
+        WordIds = string.Join(',', dto.Words.Select(w => w.Id)), StartedAt = DateTime.UtcNow,
+    };
+    db.LevelSessions.Add(session);
+    var old = DateTime.UtcNow.AddDays(-2);   // eski, bitirilmemiş oturumları temizle
+    await db.LevelSessions.Where(x => x.PlayerId == p.Id && x.StartedAt < old).ExecuteDeleteAsync();
+    await db.SaveChangesAsync();
+    return Results.Ok(dto with { SessionId = session.Id });
 });
 
 // Bölüm tamamlandı
@@ -232,12 +248,24 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
 {
     if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
     if (level < 1 || level > p.UnlockedLevel) return Results.BadRequest("Bu bölüm henüz kilitli.");
-    var stars = req.HintsUsed == 0 ? 3 : req.HintsUsed <= 2 ? 2 : 1;
-    var levelBonus = 50 + level * 10;
-    var speedBonus = Math.Max(0, 120 - req.Seconds);           // hızlı bitirene ekstra
-    var score = Math.Clamp(req.WordPoints, 0, 5000) + levelBonus + speedBonus + stars * 20;
-    var coinsEarned = 10 + stars * 5 + req.WordIds.Count;
 
+    // KEL-22: puan istemciden gelmez. Sunucu, verdiği oturumdaki kelimelerden hesaplar.
+    if (string.IsNullOrEmpty(req.SessionId))
+        return Results.BadRequest("Oyun güncellendi. Sayfayı yenileyip bölümü tekrar oyna.");
+    var session = await db.LevelSessions.FirstOrDefaultAsync(x => x.Id == req.SessionId && x.PlayerId == p.Id && x.LevelNo == level);
+    if (session is null) return Results.BadRequest("Bölüm oturumu bulunamadı. Bölümü yeniden başlat.");
+    if (session.CompletedAt is not null) return Results.Conflict("Bu bölüm zaten kaydedildi.");
+
+    var sessionIds = session.WordIds.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToList();
+    var words = await db.Words.Where(w => sessionIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id);
+    var calc = ScoreCalculator.Calculate(level, sessionIds, words,
+                                         req.Results?.Select(r => new WordResultInput(r.WordId, r.SolvedAtMs)).ToList(), req.Seconds,
+                                         Math.Max(session.HintsUsed, req.HintsUsed),
+                                         DateTime.UtcNow - session.StartedAt);
+    if (calc.Error is not null) return Results.BadRequest(calc.Error);
+    session.CompletedAt = DateTime.UtcNow;
+    var (score, stars, coinsEarned, levelBonus, speedBonus, wordPoints) =
+        (calc.Score, calc.Stars, calc.Coins, calc.LevelBonus, calc.SpeedBonus, calc.WordPoints);
     var result = await db.LevelResults.FirstOrDefaultAsync(r => r.PlayerId == p.Id && r.LevelNo == level);
     var firstTime = result is null;
     if (result is null)
@@ -259,7 +287,7 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     // Aralıklı tekrar: her kelime için kolay/zor sonucunu işle
     var now = DateTime.UtcNow;
     var results = (req.Results ?? []).GroupBy(r => r.WordId).ToDictionary(g => g.Key, g => g.First());
-    foreach (var wid in req.WordIds.Distinct())
+    foreach (var wid in sessionIds.Distinct())
     {
         results.TryGetValue(wid, out var wr);
         var hard = wr is not null && SpacedRepetition.IsHard(wr.Hinted, wr.Seconds);
@@ -276,7 +304,7 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     await db.SaveChangesAsync();
     cache.Remove("lb:all"); cache.Remove("lb:week");   // skor tablosu yeni puanı hemen göstersin
 
-    return Results.Ok(new { score, stars, coinsEarned, levelBonus, speedBonus, player = await PlayerView(db, p) });
+    return Results.Ok(new { score, stars, coinsEarned, levelBonus, speedBonus, wordPoints, player = await PlayerView(db, p) });
 });
 
 // ---- Skor tablosu (KEL-46) ----
@@ -324,9 +352,12 @@ static async Task<object> PlayerView(GameDbContext db, Player p)
 record LoginRequest(string? Name);
 record RecoverRequest(string? Code);
 record ClaimRequest(int PlayerId);
-record SpendRequest(int Amount);
-record WordResult(int WordId, bool Hinted, int Seconds);
-record CompleteRequest(int WordPoints, int HintsUsed, int Seconds, List<int> WordIds, List<WordResult>? Results);
+record SpendRequest(int Amount, string? SessionId = null);
+/// <param name="SolvedAtMs">Bölüm başından (duraklatmalar hariç) kelimenin bulunduğu ana kadar geçen süre.</param>
+record WordResult(int WordId, bool Hinted, int Seconds, int? SolvedAtMs = null);
+/// <summary>WordPoints ve WordIds eski istemciler için duruyor, sunucu bunları kullanmaz (KEL-22).</summary>
+record CompleteRequest(string? SessionId, int HintsUsed, int Seconds, List<WordResult>? Results,
+                       int WordPoints = 0, List<int>? WordIds = null);
 
 class DatabaseHealthCheck(GameDbContext db) : IHealthCheck
 {

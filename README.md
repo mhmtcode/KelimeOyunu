@@ -129,6 +129,17 @@ Oyuncuya ait uçlar `Authorization: Bearer <token>` ister, yoksa `401` döner.
 | GET | /api/version | `{version, commit, buildDate}` |
 | GET | /health | `{status, version}`: veritabanı açılıyor mu |
 
+## Puan güvenliği (KEL-22)
+
+Puan istemciden gelmez, sunucuda hesaplanır:
+
+- `GET /api/levels/{n}` bölümü verirken bir **oturum** (`sessionId`) açar ve hangi kelimeleri verdiğini `LevelSessions` tablosuna yazar.
+- `POST /api/levels/{n}/complete` sadece `sessionId`, kelimelerin bulunma anları (`solvedAtMs`), toplam süre ve ipucu sayısını alır. Kelime puanı oturumdaki kelimelerin harf puanlarından hesaplanır (`Services/ScoreCalculator.cs`), combo bulunma anlarından çıkarılır.
+- Süre, sunucunun ölçtüğü süreden uzun ve harf başına 0,15 sn'den kısa olamaz. Hız bonusu en fazla 120, combo en fazla ×2.
+- Altınla alınan ipuçlarını sunucu oturuma sayar (`/players/me/spend` + `sessionId`); yıldız bu sayıya göre verilir.
+- Her oturum **bir kez** tamamlanır (ikinci deneme 409). Başka oyuncunun veya başka bölümün oturumu kullanılamaz. 2 günden eski oturumlar silinir.
+- Eski istemci (`sessionId` yok) "Oyun güncellendi, sayfayı yenile" mesajı alır.
+
 ## Skor tablosu
 
 Haritadaki 🏆 **Skorlar** butonuyla (giriş ekranında ilk 3 + "Tümünü gör") açılır. Satırlarda sıra (🥇🥈🥉), ad, puan, bölüm ve oyuncunun şu anki dil seviyesi rozeti (bölüm 1–10 A1, 11–35 A2, 36–70 B1, 71+ B2) var.

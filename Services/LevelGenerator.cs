@@ -8,7 +8,8 @@ public record TileDto(int Id, string Letter, int Points);
 public record LevelWordDto(int Id, string Cefr, string? Article, string German, string Turkish, string Type,
                            string[] Letters, bool IsReview, bool IsHard);
 public record LevelDto(int Level, string Stage, int ThemeIndex, bool ShowClues,
-                       Dictionary<string, int> Mix, List<LevelWordDto> Words, List<TileDto> Tiles);
+                       Dictionary<string, int> Mix, List<LevelWordDto> Words, List<TileDto> Tiles,
+                       string? SessionId = null);
 
 /// <summary>
 /// Bölüm üretici. Bölüm numarası büyüdükçe:

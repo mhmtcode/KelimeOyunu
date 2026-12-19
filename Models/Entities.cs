@@ -51,6 +51,19 @@ public class Player
 }
 
 /// <summary>KEL-46: kazanılan her puan (haftalık skor tablosu için).</summary>
+/// <summary>KEL-22: sunucunun verdiği bölüm. Puan sadece bu kayıttaki kelimelerden hesaplanır,
+/// her oturum bir kez tamamlanabilir.</summary>
+public class LevelSession
+{
+    public string Id { get; set; } = "";            // rastgele, tahmin edilemez
+    public int PlayerId { get; set; }
+    public int LevelNo { get; set; }
+    public string WordIds { get; set; } = "";       // "12,57,301"
+    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? CompletedAt { get; set; }
+    public int HintsUsed { get; set; }              // altınla alınan ipuçları (sunucu sayar)
+}
+
 public class ScoreEvent
 {
     public int Id { get; set; }

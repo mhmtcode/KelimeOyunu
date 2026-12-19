@@ -464,6 +464,7 @@ async function startLevel(n) {
   G = {
     level: n,
     data,
+    sessionId: data.sessionId,   // sunucu puanı bu oturumdaki kelimelerden hesaplar (KEL-22)
     words: data.words.map((w, i) => ({ ...w, idx: i, key: w.letters.join(""), solved: false, revealed: new Set(), clue: data.showClues, hinted: false, seconds: 0 })),
     tiles: data.tiles.map((t) => ({ ...t, used: false })),
     pos: {}, plan: {}, rows: 1, cols: 1,
@@ -943,6 +944,7 @@ function solve(w) {
   Sfx.correct();
   // Aralıklı tekrar için: bu kelimeyi bulmak ne kadar sürdü?
   w.seconds = Math.round((now - Math.max(G.start, G.lastSolve)) / 1000);
+  w.solvedAtMs = now - G.start;   // duraklatmalar G.start'a eklendiği için hariç
   G.combo = now - G.lastSolve < COMBO_WINDOW ? G.combo + 1 : 0;
   G.lastSolve = now;
   G.lastProgress = now;
@@ -1015,13 +1017,13 @@ function nextPopup() {
 }
 
 // ---- İpuçları ----
-async function spend(amount) {
+async function spend(amount, sessionId) {
   if (player.coins < amount) {
     toast(`Yeterli altının yok (🪙${amount} gerekli). Bölüm bitirerek altın kazan!`);
     return false;
   }
   try {
-    const r = await api("/players/me/spend", { method: "POST", body: { amount } });
+    const r = await api("/players/me/spend", { method: "POST", body: { amount, sessionId } });
     player.coins = r.coins;
     Sfx.coin();
     $("g-coins").textContent = player.coins;
@@ -1073,12 +1075,12 @@ function glowLetter(letter, plannedId) {
 
 $("btn-meaning").addEventListener("click", async () => {
   if (!G.words.some((x) => !x.solved && !x.clue)) return toast("Tüm Türkçe anlamlar zaten açık 👍");
-  if (await spend(HINT_MEANING_COST)) { giveMeaningHint(); G.hintsUsed++; resetIdle(); }
+  if (await spend(HINT_MEANING_COST, G.sessionId)) { giveMeaningHint(); G.hintsUsed++; resetIdle(); }
 });
 
 $("btn-letter").addEventListener("click", async () => {
   if (!G.words.some((x) => !x.solved && x.revealed.size < x.letters.length - 1)) return toast("Açılacak harf kalmadı, sen yapabilirsin! 💪");
-  if (await spend(HINT_LETTER_COST)) { giveLetterHint(); G.hintsUsed++; resetIdle(); }
+  if (await spend(HINT_LETTER_COST, G.sessionId)) { giveLetterHint(); G.hintsUsed++; resetIdle(); }
 });
 
 // 🔀 Karıştır: karo ızgarasının köşesindeki küçük düğme (renderTiles her çizimde ekler)
@@ -1116,8 +1118,8 @@ async function finishLevel() {
   try {
     r = await api(`/levels/${G.level}/complete`, {
       method: "POST",
-      body: { wordPoints: G.wordPoints, hintsUsed: G.hintsUsed, seconds, wordIds: G.words.map((w) => w.id),
-              results: G.words.map((w) => ({ wordId: w.id, hinted: w.hinted, seconds: w.seconds })) },
+      body: { sessionId: G.sessionId, hintsUsed: G.hintsUsed, seconds,
+              results: G.words.map((w) => ({ wordId: w.id, hinted: w.hinted, seconds: w.seconds, solvedAtMs: w.solvedAtMs })) },
     });
   } catch (err) {
     toast("Sonuç kaydedilemedi: " + err.message);
@@ -1130,7 +1132,7 @@ async function finishLevel() {
   const stars = $("done-stars");
   stars.replaceChildren();
   for (let i = 1; i <= 3; i++) stars.append(el("span", i <= r.stars ? "" : "off", "⭐"));
-  $("d-words").textContent = G.wordPoints;
+  $("d-words").textContent = r.wordPoints ?? G.wordPoints;
   $("d-bonus").textContent = r.levelBonus + r.stars * 20;
   $("d-speed").textContent = r.speedBonus;
   $("d-total").textContent = r.score;

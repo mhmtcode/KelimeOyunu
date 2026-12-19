@@ -11,6 +11,7 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
     public DbSet<LearnedWord> LearnedWords => Set<LearnedWord>();
     public DbSet<PlayerToken> PlayerTokens => Set<PlayerToken>();
     public DbSet<ScoreEvent> ScoreEvents => Set<ScoreEvent>();
+    public DbSet<LevelSession> LevelSessions => Set<LevelSession>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -30,5 +31,9 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
         b.Entity<Player>().HasIndex(p => p.Score);
         b.Entity<ScoreEvent>().HasOne<Player>().WithMany().HasForeignKey(e => e.PlayerId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ScoreEvent>().HasIndex(e => e.At);
+        // Sunucu tarafı puan doğrulama (KEL-22)
+        b.Entity<LevelSession>().HasKey(x => x.Id);
+        b.Entity<LevelSession>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<LevelSession>().HasIndex(x => new { x.PlayerId, x.StartedAt });
     }
 }
