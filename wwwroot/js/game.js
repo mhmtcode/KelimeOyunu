@@ -110,7 +110,7 @@ function openMap() {
   $("map-name").textContent = "👋 " + player.name;
   $("map-score").textContent = player.score;
   $("map-coins").textContent = player.coins;
-  $("learned-count").textContent = player.learnedCount;
+  $("learned-count").textContent = player.learnedCount + (player.hardCount ? ` · 🔁 ${player.hardCount}` : "");
   $("btn-continue").textContent = `Bölüm ${player.unlockedLevel} ▶`;
 
   const map = $("level-map");
@@ -177,9 +177,9 @@ function typeLabel(w) {
 function renderDict() {
   const list = $("dict-list");
   list.replaceChildren();
-  const items = dictWords.filter((w) => dictFilter === "all" || w.cefr === dictFilter);
+  const items = dictWords.filter((w) => dictFilter === "all" || (dictFilter === "hard" ? w.hard : w.cefr === dictFilter));
   if (!items.length) {
-    list.append(el("div", "empty", "Henüz kelime yok. Oynadıkça burası dolacak! 🎮"));
+    list.append(el("div", "empty", dictFilter === "hard" ? "Zorlandığın kelime yok, harika! 🎉" : "Henüz kelime yok. Oynadıkça burası dolacak! 🎮"));
     return;
   }
   items.forEach((w) => {
@@ -190,7 +190,8 @@ function renderDict() {
     de.append(document.createTextNode(w.german));
     left.append(de, el("div", "tr", w.turkish));
     const meta = el("div", "meta");
-    meta.append(el("div", null, w.cefr + (typeLabel(w) ? " · " + typeLabel(w) : "")), el("div", null, `${w.timesFound}× bulundu`));
+    meta.append(el("div", null, w.cefr + (typeLabel(w) ? " · " + typeLabel(w) : "")), el("div", null, `${w.timesFound}× bulundu`),
+      el("div", w.hard ? "hard" : "box", w.hard ? "🔁 zorlandın" : "★".repeat(w.box) + "☆".repeat(Math.max(0, 5 - w.box))));
     row.append(left, meta);
     row.addEventListener("click", () => speak(w));
     list.append(row);
@@ -228,7 +229,7 @@ async function startLevel(n) {
   G = {
     level: n,
     data,
-    words: data.words.map((w, i) => ({ ...w, idx: i, key: w.letters.join(""), solved: false, revealed: new Set(), clue: data.showClues })),
+    words: data.words.map((w, i) => ({ ...w, idx: i, key: w.letters.join(""), solved: false, revealed: new Set(), clue: data.showClues, hinted: false, seconds: 0 })),
     tiles: data.tiles.map((t) => ({ ...t, used: false })),
     pos: {}, plan: {}, rows: 1, cols: 1,
     selected: [],
@@ -254,7 +255,7 @@ async function startLevel(n) {
   renderCurrent();
   show("game");
   G.timer = setInterval(tick, 1000);
-  if (data.showClues && n === 1) toast("Harflere dokunarak kelimeleri bul! Türkçeleri ipucu olarak yazıyor 😊", 4000);
+  if (data.showClues && n === 1) toast("Parmağını harflerin üzerinde sürükleyerek kelimeleri bul! Türkçeleri ipucu olarak yazıyor 😊", 4000);
 }
 
 function stopGame() {
@@ -272,7 +273,8 @@ function renderSlots() {
   box.replaceChildren();
   const maxLen = Math.max(...G.words.map((w) => w.letters.length));
   box.classList.toggle("small", maxLen > 7 && maxLen <= 9);
-  box.classList.toggle("tiny", maxLen > 9);
+  box.classList.toggle("tiny", maxLen > 9 && maxLen <= 12);
+  box.classList.toggle("micro", maxLen > 12);
 
   G.words.forEach((w) => {
     const slot = el("div", "slot");
@@ -532,6 +534,8 @@ function evaluate() {
 
 function solve(w) {
   const now = Date.now();
+  // Aralıklı tekrar için: bu kelimeyi bulmak ne kadar sürdü?
+  w.seconds = Math.round((now - Math.max(G.start, G.lastSolve)) / 1000);
   G.combo = now - G.lastSolve < COMBO_WINDOW ? G.combo + 1 : 0;
   G.lastSolve = now;
   G.lastProgress = now;
@@ -590,7 +594,7 @@ function nextPopup() {
   const { w, pts } = item;
   const p = $("word-popup");
   p.className = "word-popup " + (w.article || w.type);
-  $("wp-cefr").textContent = w.cefr + (w.isReview ? " · tekrar" : " · yeni kelime");
+  $("wp-cefr").textContent = w.cefr + (w.isHard ? " · zorlandığın kelime 💪" : w.isReview ? " · tekrar" : " · yeni kelime");
   const art = $("wp-article");
   art.className = "art " + articleClass(w);
   art.textContent = w.article || (w.type === "V" ? "(fiil)" : w.type === "A" ? "(sıfat/zarf)" : "");
@@ -627,6 +631,7 @@ function giveMeaningHint() {
   if (!w) return false;
   w.clue = true;
   w.clueNew = true;
+  w.hinted = true;
   renderSlots();
   return true;
 }
@@ -640,6 +645,7 @@ function giveLetterHint() {
   let i = 0;
   while (w.revealed.has(i)) i++;
   w.revealed.add(i);
+  w.hinted = true;
   w.clue = true; // harf açılınca anlamı da göster
   renderSlots();
   glowLetter(w.letters[i], G.plan[w.idx]?.[i]);
@@ -700,7 +706,8 @@ async function finishLevel() {
   try {
     r = await api(`/levels/${G.level}/complete`, {
       method: "POST",
-      body: { playerId: player.id, wordPoints: G.wordPoints, hintsUsed: G.hintsUsed, seconds, wordIds: G.words.map((w) => w.id) },
+      body: { playerId: player.id, wordPoints: G.wordPoints, hintsUsed: G.hintsUsed, seconds, wordIds: G.words.map((w) => w.id),
+              results: G.words.map((w) => ({ wordId: w.id, hinted: w.hinted, seconds: w.seconds })) },
     });
   } catch (err) {
     toast("Sonuç kaydedilemedi: " + err.message);
@@ -726,7 +733,9 @@ async function finishLevel() {
     const de = el("span");
     if (w.article) de.append(el("b", "art " + w.article, w.article + " "));
     de.append(el("b", null, w.german));
-    li.append(de, el("span", "tr", w.turkish));
+    const tr = el("span", "tr", w.turkish);
+    if (w.hinted || w.seconds > 45) tr.append(el("small", "again", " 🔁 tekrar gelecek"));
+    li.append(de, tr);
     li.addEventListener("click", () => speak(w));
     ul.append(li);
   });

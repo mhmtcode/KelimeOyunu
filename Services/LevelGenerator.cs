@@ -6,7 +6,7 @@ namespace KelimeOyunu.Services;
 
 public record TileDto(int Id, string Letter, int Points);
 public record LevelWordDto(int Id, string Cefr, string? Article, string German, string Turkish, string Type,
-                           string[] Letters, bool IsReview);
+                           string[] Letters, bool IsReview, bool IsHard);
 public record LevelDto(int Level, string Stage, int ThemeIndex, bool ShowClues,
                        Dictionary<string, int> Mix, List<LevelWordDto> Words, List<TileDto> Tiles);
 
@@ -65,7 +65,7 @@ public class LevelGenerator(GameDbContext db)
         _ => 6
     };
 
-    public static int MaxWordLength(int level) => Math.Min(4 + (level + 1) / 2, 12);
+    public static int MaxWordLength(int level) => Math.Min(4 + (level + 1) / 2, 15);
     public static int MaxTotalLetters(int level) => Math.Min(12 + level, 30);
 
     public async Task<LevelDto> GenerateAsync(int level, int? playerId)
@@ -76,61 +76,69 @@ public class LevelGenerator(GameDbContext db)
         var maxLen = MaxWordLength(level);
         var maxTotal = MaxTotalLetters(level);
 
+        var now = DateTime.UtcNow;
         var learned = playerId is null
-            ? new Dictionary<int, int>()
-            : await db.LearnedWords.Where(l => l.PlayerId == playerId)
-                                   .ToDictionaryAsync(l => l.WordId, l => l.TimesFound);
+            ? new Dictionary<int, LearnedWord>()
+            : await db.LearnedWords.Where(l => l.PlayerId == playerId).ToDictionaryAsync(l => l.WordId);
 
         var pool = await db.Words.Where(w => mix.Keys.Contains(w.Cefr)).ToListAsync();
         pool = pool.Where(w => w.German.Length >= 2 && w.German.Length <= maxLen).ToList();
 
-        // Hangi seviyeden kaç kelime? (oranlı dağılım, en az 1 kolay kelime)
+        var chosen = new List<Word>();
+        var usedKeys = new HashSet<string>();   // "essen" ve "Essen" aynı bölümde olmasın
+        var totalLetters = 0;
+        bool Fits(Word w) => !usedKeys.Contains(w.German.ToUpperInvariant())
+                             && totalLetters + w.German.Length <= maxTotal;
+        void Take(Word w) { chosen.Add(w); usedKeys.Add(w.German.ToUpperInvariant()); totalLetters += w.German.Length; }
+
+        // 1) Aralıklı tekrar: zamanı gelen kelimeler (önce zorlanılanlar). Seviye karışımından bağımsız:
+        //    B1 bölümünde de zorlandığın bir A1 kelimesi tekrar gelebilir.
+        var dueIds = learned.Values.Where(l => l.NextReview <= now)
+                                   .OrderBy(l => l.Box).ThenBy(l => l.NextReview).Select(l => l.WordId).ToList();
+        if (dueIds.Count > 0)
+        {
+            var hardDue = learned.Values.Count(l => l.Box == 0 && l.NextReview <= now);
+            var slots = hardDue >= 3 && wordCount >= 4 ? 2 : 1;
+            var dueWords = await db.Words.Where(w => dueIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id);
+            foreach (var id in dueIds.Take(20))
+            {
+                if (slots == 0) break;
+                if (!dueWords.TryGetValue(id, out var w) || w.German.Length > maxLen || !Fits(w)) continue;
+                Take(w);
+                slots--;
+            }
+        }
+
+        // 2) Kalan yerler: seviye karışımına göre (oranlı dağılım), yeni kelimelere öncelik
         var plan = new List<string>();
         foreach (var (cefr, pct) in mix.OrderBy(k => k.Key))
             plan.AddRange(Enumerable.Repeat(cefr, (int)Math.Round(wordCount * pct / 100.0)));
         while (plan.Count < wordCount) plan.Add(mix.MaxBy(k => k.Value).Key);
-        while (plan.Count > wordCount) plan.RemoveAt(plan.Count - 1);
-
-        var chosen = new List<Word>();
-        var totalLetters = 0;
-        var reviewUsed = false;
+        plan = plan.Take(wordCount - chosen.Count).OrderBy(_ => rng.Next()).ToList();
 
         foreach (var cefr in plan)
         {
-            var candidates = pool.Where(w => w.Cefr == cefr && chosen.All(c => c.Id != w.Id)
-                                             && totalLetters + w.German.Length <= maxTotal).ToList();
-            if (candidates.Count == 0)
-                candidates = pool.Where(w => chosen.All(c => c.Id != w.Id)
-                                             && totalLetters + w.German.Length <= maxTotal).ToList();
+            var candidates = pool.Where(w => w.Cefr == cefr && Fits(w)).ToList();
+            if (candidates.Count == 0) candidates = pool.Where(Fits).ToList();
             if (candidates.Count == 0) break;
 
-            // Öğrenme: çoğunlukla yeni kelimeler, bölüm başına 1 tekrar kelimesi
             var fresh = candidates.Where(w => !learned.ContainsKey(w.Id)).ToList();
-            var review = candidates.Where(w => learned.ContainsKey(w.Id)).OrderBy(w => learned[w.Id]).ToList();
-            Word pick;
-            if (!reviewUsed && review.Count > 0 && (fresh.Count == 0 || rng.NextDouble() < 0.35))
-            {
-                pick = review[rng.Next(Math.Min(5, review.Count))];
-                reviewUsed = true;
-            }
-            else
-            {
-                var list = fresh.Count > 0 ? fresh : candidates;
-                // Artikel öğrenmek için isimlere öncelik (~%60)
-                var nouns = list.Where(w => w.Type == "N").ToList();
-                if (nouns.Count > 0 && rng.NextDouble() < 0.6) list = nouns;
-                pick = list[rng.Next(list.Count)];
-            }
-
-            chosen.Add(pick);
-            totalLetters += pick.German.Length;
+            // Yeni kelime kalmadıysa, en uzun süredir görülmeyen öğrenilmiş kelimeler
+            var list = fresh.Count > 0
+                ? fresh
+                : candidates.OrderBy(w => learned[w.Id].NextReview).Take(10).ToList();
+            // Artikel öğrenmek için isimlere öncelik (~%60)
+            var nouns = list.Where(w => w.Type == "N").ToList();
+            if (nouns.Count > 0 && rng.NextDouble() < 0.6) list = nouns;
+            Take(list[rng.Next(list.Count)]);
         }
 
         // Kısa kelimeler üstte, uzunlar altta (referans türdeki gibi merdiven görünüm)
         chosen = chosen.OrderBy(w => w.German.Length).ThenBy(_ => rng.Next()).ToList();
 
         var words = chosen.Select(w => new LevelWordDto(w.Id, w.Cefr, w.Article, w.German, w.Turkish, w.Type,
-                                                         ToLetters(w.German), learned.ContainsKey(w.Id))).ToList();
+                                                         ToLetters(w.German), learned.ContainsKey(w.Id),
+                                                         learned.TryGetValue(w.Id, out var lw) && lw.Box == 0)).ToList();
 
         var letters = words.SelectMany(w => w.Letters).OrderBy(_ => rng.Next()).ToList();
         var tiles = letters.Select((l, i) => new TileDto(i, l, PointsFor(l))).ToList();

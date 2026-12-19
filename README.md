@@ -32,6 +32,14 @@ Tarayıcıda: http://localhost:5080
 - 15 sn ilerleme yoksa ipucu butonu yanıp söner; **25 sn** ilerleme yoksa **ücretsiz** otomatik ipucu gelir, sonra her 20 sn'de bir tekrarlanır.
 - İlk 3 bölümde Türkçe anlamlar baştan açıktır (ısınma).
 
+## Aralıklı tekrar (zorlandığın kelimeler daha sık gelir)
+- Her kelime için Leitner kutusu tutulur (`LearnedWord.Box`, 0–5).
+- Kelimeyi **ipucuyla** (anlam/harf, otomatik ipucu dahil) ya da **45 sn'den uzun sürede** bulursan "zorlandın" sayılır: kutu 0'a düşer ve hemen sonraki bölümde tekrar gelir.
+- Kolay bulursan bir üst kutuya çıkar; tekrar aralıkları: 0 → hemen, 1 → 10 dk, 2 → 12 saat, 3 → 2 gün, 4 → 6 gün, 5 → 15 gün.
+- Her bölümde zamanı gelmiş 1 tekrar kelimesi (3+ zor kelime varsa 2) seçilir; seviye karışımından bağımsızdır, yani B1 bölümünde zorlandığın bir A1 kelimesi de gelebilir.
+- Kelime penceresinde "zorlandığın kelime 💪", bölüm sonunda "🔁 tekrar gelecek" yazar. Sözlükte **🔁 Zorlandıklarım** filtresi var.
+- Mantık: `Services/SpacedRepetition.cs`. Eski bir `kelimeoyunu.db` varsa yeni sütunlar açılışta `Data/DbUpgrader.cs` ile eklenir, ilerleme kaybolmaz.
+
 ## Zorluk artışı
 | Bölüm | Kelime karışımı | Kelime sayısı |
 |---|---|---|
@@ -49,8 +57,10 @@ Kelime uzunluğu ve toplam harf sayısı da bölümle birlikte artar. Seçimde �
 Program.cs                 API uç noktaları + başlangıç (DB oluşturma, kelime yükleme)
 Models/Entities.cs         Word, Player, LevelResult, LearnedWord
 Data/GameDbContext.cs      EF Core SQLite context
-Data/WordSeeder.cs         kelimeler.txt → veritabanı
-Data/kelimeler.txt         ~620 kelime (A1–B2, DTZ / günlük hayat)
+Data/WordSeeder.cs         kelimeler.txt → veritabanı (yeni ekler, düzeltmeleri günceller)
+Data/DbUpgrader.cs         eski veritabanına yeni sütunları ekler
+Services/SpacedRepetition.cs Leitner kutusu / tekrar aralıkları
+Data/kelimeler.txt         1622 kelime (A1 382, A2 459, B1 426, B2 355; DTZ / günlük hayat)
 Services/LevelGenerator.cs Bölüm üretimi, zorluk karışımı, karo puanları
 wwwroot/                   index.html, css/game.css, js/game.js (oyun arayüzü)
 ```
@@ -61,7 +71,7 @@ wwwroot/                   index.html, css/game.css, js/game.js (oyun arayüzü)
 B1;die;Wohnungssuche;ev arama;N
 A2;;schenken;hediye etmek;V
 ```
-Uygulamayı yeniden başlatınca yeni kelimeler veritabanına eklenir (var olanlar tekrar eklenmez).
+Uygulamayı yeniden başlatınca yeni kelimeler eklenir; var olan bir kelimenin artikel, Türkçe, seviye veya türünü dosyada düzeltirsen veritabanında da güncellenir. Kelimeler 2–15 harf, boşluksuz ve tiresiz olmalı (daha uzunları atlanır).
 
 ## API
 | Metot | Yol | Açıklama |

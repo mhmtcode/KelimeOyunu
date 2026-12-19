@@ -1,7 +1,7 @@
 # KelimeOyunu kelime listesi
 # Biçim: Seviye;Artikel;Kelime;Türkçe;Tür
 # Tür: N = isim, V = fiil, A = sıfat/zarf, O = diğer
-# Sadece 3-9 harfli, boşluksuz kelimeler (karolarla yazılabilmesi için)
+# Sadece 2-15 harfli, boşluksuz ve tiresiz kelimeler (karolarla yazılabilmesi için)
 
 # ---------------- A1 ----------------
 A1;der;Tag;gün;N
@@ -27,7 +27,7 @@ A1;die;Mutter;anne;N
 A1;der;Vater;baba;N
 A1;das;Kind;çocuk;N
 A1;der;Sohn;oğul;N
-A1;die;Tochter;kız evlat;N
+A1;die;Tochter;kız (evlat);N
 A1;der;Bruder;erkek kardeş;N
 A1;die;Familie;aile;N
 A1;der;Mann;adam / koca;N
@@ -186,6 +186,210 @@ A1;;vier;dört;O
 A1;;fünf;beş;O
 A1;;zehn;on;O
 
+
+# A1 ek (KEL-13: DTZ konuları)
+A1;der;Vorname;ad (ilk isim);N
+A1;der;Nachname;soyadı;N
+A1;das;Alter;yaş;N
+A1;der;Geburtsort;doğum yeri;N
+A1;die;Telefonnummer;telefon numarası;N
+A1;die;Hausnummer;kapı numarası;N
+A1;die;Postleitzahl;posta kodu;N
+A1;der;Wohnort;ikamet yeri;N
+A1;die;Eltern;anne baba;N
+A1;die;Schwester;kız kardeş;N
+A1;die;Oma;babaanne / anneanne;N
+A1;der;Opa;dede;N
+A1;das;Baby;bebek;N
+A1;der;Junge;erkek çocuk;N
+A1;das;Mädchen;kız çocuk;N
+A1;die;Leute;insanlar;N
+A1;der;Herr;bay / beyefendi;N
+A1;der;Gast;misafir;N
+A1;der;Partner;eş / ortak;N
+A1;die;Wand;duvar;N
+A1;der;Boden;zemin / yer;N
+A1;das;Dach;çatı;N
+A1;die;Toilette;tuvalet;N
+A1;der;Kühlschrank;buzdolabı;N
+A1;der;Herd;ocak;N
+A1;das;Licht;ışık;N
+A1;der;Computer;bilgisayar;N
+A1;der;Fernseher;televizyon;N
+A1;das;Radio;radyo;N
+A1;das;Telefon;telefon;N
+A1;die;Uhrzeit;saat (zaman);N
+A1;die;Minute;dakika;N
+A1;die;Stunde;saat (süre);N
+A1;das;Wochenende;hafta sonu;N
+A1;der;Montag;pazartesi;N
+A1;der;Dienstag;salı;N
+A1;der;Mittwoch;çarşamba;N
+A1;der;Donnerstag;perşembe;N
+A1;der;Freitag;cuma;N
+A1;der;Samstag;cumartesi;N
+A1;der;Sonntag;pazar;N
+A1;der;Januar;ocak;N
+A1;der;Mai;mayıs;N
+A1;der;Juli;temmuz;N
+A1;der;Dezember;aralık;N
+A1;das;Frühstück;kahvaltı;N
+A1;das;Mittagessen;öğle yemeği;N
+A1;das;Abendessen;akşam yemeği;N
+A1;das;Brötchen;küçük ekmek;N
+A1;die;Marmelade;reçel;N
+A1;der;Honig;bal;N
+A1;das;Öl;yağ;N
+A1;der;Pfeffer;karabiber;N
+A1;die;Nudel;makarna;N
+A1;die;Pizza;pizza;N
+A1;das;Eis;dondurma / buz;N
+A1;die;Schokolade;çikolata;N
+A1;die;Orange;portakal;N
+A1;die;Birne;armut;N
+A1;die;Erdbeere;çilek;N
+A1;die;Gurke;salatalık;N
+A1;der;Salat;salata;N
+A1;die;Karotte;havuç;N
+A1;das;Rindfleisch;dana eti;N
+A1;das;Hühnchen;tavuk;N
+A1;das;Getränk;içecek;N
+A1;die;Cola;kola;N
+A1;das;Restaurant;restoran;N
+A1;das;Café;kafe;N
+A1;die;Speisekarte;menü;N
+A1;der;Kellner;garson;N
+A1;der;Supermarkt;süpermarket;N
+A1;die;Bäckerei;fırın;N
+A1;das;Kilo;kilo;N
+A1;der;Liter;litre;N
+A1;das;Stück;parça / adet;N
+A1;die;Packung;paket;N
+A1;der;Cent;sent;N
+A1;das;Kleingeld;bozuk para;N
+A1;die;Kreditkarte;kredi kartı;N
+A1;der;Pullover;kazak;N
+A1;der;Hut;şapka;N
+A1;die;Mütze;bere;N
+A1;die;Socke;çorap;N
+A1;die;Kleidung;giysi;N
+A1;die;Bahn;tren / demiryolu;N
+A1;die;Straßenbahn;tramvay;N
+A1;der;Weg;yol;N
+A1;die;Kreuzung;kavşak;N
+A1;das;Zentrum;merkez;N
+A1;das;Dorf;köy;N
+A1;der;Ausländer;yabancı;N
+A1;die;Welt;dünya;N
+A1;das;Deutsch;Almanca;N
+A1;das;Türkisch;Türkçe;N
+A1;die;Klasse;sınıf;N
+A1;der;Schüler;öğrenci (okul);N
+A1;der;Student;üniversite öğrencisi;N
+A1;das;Heft;defter;N
+A1;der;Kuli;tükenmez kalem;N
+A1;der;Bleistift;kurşun kalem;N
+A1;das;Papier;kâğıt;N
+A1;die;Seite;sayfa / taraf;N
+A1;der;Satz;cümle;N
+A1;der;Text;metin;N
+A1;die;Übung;alıştırma;N
+A1;die;Tafel;tahta;N
+A1;der;Buchstabe;harf;N
+A1;der;Körper;vücut;N
+A1;die;Nase;burun;N
+A1;der;Mund;ağız;N
+A1;das;Ohr;kulak;N
+A1;das;Haar;saç;N
+A1;der;Finger;parmak;N
+A1;der;Hals;boyun / boğaz;N
+A1;der;Doktor;doktor;N
+A1;das;Krankenhaus;hastane;N
+A1;die;Medizin;ilaç / tıp;N
+A1;das;Tier;hayvan;N
+A1;das;Pferd;at;N
+A1;der;Vogel;kuş;N
+A1;die;Kuh;inek;N
+A1;das;Foto;fotoğraf;N
+A1;der;Fußball;futbol;N
+A1;das;Schwimmbad;yüzme havuzu;N
+A1;der;Job;iş;N
+A1;der;Feierabend;mesai sonu;N
+A1;der;Ausflug;gezi;N
+A1;die;Nummer;numara;N
+A1;die;Information;bilgi;N
+A1;;kennen;tanımak;V
+A1;;sprechen;konuşmak;V
+A1;;antworten;cevap vermek;V
+A1;;buchstabieren;hecelemek;V
+A1;;wiederholen;tekrarlamak;V
+A1;;beginnen;başlamak;V
+A1;;anfangen;başlamak;V
+A1;;aufstehen;kalkmak;V
+A1;;duschen;duş almak;V
+A1;;frühstücken;kahvaltı yapmak;V
+A1;;einladen;davet etmek;V
+A1;;mögen;hoşlanmak;V
+A1;;möchten;istemek (kibar);V
+A1;;wollen;istemek;V
+A1;;können;-ebilmek;V
+A1;;müssen;zorunda olmak;V
+A1;;dürfen;izinli olmak;V
+A1;;sollen;-meli;V
+A1;;gefallen;hoşuna gitmek;V
+A1;;schmecken;tadı güzel olmak;V
+A1;;besichtigen;gezmek / görmek;V
+A1;;ankommen;varmak;V
+A1;;abfahren;hareket etmek (araç);V
+A1;;einsteigen;binmek;V
+A1;;aussteigen;inmek;V
+A1;;umsteigen;aktarma yapmak;V
+A1;;schließen;kapatmak;V
+A1;;stehen;ayakta durmak;V
+A1;;sitzen;oturmak;V
+A1;;liegen;yatmak / bulunmak;V
+A1;;leben;yaşamak;V
+A1;;studieren;üniversitede okumak;V
+A1;;fotografieren;fotoğraf çekmek;V
+A1;;regnen;yağmur yağmak;V
+A1;;schneien;kar yağmak;V
+A1;;rauchen;sigara içmek;V
+A1;;mitkommen;birlikte gelmek;V
+A1;;ankreuzen;işaretlemek;V
+A1;;richtig;doğru;A
+A1;;verheiratet;evli;A
+A1;;geschieden;boşanmış;A
+A1;;geöffnet;açık;A
+A1;;geschlossen;kapalı;A
+A1;;kaputt;bozuk;A
+A1;;braun;kahverengi;A
+A1;;grau;gri;A
+A1;;bunt;renkli;A
+A1;;dick;kalın / şişman;A
+A1;;dünn;ince;A
+A1;;nett;sevimli / nazik;A
+A1;;toll;harika;A
+A1;;super;süper;A
+A1;;jetzt;şimdi;A
+A1;;später;sonra;A
+A1;;nie;asla;A
+A1;;sehr;çok;A
+A1;;gern;memnuniyetle / severek;A
+A1;;zusammen;birlikte;A
+A1;;allein;yalnız;A
+A1;;oben;yukarıda;A
+A1;;unten;aşağıda;A
+A1;;draußen;dışarıda;A
+A1;;sechs;altı;O
+A1;;sieben;yedi;O
+A1;;acht;sekiz;O
+A1;;neun;dokuz;O
+A1;;zwanzig;yirmi;O
+A1;;hundert;yüz (sayı);O
+A1;;tschüss;hoşça kal;O
+A1;;ja;evet;O
+A1;;nein;hayır;O
+
 # ---------------- A2 ----------------
 A2;die;Wohnung;daire / ev;N
 A2;die;Miete;kira;N
@@ -268,7 +472,7 @@ A2;das;Geschenk;hediye;N
 A2;die;Party;parti;N
 A2;die;Hochzeit;düğün;N
 A2;der;Geburtstag;doğum günü;N
-A2;das;Fest;bayram / şenlik;N
+A2;das;Fest;şenlik / bayram;N
 A2;das;Hobby;hobi;N
 A2;der;Film;film;N
 A2;die;Zeitung;gazete;N
@@ -361,6 +565,295 @@ A2;;wichtig;önemli;A
 A2;;lecker;lezzetli;A
 A2;;süß;tatlı;A
 
+
+# A2 ek (KEL-13: DTZ konuları)
+A2;der;Mieter;kiracı;N
+A2;die;Nebenkosten;ek giderler (aidat vb.);N
+A2;der;Hausmeister;kapıcı / bina görevlisi;N
+A2;die;Hausordnung;bina kuralları;N
+A2;der;Umzug;taşınma;N
+A2;der;Flur;koridor;N
+A2;das;Schlafzimmer;yatak odası;N
+A2;das;Wohnzimmer;oturma odası;N
+A2;das;Kinderzimmer;çocuk odası;N
+A2;die;Möbel;mobilya;N
+A2;das;Regal;raf;N
+A2;der;Vorhang;perde;N
+A2;das;Kissen;yastık;N
+A2;die;Decke;battaniye / tavan;N
+A2;die;Steckdose;priz;N
+A2;die;Waschmaschine;çamaşır makinesi;N
+A2;der;Staubsauger;elektrik süpürgesi;N
+A2;die;Mülltonne;çöp kutusu;N
+A2;der;Briefkasten;posta kutusu;N
+A2;die;Klingel;zil;N
+A2;die;Garage;garaj;N
+A2;der;Parkplatz;otopark;N
+A2;das;Erdgeschoss;zemin kat;N
+A2;der;Stock;kat;N
+A2;die;Etage;kat;N
+A2;das;Hochhaus;gökdelen / yüksek bina;N
+A2;die;Gegend;bölge / civar;N
+A2;der;Stadtteil;semt;N
+A2;die;Innenstadt;şehir merkezi;N
+A2;das;Rathaus;belediye binası;N
+A2;das;Kaufhaus;büyük mağaza;N
+A2;die;Buchhandlung;kitapçı;N
+A2;der;Kiosk;büfe;N
+A2;die;Metzgerei;kasap;N
+A2;die;Quittung;makbuz;N
+A2;der;Kassenbon;fiş;N
+A2;die;Kundenkarte;müşteri kartı;N
+A2;der;Rabatt;indirim;N
+A2;das;Sonderangebot;özel indirim;N
+A2;die;Qualität;kalite;N
+A2;die;Marke;marka / pul;N
+A2;die;Kabine;kabin;N
+A2;der;Gürtel;kemer;N
+A2;der;Handschuh;eldiven;N
+A2;der;Schal;atkı;N
+A2;der;Stiefel;çizme;N
+A2;der;Anzug;takım elbise;N
+A2;die;Bluse;bluz;N
+A2;der;Schmuck;mücevher / takı;N
+A2;der;Ring;yüzük;N
+A2;der;Regenschirm;şemsiye;N
+A2;die;Arbeitszeit;çalışma saati;N
+A2;der;Arbeitsplatz;iş yeri;N
+A2;der;Arbeitgeber;işveren;N
+A2;der;Arbeitnehmer;çalışan / işçi;N
+A2;die;Kollegin;iş arkadaşı (kadın);N
+A2;die;Besprechung;toplantı;N
+A2;die;Sitzung;toplantı / oturum;N
+A2;der;Urlaubstag;izin günü;N
+A2;die;Überstunde;fazla mesai;N
+A2;der;Feiertag;resmi tatil;N
+A2;die;Fabrik;fabrika;N
+A2;die;Werkstatt;atölye / tamirhane;N
+A2;das;Werkzeug;alet;N
+A2;die;Maschine;makine;N
+A2;der;Drucker;yazıcı;N
+A2;die;Kopie;fotokopi;N
+A2;der;Ordner;klasör;N
+A2;der;Kalender;takvim;N
+A2;der;Mechaniker;tamirci;N
+A2;der;Verkäufer;satıcı;N
+A2;der;Koch;aşçı;N
+A2;der;Fahrer;şoför;N
+A2;der;Friseur;kuaför / berber;N
+A2;der;Krankenpfleger;hemşire (erkek);N
+A2;der;Ingenieur;mühendis;N
+A2;der;Polizist;polis memuru;N
+A2;der;Bauer;çiftçi;N
+A2;der;Patient;hasta;N
+A2;die;Sprechstunde;muayene saati;N
+A2;die;Untersuchung;muayene;N
+A2;die;Grippe;grip;N
+A2;der;Schnupfen;nezle;N
+A2;die;Wunde;yara;N
+A2;das;Pflaster;yara bandı;N
+A2;die;Salbe;merhem;N
+A2;der;Tropfen;damla;N
+A2;der;Zahnarzt;diş hekimi;N
+A2;der;Hautarzt;cildiye doktoru;N
+A2;der;Kinderarzt;çocuk doktoru;N
+A2;der;Krankenwagen;ambulans;N
+A2;die;Feuerwehr;itfaiye;N
+A2;der;Magen;mide;N
+A2;das;Knie;diz;N
+A2;die;Schulter;omuz;N
+A2;das;Gesicht;yüz;N
+A2;die;Haut;deri / cilt;N
+A2;das;Blut;kan;N
+A2;der;Stau;trafik sıkışıklığı;N
+A2;die;Autobahn;otoyol;N
+A2;die;Tankstelle;benzin istasyonu;N
+A2;das;Benzin;benzin;N
+A2;der;Führerschein;ehliyet;N
+A2;das;Gleis;peron yolu;N
+A2;der;Bahnsteig;peron;N
+A2;der;Fahrplan;sefer tarifesi;N
+A2;der;Automat;otomat;N
+A2;die;Rückfahrt;dönüş yolculuğu;N
+A2;die;Verbindung;bağlantı;N
+A2;der;Schalter;gişe;N
+A2;das;Schiff;gemi;N
+A2;die;Insel;ada;N
+A2;das;Ufer;kıyı;N
+A2;die;Landschaft;manzara;N
+A2;das;Zelt;çadır;N
+A2;die;Jugendherberge;gençlik hosteli;N
+A2;das;Doppelzimmer;çift kişilik oda;N
+A2;das;Einzelzimmer;tek kişilik oda;N
+A2;die;Rezeption;resepsiyon;N
+A2;die;Übernachtung;konaklama;N
+A2;die;Ausstellung;sergi;N
+A2;das;Konzert;konser;N
+A2;das;Theater;tiyatro;N
+A2;die;Eintrittskarte;giriş bileti;N
+A2;die;Mannschaft;takım;N
+A2;das;Training;antrenman;N
+A2;der;Spaziergang;yürüyüş;N
+A2;das;Picknick;piknik;N
+A2;die;Gitarre;gitar;N
+A2;das;Klavier;piyano;N
+A2;das;Lied;şarkı;N
+A2;der;Roman;roman;N
+A2;die;Zeitschrift;dergi;N
+A2;das;Internet;internet;N
+A2;das;Passwort;şifre;N
+A2;der;Bildschirm;ekran;N
+A2;der;Kindergarten;anaokulu;N
+A2;die;Grundschule;ilkokul;N
+A2;das;Fach;ders / branş;N
+A2;die;Mathematik;matematik;N
+A2;der;Elternabend;veli toplantısı;N
+A2;die;Ferien;okul tatili;N
+A2;das;Spielzeug;oyuncak;N
+A2;der;Spielplatz;oyun parkı;N
+A2;der;Ehemann;koca;N
+A2;die;Ehefrau;karı / eş;N
+A2;der;Onkel;amca / dayı;N
+A2;die;Tante;teyze / hala;N
+A2;der;Cousin;kuzen;N
+A2;der;Enkel;torun;N
+A2;die;Geschwister;kardeşler;N
+A2;der;Bekannte;tanıdık;N
+A2;die;Liebe;aşk / sevgi;N
+A2;das;Glück;mutluluk / şans;N
+A2;der;Spaß;eğlence;N
+A2;die;Sorge;endişe;N
+A2;das;Gewitter;fırtına (gök gürültülü);N
+A2;die;Temperatur;sıcaklık;N
+A2;der;Grad;derece;N
+A2;der;Nebel;sis;N
+A2;die;Jahreszeit;mevsim;N
+A2;das;Gewicht;ağırlık;N
+A2;die;Hälfte;yarım;N
+A2;das;Viertel;çeyrek;N
+A2;das;Ende;son;N
+A2;der;Anfang;başlangıç;N
+A2;die;Mitte;orta;N
+A2;das;Beispiel;örnek;N
+A2;der;Unterschied;fark;N
+A2;die;Möglichkeit;imkân;N
+A2;die;Gelegenheit;fırsat;N
+A2;;abholen;(birini) almak;V
+A2;;anmelden;kaydetmek / kaydolmak;V
+A2;;abmelden;kaydı sildirmek;V
+A2;;ausmachen;kapatmak / kararlaştırmak;V
+A2;;anmachen;açmak (cihaz);V
+A2;;aufräumen;toplamak / düzenlemek;V
+A2;;spülen;bulaşık yıkamak;V
+A2;;bügeln;ütülemek;V
+A2;;ausziehen;taşınmak (evden) / soyunmak;V
+A2;;einziehen;taşınmak (eve);V
+A2;;anziehen;giyinmek;V
+A2;;umtauschen;değiştirmek (ürün);V
+A2;;anprobieren;denemek (giysi);V
+A2;;ausgeben;harcamak;V
+A2;;überweisen;havale etmek;V
+A2;;abheben;para çekmek;V
+A2;;verkaufen;satmak;V
+A2;;liefern;teslim etmek;V
+A2;;packen;paketlemek / toplamak;V
+A2;;buchen;rezervasyon yapmak;V
+A2;;reservieren;rezerve etmek;V
+A2;;übernachten;gecelemek;V
+A2;;wandern;yürüyüş yapmak (doğada);V
+A2;;klettern;tırmanmak;V
+A2;;malen;resim yapmak;V
+A2;;zeichnen;çizmek;V
+A2;;heiraten;evlenmek;V
+A2;;gratulieren;tebrik etmek;V
+A2;;schenken;hediye etmek;V
+A2;;lachen;gülmek;V
+A2;;weinen;ağlamak;V
+A2;;hoffen;ummak;V
+A2;;träumen;hayal etmek / rüya görmek;V
+A2;;vorstellen;tanıtmak;V
+A2;;üben;alıştırma yapmak;V
+A2;;korrigieren;düzeltmek;V
+A2;;bestehen;(sınavı) geçmek;V
+A2;;unterrichten;ders vermek;V
+A2;;passen;uymak;V
+A2;;gehören;ait olmak;V
+A2;;fehlen;eksik olmak;V
+A2;;dauern;sürmek (zaman);V
+A2;;parken;park etmek;V
+A2;;tanken;benzin almak;V
+A2;;verpassen;kaçırmak;V
+A2;;sterben;ölmek;V
+A2;;wachsen;büyümek;V
+A2;;schneiden;kesmek;V
+A2;;stellen;koymak (dik);V
+A2;;legen;koymak (yatay);V
+A2;;hängen;asmak;V
+A2;;drücken;basmak / itmek;V
+A2;;ziehen;çekmek;V
+A2;;rufen;seslenmek;V
+A2;;klingeln;zil çalmak;V
+A2;;bekommen;almak / elde etmek;V
+A2;;ärgern;kızdırmak;V
+A2;;freuen;sevindirmek;V
+A2;;interessieren;ilgilendirmek;V
+A2;;eng;dar;A
+A2;;hell;aydınlık / açık renk;A
+A2;;dunkel;karanlık / koyu;A
+A2;;modern;modern;A
+A2;;praktisch;pratik;A
+A2;;gemütlich;rahat / samimi;A
+A2;;möbliert;eşyalı;A
+A2;;zentral;merkezi;A
+A2;;gratis;bedava;A
+A2;;preiswert;uygun fiyatlı;A
+A2;;scharf;acı / keskin;A
+A2;;salzig;tuzlu;A
+A2;;sauer;ekşi / kızgın;A
+A2;;bitter;acı (tat);A
+A2;;frisch;taze;A
+A2;;fett;yağlı;A
+A2;;roh;çiğ;A
+A2;;nass;ıslak;A
+A2;;trocken;kuru;A
+A2;;sonnig;güneşli;A
+A2;;bewölkt;bulutlu;A
+A2;;windig;rüzgarlı;A
+A2;;neblig;sisli;A
+A2;;glücklich;mutlu;A
+A2;;nervös;gergin;A
+A2;;lustig;komik;A
+A2;;langweilig;sıkıcı;A
+A2;;interessant;ilginç;A
+A2;;stark;güçlü;A
+A2;;schwach;zayıf;A
+A2;;hübsch;güzel / hoş;A
+A2;;hässlich;çirkin;A
+A2;;arm;fakir;A
+A2;;reich;zengin;A
+A2;;fremd;yabancı;A
+A2;;berufstätig;çalışan (meslek sahibi);A
+A2;;arbeitslos;işsiz;A
+A2;;schwanger;hamile;A
+A2;;verletzt;yaralı;A
+A2;;erkältet;soğuk algınlığı olmuş;A
+A2;;plötzlich;aniden;A
+A2;;meistens;çoğunlukla;A
+A2;;wieder;yine / tekrar;A
+A2;;schon;zaten / çoktan;A
+A2;;noch;hâlâ / daha;A
+A2;;fast;neredeyse;A
+A2;;genug;yeterli;A
+A2;;ungefähr;yaklaşık;A
+A2;;natürlich;tabii ki;A
+A2;;wahrscheinlich;muhtemelen;A
+A2;;überall;her yerde;A
+A2;;irgendwo;bir yerde;A
+A2;;nebenan;yan tarafta;A
+A2;;gegenüber;karşısında;A
+A2;;deshalb;bu yüzden;A
+A2;;außerdem;ayrıca;A
+
 # ---------------- B1 ----------------
 B1;die;Behörde;resmi daire;N
 B1;das;Amt;daire / makam;N
@@ -378,7 +871,7 @@ B1;die;Steuer;vergi;N
 B1;die;Rente;emekli maaşı;N
 B1;die;Bewerbung;iş başvurusu;N
 B1;der;Lebenslauf;özgeçmiş;N
-B1;die;Stelle;iş yeri / pozisyon;N
+B1;die;Stelle;iş pozisyonu / yer;N
 B1;das;Gehalt;maaş;N
 B1;die;Erfahrung;tecrübe;N
 B1;die;Ausbildung;meslek eğitimi;N
@@ -452,11 +945,10 @@ B1;die;Angst;korku;N
 B1;die;Freude;sevinç;N
 B1;der;Ärger;öfke / sorun;N
 B1;die;Geduld;sabır;N
-B1;;beantragen;başvurmak;V
+B1;;beantragen;başvuruda bulunmak (resmi);V
 B1;;ausfüllen;doldurmak (form);V
 B1;;unterschreiben;imzalamak;V
 B1;;kündigen;feshetmek;V
-B1;;sich bewerben;başvurmak;V
 B1;;verdienen;kazanmak (para);V
 B1;;sparen;biriktirmek;V
 B1;;leihen;ödünç vermek/almak;V
@@ -467,7 +959,7 @@ B1;;entscheiden;karar vermek;V
 B1;;empfehlen;tavsiye etmek;V
 B1;;erlauben;izin vermek;V
 B1;;verbieten;yasaklamak;V
-B1;;beschweren;şikayet etmek;V
+B1;;beschweren;şikayet etmek (sich);V
 B1;;reparieren;tamir etmek;V
 B1;;erledigen;halletmek;V
 B1;;verlängern;uzatmak;V
@@ -479,7 +971,7 @@ B1;;verlieren;kaybetmek;V
 B1;;gewinnen;kazanmak;V
 B1;;trennen;ayırmak;V
 B1;;umziehen;taşınmak;V
-B1;;erinnern;hatırlatmak;V
+B1;;erinnern;hatırlatmak / hatırlamak (sich);V
 B1;;passieren;olmak (olay);V
 B1;;behandeln;tedavi etmek;V
 B1;;achten;dikkat etmek;V
@@ -514,6 +1006,285 @@ B1;;endlich;nihayet;A
 B1;;leider;maalesef;A
 B1;;vielleicht;belki;A
 
+
+# B1 ek (KEL-13: DTZ konuları)
+B1;das;Jobcenter;iş ve işçi bulma kurumu;N
+B1;die;Agentur;ajans / kurum;N
+B1;das;Arbeitsamt;iş ve işçi bulma kurumu;N
+B1;das;Bürgeramt;nüfus müdürlüğü;N
+B1;das;Visum;vize;N
+B1;der;Reisepass;pasaport;N
+B1;die;Unterschrift;imza;N
+B1;das;Original;asıl belge;N
+B1;der;Nachweis;kanıt / belge;N
+B1;der;Bescheid;resmi karar yazısı;N
+B1;die;Frist;süre / son tarih;N
+B1;der;Stempel;mühür;N
+B1;die;Wartenummer;sıra numarası;N
+B1;der;Sachbearbeiter;memur / dosya sorumlusu;N
+B1;die;Sprechzeit;görüşme saati;N
+B1;die;Unterlagen;evraklar;N
+B1;das;Kindergeld;çocuk parası;N
+B1;das;Elterngeld;ebeveyn parası;N
+B1;das;Wohngeld;kira yardımı;N
+B1;die;Krankenkasse;sağlık sigortası kurumu;N
+B1;der;Beitrag;katkı payı / aidat;N
+B1;die;Bankverbindung;banka bilgileri;N
+B1;die;Überweisung;havale / sevk;N
+B1;der;Dauerauftrag;otomatik ödeme talimatı;N
+B1;die;Lastschrift;otomatik ödeme;N
+B1;der;Kredit;kredi;N
+B1;die;Zinsen;faiz;N
+B1;das;Darlehen;borç / kredi;N
+B1;die;Mahnung;ihtar / ödeme hatırlatması;N
+B1;der;Mietvertrag;kira sözleşmesi;N
+B1;die;Mieterhöhung;kira artışı;N
+B1;die;Wohnungssuche;ev arama;N
+B1;die;Anzeige;ilan / şikayet;N
+B1;der;Makler;emlakçı;N
+B1;die;Besichtigung;ev görme / gezme;N
+B1;der;Grundriss;kat planı;N
+B1;die;Renovierung;tadilat;N
+B1;der;Schimmel;küf;N
+B1;die;Nachbarschaft;komşuluk;N
+B1;der;Lärm;gürültü;N
+B1;die;Ruhezeit;sessizlik saati;N
+B1;die;Mülltrennung;çöp ayrıştırma;N
+B1;der;Biomüll;organik çöp;N
+B1;das;Altpapier;atık kâğıt;N
+B1;das;Pfand;depozito (şişe);N
+B1;die;Stromrechnung;elektrik faturası;N
+B1;der;Verbrauch;tüketim;N
+B1;der;Zähler;sayaç;N
+B1;die;Stellenanzeige;iş ilanı;N
+B1;das;Anschreiben;ön yazı (başvuru);N
+B1;die;Qualifikation;nitelik;N
+B1;die;Fähigkeit;yetenek;N
+B1;die;Kenntnis;bilgi;N
+B1;die;Weiterbildung;mesleki gelişim eğitimi;N
+B1;die;Fortbildung;hizmet içi eğitim;N
+B1;die;Probezeit;deneme süresi;N
+B1;der;Arbeitsvertrag;iş sözleşmesi;N
+B1;die;Teilzeit;yarı zamanlı;N
+B1;die;Vollzeit;tam zamanlı;N
+B1;der;Minijob;mini iş (az saatli);N
+B1;der;Mindestlohn;asgari ücret;N
+B1;das;Bruttogehalt;brüt maaş;N
+B1;das;Nettogehalt;net maaş;N
+B1;die;Abrechnung;bordro / hesap dökümü;N
+B1;der;Urlaubsantrag;izin dilekçesi;N
+B1;die;Krankmeldung;hastalık bildirimi;N
+B1;der;Betriebsrat;işçi temsilciliği;N
+B1;die;Gewerkschaft;sendika;N
+B1;der;Streik;grev;N
+B1;der;Arbeitsunfall;iş kazası;N
+B1;die;Sicherheit;güvenlik;N
+B1;die;Kantine;yemekhane;N
+B1;die;Abteilung;bölüm / departman;N
+B1;der;Vorgesetzte;amir;N
+B1;der;Mitarbeiter;çalışan;N
+B1;die;Aufgabe;görev;N
+B1;das;Projekt;proje;N
+B1;der;Auftrag;sipariş / görev;N
+B1;die;Lieferung;teslimat;N
+B1;die;Bestellung;sipariş;N
+B1;die;Kündigungsfrist;fesih süresi;N
+B1;der;Hausarzt;aile hekimi;N
+B1;der;Facharzt;uzman doktor;N
+B1;die;Diagnose;teşhis;N
+B1;das;Symptom;belirti;N
+B1;die;Verletzung;yaralanma;N
+B1;der;Bruch;kırık;N
+B1;die;Entzündung;iltihap;N
+B1;der;Blutdruck;tansiyon;N
+B1;die;Impfung;aşı;N
+B1;die;Nebenwirkung;yan etki;N
+B1;die;Dosis;doz;N
+B1;die;Packungsbeilage;prospektüs;N
+B1;der;Notdienst;nöbetçi servis;N
+B1;die;Notaufnahme;acil servis;N
+B1;der;Rettungswagen;ambulans;N
+B1;die;Schwangerschaft;hamilelik;N
+B1;die;Geburt;doğum;N
+B1;die;Diät;diyet;N
+B1;der;Stress;stres;N
+B1;die;Entspannung;rahatlama;N
+B1;der;Schlaf;uyku;N
+B1;die;Bewegung;hareket;N
+B1;der;Fahrgast;yolcu;N
+B1;der;Fahrschein;bilet;N
+B1;die;Monatskarte;aylık bilet;N
+B1;der;Schwarzfahrer;kaçak yolcu;N
+B1;die;Kontrolle;kontrol;N
+B1;der;Ausfall;iptal (sefer);N
+B1;der;Ersatzverkehr;yedek ulaşım;N
+B1;die;Baustelle;inşaat alanı;N
+B1;die;Fahrbahn;şerit / yol;N
+B1;der;Fußgänger;yaya;N
+B1;der;Radweg;bisiklet yolu;N
+B1;die;Geschwindigkeit;hız;N
+B1;die;Panne;arıza (araç);N
+B1;der;Reifen;lastik;N
+B1;die;Betreuung;bakım / gözetim;N
+B1;die;Tagesmutter;gündüz bakıcısı;N
+B1;der;Elternteil;ebeveyn;N
+B1;das;Gymnasium;lise (akademik);N
+B1;die;Realschule;ortaokul (Realschule);N
+B1;die;Berufsschule;meslek okulu;N
+B1;die;Universität;üniversite;N
+B1;das;Studium;üniversite eğitimi;N
+B1;der;Unterricht;ders;N
+B1;der;Stundenplan;ders programı;N
+B1;die;Klassenfahrt;sınıf gezisi;N
+B1;die;Nachhilfe;özel ders;N
+B1;das;Zertifikat;sertifika;N
+B1;die;Teilnahme;katılım;N
+B1;die;Demokratie;demokrasi;N
+B1;der;Bürger;vatandaş;N
+B1;die;Regierung;hükümet;N
+B1;das;Grundgesetz;anayasa (Almanya);N
+B1;die;Religion;din;N
+B1;die;Freiheit;özgürlük;N
+B1;die;Mitgliedschaft;üyelik;N
+B1;das;Mitglied;üye;N
+B1;das;Missverständnis;yanlış anlama;N
+B1;die;Diskussion;tartışma;N
+B1;die;Absage;iptal / ret;N
+B1;die;Zusage;onay / kabul;N
+B1;die;Verabredung;buluşma randevusu;N
+B1;der;Gutschein;hediye çeki;N
+B1;die;Rücksendung;iade gönderimi;N
+B1;die;Rückerstattung;geri ödeme;N
+B1;der;Umtausch;değişim (ürün);N
+B1;der;Kassenzettel;fiş;N
+B1;der;Versand;kargo / gönderim;N
+B1;die;Lieferzeit;teslim süresi;N
+B1;der;Mangel;eksiklik / kusur;N
+B1;der;Kundendienst;müşteri hizmetleri;N
+B1;die;Hotline;yardım hattı;N
+B1;das;Ersatzteil;yedek parça;N
+B1;der;Wettbewerb;yarışma / rekabet;N
+B1;die;Unterkunft;konaklama yeri;N
+B1;die;Buchung;rezervasyon;N
+B1;die;Stornierung;iptal;N
+B1;die;Pauschalreise;paket tur;N
+B1;die;Halbpension;yarım pansiyon;N
+B1;;anerkennen;tanımak (diploma vb.);V
+B1;;bewerben;(işe) başvurmak (sich);V
+B1;;einreichen;teslim etmek (belge);V
+B1;;nachweisen;kanıtlamak;V
+B1;;überprüfen;kontrol etmek;V
+B1;;genehmigen;onaylamak (izin);V
+B1;;widersprechen;itiraz etmek;V
+B1;;beraten;danışmanlık yapmak;V
+B1;;informieren;bilgilendirmek;V
+B1;;mitteilen;bildirmek;V
+B1;;benachrichtigen;haber vermek;V
+B1;;kontaktieren;iletişime geçmek;V
+B1;;vereinbaren;kararlaştırmak;V
+B1;;verschieben;ertelemek;V
+B1;;absagen;iptal etmek;V
+B1;;zusagen;kabul etmek;V
+B1;;abschließen;bitirmek / sözleşme yapmak;V
+B1;;einzahlen;para yatırmak;V
+B1;;zurückzahlen;geri ödemek;V
+B1;;mahnen;ihtar etmek;V
+B1;;renovieren;tadilat yapmak;V
+B1;;streichen;boyamak;V
+B1;;tapezieren;duvar kâğıdı yapıştırmak;V
+B1;;lüften;havalandırmak;V
+B1;;heizen;ısıtmak;V
+B1;;entsorgen;atmak (atık);V
+B1;;beschädigen;hasar vermek;V
+B1;;ersetzen;yerine koymak / tazmin etmek;V
+B1;;reklamieren;şikayet etmek (ürün);V
+B1;;zurückgeben;iade etmek;V
+B1;;zustellen;teslim etmek (posta);V
+B1;;unterstützen;desteklemek;V
+B1;;betreuen;bakmak / ilgilenmek;V
+B1;;erziehen;yetiştirmek;V
+B1;;kümmern;ilgilenmek (sich);V
+B1;;sorgen;endişelenmek / sağlamak;V
+B1;;entwickeln;geliştirmek;V
+B1;;planen;planlamak;V
+B1;;organisieren;organize etmek;V
+B1;;leiten;yönetmek;V
+B1;;führen;yönetmek / götürmek;V
+B1;;einstellen;işe almak / ayarlamak;V
+B1;;entlassen;işten çıkarmak;V
+B1;;diskutieren;tartışmak;V
+B1;;beweisen;kanıtlamak;V
+B1;;vermuten;tahmin etmek;V
+B1;;befürchten;korkmak / endişe etmek;V
+B1;;bedauern;üzülmek / pişman olmak;V
+B1;;verzeihen;affetmek;V
+B1;;vertrauen;güvenmek;V
+B1;;gewöhnen;alışmak (sich);V
+B1;;anbieten;teklif etmek;V
+B1;;annehmen;kabul etmek / varsaymak;V
+B1;;aufhören;bırakmak / durmak;V
+B1;;ausruhen;dinlenmek (sich);V
+B1;;erholen;dinlenmek (sich);V
+B1;;impfen;aşılamak;V
+B1;;untersuchen;muayene etmek;V
+B1;;verschreiben;reçete yazmak;V
+B1;;operieren;ameliyat etmek;V
+B1;;verletzen;yaralamak;V
+B1;;schmerzen;ağrımak;V
+B1;;bremsen;fren yapmak;V
+B1;;überholen;sollamak;V
+B1;;abbiegen;dönmek (yöne);V
+B1;;abschleppen;çekmek (araç);V
+B1;;verspäten;gecikmek (sich);V
+B1;;stornieren;iptal etmek;V
+B1;;befristet;süreli;A
+B1;;unbefristet;süresiz;A
+B1;;arbeitsfähig;çalışabilir durumda;A
+B1;;verantwortlich;sorumlu;A
+B1;;zuständig;yetkili / sorumlu;A
+B1;;erforderlich;gerekli;A
+B1;;vollständig;eksiksiz;A
+B1;;rechtzeitig;zamanında;A
+B1;;monatlich;aylık;A
+B1;;jährlich;yıllık;A
+B1;;wöchentlich;haftalık;A
+B1;;täglich;günlük;A
+B1;;regelmäßig;düzenli;A
+B1;;ausländisch;yabancı;A
+B1;;staatlich;devlete ait;A
+B1;;persönlich;kişisel / şahsen;A
+B1;;schriftlich;yazılı;A
+B1;;mündlich;sözlü;A
+B1;;telefonisch;telefonla;A
+B1;;erreichbar;ulaşılabilir;A
+B1;;beschädigt;hasarlı;A
+B1;;defekt;arızalı;A
+B1;;gesundheitlich;sağlık açısından;A
+B1;;ansteckend;bulaşıcı;A
+B1;;schmerzhaft;ağrılı;A
+B1;;ernst;ciddi;A
+B1;;locker;rahat / gevşek;A
+B1;;streng;sıkı / sert;A
+B1;;tolerant;hoşgörülü;A
+B1;;hilfsbereit;yardımsever;A
+B1;;selbstständig;bağımsız;A
+B1;;engagiert;azimli / gönüllü;A
+B1;;stressig;stresli;A
+B1;;anstrengend;yorucu;A
+B1;;erfolgreich;başarılı;A
+B1;;eigentlich;aslında;A
+B1;;besonders;özellikle;A
+B1;;hauptsächlich;esas olarak;A
+B1;;wenigstens;en azından;A
+B1;;mindestens;en az;A
+B1;;höchstens;en fazla;A
+B1;;ehrenamtlich;gönüllü olarak;A
+B1;;damals;o zamanlar;A
+B1;;sowieso;zaten;A
+B1;;nämlich;çünkü / yani;A
+B1;;jedenfalls;her halükarda;A
+B1;;stattdessen;bunun yerine;A
+
 # ---------------- B2 ----------------
 B2;die;Herausforderung;meydan okuma / zorluk;N
 B2;die;Voraussetzung;önkoşul;N
@@ -532,7 +1303,7 @@ B2;die;Branche;sektör;N
 B2;der;Verbraucher;tüketici;N
 B2;die;Nachfrage;talep;N
 B2;der;Haushalt;hane / bütçe;N
-B2;die;Schulden;borçlar;N
+B2;die;Schulden;borçlar (çoğul);N
 B2;der;Zins;faiz;N
 B2;die;Behauptung;iddia;N
 B2;der;Beweis;kanıt;N
@@ -605,7 +1376,7 @@ B2;;sinken;düşmek / azalmak;V
 B2;;schaffen;başarmak / yaratmak;V
 B2;;bemerken;fark etmek;V
 B2;;ermöglichen;mümkün kılmak;V
-B2;;umgehen;başa çıkmak;V
+B2;;umgehen;başa çıkmak (mit);V
 B2;;nachdenken;üzerine düşünmek;V
 B2;;erwarten;beklemek (umut);V
 B2;;verlangen;talep etmek;V
@@ -633,3 +1404,242 @@ B2;;sinnvoll;anlamlı / mantıklı;A
 B2;;fähig;yetenekli;A
 B2;;stolz;gururlu;A
 B2;;heimlich;gizlice;A
+
+# B2 ek (KEL-13: DTZ konuları)
+B2;der;Arbeitsmarkt;iş piyasası;N
+B2;die;Fachkraft;nitelikli eleman;N
+B2;die;Karriere;kariyer;N
+B2;der;Aufstieg;yükselme;N
+B2;die;Beförderung;terfi;N
+B2;die;Kompetenz;yetkinlik;N
+B2;die;Eigenschaft;özellik;N
+B2;die;Stärke;güçlü yön;N
+B2;die;Schwäche;zayıf yön;N
+B2;die;Belastung;yük / stres;N
+B2;der;Druck;baskı;N
+B2;die;Motivation;motivasyon;N
+B2;die;Zusammenarbeit;işbirliği;N
+B2;das;Team;ekip;N
+B2;die;Führung;yönetim / liderlik;N
+B2;die;Kritik;eleştiri;N
+B2;das;Lob;övgü;N
+B2;die;Rückmeldung;geri bildirim;N
+B2;die;Vereinbarung;anlaşma;N
+B2;die;Verhandlung;müzakere;N
+B2;das;Unternehmen;şirket / girişim;N
+B2;der;Konzern;holding / büyük şirket;N
+B2;der;Umsatz;ciro;N
+B2;die;Kosten;maliyet;N
+B2;das;Budget;bütçe;N
+B2;die;Investition;yatırım;N
+B2;das;Produkt;ürün;N
+B2;die;Dienstleistung;hizmet;N
+B2;der;Lieferant;tedarikçi;N
+B2;die;Konkurrenz;rekabet / rakipler;N
+B2;die;Globalisierung;küreselleşme;N
+B2;die;Digitalisierung;dijitalleşme;N
+B2;die;Automatisierung;otomasyon;N
+B2;die;Daten;veriler;N
+B2;der;Datenschutz;veri koruma;N
+B2;die;Privatsphäre;mahremiyet;N
+B2;die;Software;yazılım;N
+B2;die;Anwendung;uygulama;N
+B2;die;Erfindung;icat;N
+B2;die;Wissenschaft;bilim;N
+B2;die;Studie;araştırma / çalışma;N
+B2;die;Umfrage;anket;N
+B2;die;Statistik;istatistik;N
+B2;der;Anteil;pay / oran;N
+B2;die;Mehrheit;çoğunluk;N
+B2;die;Minderheit;azınlık;N
+B2;die;Bevölkerung;nüfus;N
+B2;die;Generation;kuşak;N
+B2;die;Migration;göç;N
+B2;die;Einwanderung;göç (gelen);N
+B2;die;Auswanderung;göç (giden);N
+B2;der;Flüchtling;mülteci;N
+B2;das;Asyl;sığınma;N
+B2;die;Herkunft;köken;N
+B2;die;Identität;kimlik;N
+B2;die;Muttersprache;ana dil;N
+B2;die;Diskriminierung;ayrımcılık;N
+B2;der;Rassismus;ırkçılık;N
+B2;die;Gleichstellung;eşitlik (cinsiyet);N
+B2;die;Rolle;rol;N
+B2;das;Verhalten;davranış;N
+B2;die;Gewohnheit;alışkanlık;N
+B2;der;Wert;değer;N
+B2;die;Moral;ahlak;N
+B2;die;Freiwilligkeit;gönüllülük;N
+B2;die;Solidarität;dayanışma;N
+B2;der;Sozialstaat;sosyal devlet;N
+B2;die;Sozialhilfe;sosyal yardım;N
+B2;die;Armut;yoksulluk;N
+B2;der;Wohlstand;refah;N
+B2;die;Inflation;enflasyon;N
+B2;die;Krise;kriz;N
+B2;die;Lebensqualität;yaşam kalitesi;N
+B2;die;Wohnungsnot;konut sıkıntısı;N
+B2;der;Mietspiegel;kira endeksi;N
+B2;der;Eigentümer;mülk sahibi;N
+B2;die;Hypothek;ipotek;N
+B2;die;Infrastruktur;altyapı;N
+B2;der;Nahverkehr;toplu taşıma (yerel);N
+B2;die;Mobilität;hareketlilik;N
+B2;der;Klimaschutz;iklim koruma;N
+B2;die;Erwärmung;ısınma;N
+B2;der;Treibhauseffekt;sera etkisi;N
+B2;die;Emission;emisyon;N
+B2;die;Verschmutzung;kirlilik;N
+B2;die;Katastrophe;felaket;N
+B2;die;Überschwemmung;sel;N
+B2;die;Dürre;kuraklık;N
+B2;die;Nachhaltigkeit;sürdürülebilirlik;N
+B2;das;Recycling;geri dönüşüm;N
+B2;der;Verzicht;vazgeçme / feragat;N
+B2;der;Konsum;tüketim;N
+B2;die;Verpackung;ambalaj;N
+B2;die;Landwirtschaft;tarım;N
+B2;die;Ernte;hasat;N
+B2;das;Lebensmittel;gıda;N
+B2;die;Zutat;malzeme (yemek);N
+B2;der;Inhaltsstoff;içerik maddesi;N
+B2;die;Prävention;önleme;N
+B2;die;Genesung;iyileşme;N
+B2;die;Reha;rehabilitasyon;N
+B2;die;Psyche;ruh;N
+B2;die;Depression;depresyon;N
+B2;die;Sucht;bağımlılık;N
+B2;die;Behinderung;engellilik;N
+B2;das;Pflegeheim;bakımevi;N
+B2;die;Lebenserwartung;yaşam beklentisi;N
+B2;das;Bildungssystem;eğitim sistemi;N
+B2;die;Bildung;eğitim;N
+B2;die;Chance;şans / fırsat;N
+B2;das;Stipendium;burs;N
+B2;die;Hochschule;yüksekokul;N
+B2;die;Vorlesung;üniversite dersi;N
+B2;das;Seminar;seminer;N
+B2;die;Hausarbeit;ödev (üniversite);N
+B2;die;Bewertung;değerlendirme;N
+B2;das;Kriterium;kriter;N
+B2;die;Methode;yöntem;N
+B2;die;Theorie;teori;N
+B2;das;Argument;argüman;N
+B2;die;Begründung;gerekçe;N
+B2;die;Zusammenfassung;özet;N
+B2;die;Stellungnahme;görüş bildirimi;N
+B2;der;Standpunkt;bakış açısı;N
+B2;die;Perspektive;perspektif;N
+B2;der;Aspekt;yön / boyut;N
+B2;der;Faktor;etken;N
+B2;das;Phänomen;olgu;N
+B2;die;Tendenz;eğilim;N
+B2;die;Veränderung;değişim;N
+B2;der;Wandel;dönüşüm;N
+B2;die;Reform;reform;N
+B2;die;Maßnahme;önlem;N
+B2;die;Vorschrift;yönetmelik;N
+B2;die;Genehmigung;izin / onay;N
+B2;der;Widerspruch;itiraz / çelişki;N
+B2;der;Rechtsanwalt;avukat;N
+B2;das;Urteil;karar (mahkeme);N
+B2;die;Entschädigung;tazminat;N
+B2;die;Haftung;sorumluluk (hukuki);N
+B2;die;Medien;medya;N
+B2;die;Presse;basın;N
+B2;die;Schlagzeile;manşet;N
+B2;der;Bericht;rapor / haber;N
+B2;die;Sendung;yayın / gönderi;N
+B2;die;Wahrheit;gerçek;N
+B2;das;Gerücht;söylenti;N
+B2;die;Manipulation;manipülasyon;N
+B2;;analysieren;analiz etmek;V
+B2;;argumentieren;tartışmak / savunmak;V
+B2;;begründen;gerekçelendirmek;V
+B2;;erläutern;açıklamak (ayrıntılı);V
+B2;;darstellen;sunmak / göstermek;V
+B2;;zusammenfassen;özetlemek;V
+B2;;hinweisen;dikkat çekmek;V
+B2;;auffordern;talep etmek / çağırmak;V
+B2;;beitragen;katkıda bulunmak;V
+B2;;beteiligen;katılmak (sich);V
+B2;;engagieren;angaje olmak (sich);V
+B2;;bewirken;sağlamak / yol açmak;V
+B2;;auslösen;tetiklemek;V
+B2;;beeinträchtigen;olumsuz etkilemek;V
+B2;;belasten;yük olmak;V
+B2;;entlasten;yükünü hafifletmek;V
+B2;;bewerten;değerlendirmek;V
+B2;;einschätzen;tahmin etmek / değerlendirmek;V
+B2;;abwägen;tartmak (artı eksi);V
+B2;;festlegen;belirlemek;V
+B2;;durchsetzen;kabul ettirmek;V
+B2;;verhandeln;müzakere etmek;V
+B2;;einigen;anlaşmak (sich);V
+B2;;nachgeben;boyun eğmek;V
+B2;;kritisieren;eleştirmek;V
+B2;;loben;övmek;V
+B2;;anpassen;uyum sağlamak;V
+B2;;integrieren;entegre etmek;V
+B2;;ausgrenzen;dışlamak;V
+B2;;benachteiligen;dezavantajlı kılmak;V
+B2;;reduzieren;azaltmak;V
+B2;;verringern;azaltmak;V
+B2;;erhöhen;artırmak;V
+B2;;zunehmen;artmak / kilo almak;V
+B2;;abnehmen;azalmak / kilo vermek;V
+B2;;schützen;korumak;V
+B2;;bedrohen;tehdit etmek;V
+B2;;verschwenden;israf etmek;V
+B2;;investieren;yatırım yapmak;V
+B2;;finanzieren;finanse etmek;V
+B2;;versichern;sigortalamak / temin etmek;V
+B2;;verpflichten;zorunlu kılmak;V
+B2;;verantworten;sorumluluğunu almak;V
+B2;;vertreten;temsil etmek;V
+B2;;verbreiten;yaymak;V
+B2;;veröffentlichen;yayımlamak;V
+B2;;recherchieren;araştırmak;V
+B2;;grundsätzlich;prensip olarak;A
+B2;;offensichtlich;açıkça;A
+B2;;vermutlich;muhtemelen;A
+B2;;angeblich;güya;A
+B2;;tatsächlich;gerçekten;A
+B2;;zunehmend;giderek;A
+B2;;gering;az / düşük;A
+B2;;umstritten;tartışmalı;A
+B2;;fragwürdig;şüpheli;A
+B2;;überzeugend;ikna edici;A
+B2;;nachvollziehbar;anlaşılır;A
+B2;;objektiv;nesnel;A
+B2;;subjektiv;öznel;A
+B2;;sachlich;nesnel / tarafsız;A
+B2;;kompetent;yetkin;A
+B2;;belastbar;strese dayanıklı;A
+B2;;teamfähig;takım çalışmasına yatkın;A
+B2;;kreativ;yaratıcı;A
+B2;;effizient;verimli;A
+B2;;wirtschaftlich;ekonomik;A
+B2;;politisch;siyasi;A
+B2;;kulturell;kültürel;A
+B2;;sozial;sosyal;A
+B2;;finanziell;mali;A
+B2;;rechtlich;hukuki;A
+B2;;digital;dijital;A
+B2;;global;küresel;A
+B2;;regional;bölgesel;A
+B2;;ökologisch;ekolojik;A
+B2;;benachteiligt;dezavantajlı;A
+B2;;vielfältig;çeşitli;A
+B2;;einheitlich;tek tip;A
+B2;;dauerhaft;kalıcı;A
+B2;;vorübergehend;geçici;A
+B2;;unvermeidlich;kaçınılmaz;A
+B2;;folglich;dolayısıyla;A
+B2;;demnach;buna göre;A
+B2;;hingegen;buna karşın;A
+B2;;andererseits;öte yandan;A
+B2;;schließlich;sonunda / nihayetinde;A
+B2;;insbesondere;özellikle;A
+B2;;beziehungsweise;veya / daha doğrusu;A

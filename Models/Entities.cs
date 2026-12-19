@@ -41,4 +41,12 @@ public class LearnedWord
     public Word? Word { get; set; }
     public int TimesFound { get; set; }
     public DateTime LastSeen { get; set; } = DateTime.UtcNow;
+
+    // ---- Aralıklı tekrar (Leitner kutusu) ----
+    /// <summary>0 = zorlanılan / yeni, 5 = iyice öğrenilmiş.</summary>
+    public int Box { get; set; }
+    /// <summary>Kaç kez ipucuyla veya uzun sürede bulundu.</summary>
+    public int HardCount { get; set; }
+    /// <summary>Bu tarihten sonra tekrar olarak bölümlere gelir.</summary>
+    public DateTime NextReview { get; set; } = DateTime.UtcNow;
 }

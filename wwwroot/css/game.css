@@ -155,7 +155,9 @@ body.theme-7 { --bg1: #30cfd0; --bg2: #330867; }
 .slots.small .box { width: 30px; height: 36px; font-size: 18px; }
 .slots.tiny .slot-row { gap: 3px; }
 .slots.tiny .box { width: 23px; height: 30px; font-size: 15px; border-radius: 6px; }
-.slots.small .slot-art, .slots.tiny .slot-art { width: 30px; font-size: 13px; }
+.slots.micro .slot-row { gap: 2px; }
+.slots.micro .box { width: 19px; height: 26px; font-size: 13px; border-radius: 5px; }
+.slots.small .slot-art, .slots.tiny .slot-art, .slots.micro .slot-art { width: 30px; font-size: 13px; }
 
 /* ---------- Seçilen kelime ---------- */
 .current-wrap { position: relative; height: 64px; display: grid; place-items: center; margin: 12px 0 6px; }
@@ -164,7 +166,7 @@ body.theme-7 { --bg1: #30cfd0; --bg2: #330867; }
   background: rgba(0, 0, 0, 0.22); font-size: 30px; font-weight: 900; letter-spacing: 4px;
   display: grid; place-items: center;
 }
-.current:empty::before { content: "Harflere dokun"; font-size: 15px; letter-spacing: 0; opacity: 0.7; font-weight: 600; }
+.current:empty::before { content: "Harflerin üzerinde sürükle"; font-size: 15px; letter-spacing: 0; opacity: 0.7; font-weight: 600; }
 .current.wrong { animation: shake 0.4s; background: rgba(255, 40, 80, 0.6); }
 .current.right { background: rgba(30, 220, 120, 0.7); }
 @keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
@@ -275,6 +277,10 @@ body.theme-7 { --bg1: #30cfd0; --bg2: #330867; }
 .dict-item .de { font-weight: 900; font-size: 18px; }
 .dict-item .tr { color: #6b5d80; font-weight: 600; }
 .dict-item .meta { font-size: 11px; font-weight: 800; color: #999; text-align: right; }
+.dict-item .meta .hard { color: var(--die); }
+.dict-item .meta .box { color: #e0a800; letter-spacing: 1px; }
+.dict-filter { flex-wrap: wrap; }
+.done-words .again { color: var(--die); font-weight: 800; }
 .empty { text-align: center; opacity: 0.9; padding: 30px; }
 
 /* ---------- Toast & konfeti ---------- */

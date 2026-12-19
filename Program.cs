@@ -16,6 +16,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
     await db.Database.EnsureCreatedAsync();
+    await DbUpgrader.UpgradeAsync(db);
     await WordSeeder.SeedAsync(db, Path.Combine(app.Environment.ContentRootPath, "Data", "kelimeler.txt"), app.Logger);
 }
 
@@ -47,7 +48,8 @@ api.MapGet("/players/{id:int}", async (int id, GameDbContext db) =>
 api.MapGet("/players/{id:int}/words", async (int id, GameDbContext db) =>
     await db.LearnedWords.Where(l => l.PlayerId == id)
         .OrderByDescending(l => l.LastSeen)
-        .Select(l => new { l.Word!.Id, l.Word.Cefr, l.Word.Article, l.Word.German, l.Word.Turkish, l.Word.Type, l.TimesFound })
+        .Select(l => new { l.Word!.Id, l.Word.Cefr, l.Word.Article, l.Word.German, l.Word.Turkish, l.Word.Type,
+                           l.TimesFound, l.Box, l.HardCount, Hard = l.Box == 0 })
         .ToListAsync());
 
 // ---- Bölüm ----
@@ -97,11 +99,22 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     p.Coins += coinsEarned;
     if (level >= p.UnlockedLevel) p.UnlockedLevel = level + 1;
 
+    // Aralıklı tekrar: her kelime için kolay/zor sonucunu işle
+    var now = DateTime.UtcNow;
+    var results = (req.Results ?? []).GroupBy(r => r.WordId).ToDictionary(g => g.Key, g => g.First());
     foreach (var wid in req.WordIds.Distinct())
     {
+        results.TryGetValue(wid, out var wr);
+        var hard = wr is not null && SpacedRepetition.IsHard(wr.Hinted, wr.Seconds);
         var lw = await db.LearnedWords.FindAsync(p.Id, wid);
-        if (lw is null) db.LearnedWords.Add(new LearnedWord { PlayerId = p.Id, WordId = wid, TimesFound = 1 });
-        else { lw.TimesFound++; lw.LastSeen = DateTime.UtcNow; }
+        if (lw is null)
+        {
+            lw = new LearnedWord { PlayerId = p.Id, WordId = wid };
+            db.LearnedWords.Add(lw);
+        }
+        lw.TimesFound++;
+        lw.LastSeen = now;
+        SpacedRepetition.Apply(lw, hard, now);
     }
     await db.SaveChangesAsync();
 
@@ -122,9 +135,11 @@ static async Task<object> PlayerView(GameDbContext db, Player p)
     var stars = await db.LevelResults.Where(r => r.PlayerId == p.Id)
         .ToDictionaryAsync(r => r.LevelNo, r => r.Stars);
     var learnedCount = await db.LearnedWords.CountAsync(l => l.PlayerId == p.Id);
-    return new { p.Id, p.Name, p.Score, p.Coins, p.UnlockedLevel, Stars = stars, LearnedCount = learnedCount };
+    var hardCount = await db.LearnedWords.CountAsync(l => l.PlayerId == p.Id && l.Box == 0);
+    return new { p.Id, p.Name, p.Score, p.Coins, p.UnlockedLevel, Stars = stars, LearnedCount = learnedCount, HardCount = hardCount };
 }
 
 record LoginRequest(string? Name);
 record SpendRequest(int Amount);
-record CompleteRequest(int PlayerId, int WordPoints, int HintsUsed, int Seconds, List<int> WordIds);
+record WordResult(int WordId, bool Hinted, int Seconds);
+record CompleteRequest(int PlayerId, int WordPoints, int HintsUsed, int Seconds, List<int> WordIds, List<WordResult>? Results);
