@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>KelimeOyunu · Almanca kelime öğren</title>
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Giriş -->
+  <section id="screen-login" class="screen active">
+    <div class="logo">
+      <span class="t c1">K</span><span class="t c2">E</span><span class="t c3">L</span><span class="t c4">İ</span><span class="t c5">M</span><span class="t c6">E</span>
+      <div class="logo-sub">OYUNU</div>
+    </div>
+    <p class="tagline">Almanca kelimeleri oynayarak öğren · A1 → B2 · DTZ</p>
+    <form id="login-form" class="card login-card">
+      <label for="name">Adın</label>
+      <input id="name" maxlength="30" autocomplete="nickname" placeholder="ör. Mehmet" required>
+      <button class="btn big primary" type="submit">Oyna ▶</button>
+    </form>
+    <div id="leaderboard" class="card leaderboard"></div>
+  </section>
+
+  <!-- Bölüm haritası -->
+  <section id="screen-map" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" id="btn-logout" title="Çıkış">⏏</button>
+      <div class="player-name" id="map-name"></div>
+      <div class="stats">
+        <span class="pill score">⭐ <b id="map-score">0</b></span>
+        <span class="pill coins">🪙 <b id="map-coins">0</b></span>
+      </div>
+    </header>
+    <div class="map-actions">
+      <button class="btn primary" id="btn-continue">Devam et ▶</button>
+      <button class="btn" id="btn-dict">📖 Sözlüğüm (<span id="learned-count">0</span>)</button>
+    </div>
+    <div id="level-map" class="level-map"></div>
+  </section>
+
+  <!-- Oyun -->
+  <section id="screen-game" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" id="btn-back" title="Haritaya dön">☰</button>
+      <div class="level-info">
+        <div class="level-no">Bölüm <b id="g-level">1</b></div>
+        <div class="stage" id="g-stage"></div>
+      </div>
+      <div class="stats">
+        <span class="pill score">⭐ <b id="g-score">0</b></span>
+        <span class="pill coins">🪙 <b id="g-coins">0</b></span>
+      </div>
+    </header>
+
+    <div class="progress"><div class="progress-bar" id="g-progress"></div></div>
+
+    <div id="slots" class="slots"></div>
+
+    <div class="current-wrap">
+      <div id="current" class="current"></div>
+      <div id="combo" class="combo"></div>
+    </div>
+
+    <div id="tiles" class="tiles"></div>
+
+    <div class="actions">
+      <button class="action" id="btn-shuffle" title="Karıştır"><span class="ico">🔀</span><span>Karıştır</span></button>
+      <button class="action" id="btn-clear" title="Temizle"><span class="ico">⌫</span><span>Sil</span></button>
+      <button class="action" id="btn-meaning" title="Bir kelimenin Türkçesini göster"><span class="ico">🇹🇷</span><span>Anlam <small>🪙10</small></span></button>
+      <button class="action" id="btn-letter" title="Bir harf aç"><span class="ico">💡</span><span>Harf <small>🪙25</small></span></button>
+      <button class="action" id="btn-sound" title="Sesli okuma"><span class="ico" id="sound-ico">🔊</span><span>Ses</span></button>
+    </div>
+  </section>
+
+  <!-- Sözlük -->
+  <section id="screen-dict" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" id="btn-dict-back">←</button>
+      <div class="player-name">📖 Öğrendiğim kelimeler</div>
+      <div></div>
+    </header>
+    <div class="dict-filter" id="dict-filter">
+      <button class="chip active" data-f="all">Hepsi</button>
+      <button class="chip" data-f="A1">A1</button>
+      <button class="chip" data-f="A2">A2</button>
+      <button class="chip" data-f="B1">B1</button>
+      <button class="chip" data-f="B2">B2</button>
+    </div>
+    <div id="dict-list" class="dict-list"></div>
+  </section>
+</div>
+
+<!-- Bulunan kelime penceresi (2.5 sn) -->
+<div id="word-popup" class="word-popup hidden" aria-live="polite">
+  <div class="wp-cefr" id="wp-cefr">A1</div>
+  <div class="wp-german"><span id="wp-article" class="art"></span> <span id="wp-word"></span></div>
+  <div class="wp-turkish" id="wp-turkish"></div>
+  <div class="wp-points" id="wp-points"></div>
+</div>
+
+<!-- Bölüm sonu -->
+<div id="level-done" class="overlay hidden">
+  <div class="card done-card">
+    <h2>Harika! 🎉</h2>
+    <div class="stars" id="done-stars"></div>
+    <div class="done-score">
+      <div><span>Kelime puanı</span><b id="d-words">0</b></div>
+      <div><span>Bölüm bonusu</span><b id="d-bonus">0</b></div>
+      <div><span>Hız bonusu</span><b id="d-speed">0</b></div>
+      <div class="total"><span>Toplam</span><b id="d-total">0</b></div>
+      <div><span>Kazanılan altın</span><b id="d-coins">0</b></div>
+    </div>
+    <h3>Bu bölümde öğrendiklerin</h3>
+    <ul id="done-words" class="done-words"></ul>
+    <div class="done-actions">
+      <button class="btn" id="btn-done-map">Harita</button>
+      <button class="btn primary big" id="btn-next">Sonraki bölüm ▶</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<div id="confetti"></div>
+
+<script src="js/game.js"></script>
+</body>
+</html>

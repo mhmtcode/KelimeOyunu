@@ -1,0 +1,21 @@
+using KelimeOyunu.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace KelimeOyunu.Data;
+
+public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(options)
+{
+    public DbSet<Word> Words => Set<Word>();
+    public DbSet<Player> Players => Set<Player>();
+    public DbSet<LevelResult> LevelResults => Set<LevelResult>();
+    public DbSet<LearnedWord> LearnedWords => Set<LearnedWord>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.Entity<Word>().HasIndex(w => w.German).IsUnique();
+        b.Entity<Word>().HasIndex(w => w.Cefr);
+        b.Entity<Player>().HasIndex(p => p.Name).IsUnique();
+        b.Entity<LevelResult>().HasIndex(r => new { r.PlayerId, r.LevelNo }).IsUnique();
+        b.Entity<LearnedWord>().HasKey(l => new { l.PlayerId, l.WordId });
+    }
+}
