@@ -84,6 +84,7 @@ public static class Auth
         var hash = Hash(token);
         var t = await db.PlayerTokens.Include(x => x.Player).FirstOrDefaultAsync(x => x.TokenHash == hash);
         if (t?.Player is null) return null;
+        if (t.Player.Status != PlayerStatus.Active) { ctx.Items["banned"] = true; return null; }   // KEL-59
         if (DateTime.UtcNow - t.LastUsedAt > TimeSpan.FromHours(1))
         {
             t.LastUsedAt = DateTime.UtcNow;

@@ -466,3 +466,9 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
 .lb-me-bar .lb-rank { grid-column: 2; } .lb-me-bar .lb-name { grid-column: 3; }
 .lb-me-bar .cefr-badge { grid-column: 4; } .lb-me-bar .lb-level { grid-column: 5; } .lb-me-bar .lb-score { grid-column: 4 / 6; }
 .leaderboard .link-btn { display: block; margin: 6px auto 0; }
+
+/* KEL-60: panelden yazılan duyuru */
+.announce { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 50%; transform: translateX(-50%); z-index: 90;
+  display: flex; gap: 10px; align-items: center; max-width: min(94vw, 560px); padding: 10px 12px 10px 16px; border-radius: 14px;
+  background: #fff8db; color: #5b3b00; font-weight: 700; font-size: .92rem; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.announce-x { border: 0; background: rgba(0,0,0,.08); color: inherit; border-radius: 50%; width: 28px; height: 28px; flex: none; cursor: pointer; font-weight: 800; }

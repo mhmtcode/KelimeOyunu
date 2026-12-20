@@ -31,11 +31,74 @@ public static class DbUpgrader
 
         foreach (var sql in adds) await db.Database.ExecuteSqlRawAsync(sql);
 
+        // Yeni sütunlar EF sorgularından önce eklenmeli (sonraki adımlar Players/Words tablosunu EF ile okur)
+        await UpgradeAdminAsync(db, conn);
         await UpgradePlayersAsync(db, conn);
         await UpgradeScoresAsync(db, conn);
         await UpgradeWordsAsync(db, conn);
         await UpgradeSessionsAsync(db);
         await UpgradeStatsAsync(db, conn);
+    }
+
+    /// <summary>KEL-54/58/59/60: oyuncu durumu, içe aktarma, denetim kaydı, ayarlar, yok sayılan denemeler.</summary>
+    private static async Task UpgradeAdminAsync(GameDbContext db, System.Data.Common.DbConnection conn)
+    {
+        var players = await ColumnsAsync(conn, "Players");
+        if (!players.Contains("Status"))
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Players ADD COLUMN \"Status\" TEXT NOT NULL DEFAULT 'active';");
+        if (!players.Contains("HiddenFromLeaderboard"))
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Players ADD COLUMN \"HiddenFromLeaderboard\" INTEGER NOT NULL DEFAULT 0;");
+        var words = await ColumnsAsync(conn, "Words");
+        if (!words.Contains("ImportBatchId"))
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Words ADD COLUMN \"ImportBatchId\" INTEGER NULL;");
+
+        string[] sql =
+        [
+            """
+            CREATE TABLE IF NOT EXISTS "ImportBatches" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_ImportBatches" PRIMARY KEY AUTOINCREMENT,
+                "At" TEXT NOT NULL,
+                "FileName" TEXT NOT NULL,
+                "Admin" TEXT NOT NULL,
+                "Added" INTEGER NOT NULL,
+                "Updated" INTEGER NOT NULL,
+                "Skipped" INTEGER NOT NULL,
+                "Errors" INTEGER NOT NULL,
+                "Previous" TEXT NOT NULL,
+                "RevertedAt" TEXT NULL
+            );
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS "AdminAudits" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_AdminAudits" PRIMARY KEY AUTOINCREMENT,
+                "At" TEXT NOT NULL,
+                "Admin" TEXT NOT NULL,
+                "Action" TEXT NOT NULL,
+                "EntityType" TEXT NULL,
+                "EntityId" TEXT NULL,
+                "Before" TEXT NULL,
+                "After" TEXT NULL,
+                "Ip" TEXT NULL
+            );
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS "GameSettings" (
+                "Key" TEXT NOT NULL CONSTRAINT "PK_GameSettings" PRIMARY KEY,
+                "Value" TEXT NOT NULL,
+                "UpdatedAt" TEXT NOT NULL
+            );
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS "IgnoredGuesses" (
+                "Text" TEXT NOT NULL CONSTRAINT "PK_IgnoredGuesses" PRIMARY KEY,
+                "At" TEXT NOT NULL
+            );
+            """,
+            """CREATE INDEX IF NOT EXISTS "IX_AdminAudits_At" ON "AdminAudits" ("At");""",
+            """CREATE INDEX IF NOT EXISTS "IX_AdminAudits_EntityType_EntityId" ON "AdminAudits" ("EntityType", "EntityId");""",
+            """CREATE INDEX IF NOT EXISTS "IX_Words_ImportBatchId" ON "Words" ("ImportBatchId");""",
+        ];
+        foreach (var s in sql) await db.Database.ExecuteSqlRawAsync(s);
     }
 
     /// <summary>KEL-56: oturum istatistik sütunları ve WordAttempts / WrongGuesses / DailyStats tabloları.</summary>

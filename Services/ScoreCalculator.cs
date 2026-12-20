@@ -20,7 +20,8 @@ public static class ScoreCalculator
     public record Result(int Score, int Stars, int Coins, int LevelBonus, int SpeedBonus, int WordPoints, string? Error = null);
 
     public static Result Calculate(int level, IReadOnlyList<int> sessionIds, IReadOnlyDictionary<int, Word> words,
-                                   IReadOnlyList<WordResultInput>? results, int clientSeconds, int hintsUsed, TimeSpan serverElapsed)
+                                   IReadOnlyList<WordResultInput>? results, int clientSeconds, int hintsUsed, TimeSpan serverElapsed,
+                                   ScoreRules? rules = null)
     {
         static Result Fail(string e) => new(0, 0, 0, 0, 0, 0, e);
         var elapsedMs = (long)serverElapsed.TotalMilliseconds;
@@ -61,8 +62,9 @@ public static class ScoreCalculator
         var seconds = Math.Clamp(Math.Max(clientSeconds, Math.Max(minSeconds, lastSolvedSeconds)), 0, Math.Max(maxSeconds, minSeconds));
 
         var stars = hintsUsed == 0 ? 3 : hintsUsed <= 2 ? 2 : 1;
-        var levelBonus = 50 + level * 10;
-        var speedBonus = Math.Max(0, 120 - seconds);
+        rules ??= new ScoreRules();   // KEL-60: katsayılar panelden değiştirilebilir
+        var levelBonus = rules.LevelBonusBase + level * rules.LevelBonusPerLevel;
+        var speedBonus = Math.Max(0, rules.SpeedBonusMax - seconds);
         var score = wordPoints + levelBonus + speedBonus + stars * 20;
         var coins = 10 + stars * 5 + sessionIds.Count;
         return new Result(score, stars, coins, levelBonus, speedBonus, wordPoints);

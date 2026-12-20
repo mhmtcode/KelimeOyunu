@@ -7,6 +7,8 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-51…60 Admin paneli: gösterge paneli ve grafikler, kelime yönetimi (ara, ekle, düzenle, pasife al, toplu işlem, geçmiş), CSV/Excel/kelimeler.txt içe aktarma (önizleme, geri alma) ve dışa aktarma, veritabanı yedeği (içe aktarmadan önce, gece ve elle), oyun ve kelime istatistikleri, oyuncu yönetimi (askıya alma, skor tablosundan gizleme, puan düzeltme, kurtarma kodu, DSGVO silme), denetim kaydı, panelden değiştirilen oyun ayarları (ipucu fiyatları, kelime sayısı, seviye karışımı, duyuru)
+- KEL-61 Otomatik testler (xUnit, `tests/KelimeOyunu.Tests`), yayından önce testler çalışır; README'de admin paneli belgeleri ve güvenlik kontrol listesi
 - KEL-50 Admin paneli girişi (`/admin`): sunucudaki şifre özeti ile giriş, ayrı cookie oturumu (8 saat), 15 dakikada 5 yanlış denemede kilit, CSRF başlığı, arama motorlarına kapalı
 - KEL-56 İstatistik kayıtları: oyun oturumu (süre, puan, ipucu, karıştırma, yanlış deneme, platform, PWA, sürüm), kelime bazında sonuç, yanlış denemeler ve günlük özet; ham kayıtlar 180 gün saklanır, IP / cihaz kimliği tutulmaz
 - KEL-45 Kelime listesi 1622'den 3627'ye çıktı (A1 709, A2 1382, B1 884, B2 652); yeni kelimelerde DTZ konusu ve isimlerde çoğul hali var

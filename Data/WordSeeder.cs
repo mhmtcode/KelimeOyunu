@@ -42,7 +42,7 @@ public static class WordSeeder
             if (p.Length < 5) continue;
 
             var german = p[2].Trim();
-            if (german.Contains(' ') || german.Contains('-') || german.Length < 2) continue; // karolarla yazılamaz
+            if (!KelimeOyunu.Services.WordValidator.IsPlayableGerman(german)) continue;      // karolarla yazılamaz (KEL-53: ortak kural)
 
             var cefr = p[0].Trim().ToUpperInvariant();
             var article = Opt(p, 1);

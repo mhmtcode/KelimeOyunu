@@ -1,0 +1,168 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using KelimeOyunu.Data;
+using KelimeOyunu.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace KelimeOyunu.Services;
+
+/// <summary>
+/// KEL-60: panelden değiştirilebilen oyun ayarları. Değerler GameSettings tablosunda durur,
+/// yoksa varsayılan kullanılır. Değişiklik sadece yeni başlayan bölümleri etkiler.
+/// </summary>
+public sealed class GameSettings(IServiceScopeFactory scopes)
+{
+    public enum Kind { Int, Text, Mix, Counts }
+
+    public sealed record Def(string Key, string Group, string Label, Kind Kind, string Default, int Min = 0, int Max = 0, string Help = "");
+
+    public static readonly Def[] Defs =
+    [
+        new("game.startCoins", "Ekonomi", "Başlangıç altını", Kind.Int, "150", 0, 10_000, "Yeni oyuncunun ilk altını."),
+        new("hint.meaningCost", "Ekonomi", "Anlam ipucu fiyatı (altın)", Kind.Int, "10", 0, 500),
+        new("hint.letterCost", "Ekonomi", "Harf ipucu fiyatı (altın)", Kind.Int, "25", 0, 500),
+        new("hint.autoSeconds", "İpucu", "Otomatik ipucu (sn)", Kind.Int, "25", 5, 300, "Oyuncu bu kadar saniye ilerleyemezse ücretsiz ipucu gelir."),
+        new("hint.autoRepeatSeconds", "İpucu", "Sonraki otomatik ipuçları (sn)", Kind.Int, "20", 5, 300),
+        new("score.levelBonusBase", "Puan", "Bölüm bonusu (sabit)", Kind.Int, "50", 0, 1000, "Bölüm bonusu = sabit + bölüm × katsayı"),
+        new("score.levelBonusPerLevel", "Puan", "Bölüm bonusu (bölüm başına)", Kind.Int, "10", 0, 100),
+        new("score.speedBonusMax", "Puan", "En yüksek hız bonusu", Kind.Int, "120", 0, 600, "Hız bonusu = bu değer − saniye (en az 0)"),
+        new("level.mix", "Bölüm", "Seviye karışımı", Kind.Mix,
+            "10:A1=100; 20:A1=65,A2=35; 35:A1=25,A2=50,B1=25; 50:A1=10,A2=30,B1=50,B2=10; 70:A2=20,B1=50,B2=30; *:A2=15,B1=40,B2=45",
+            Help: "\"10:A1=100\" = 10. bölüme kadar %100 A1. Son aralık * ile biter, her aralığın toplamı 100."),
+        new("level.wordCount", "Bölüm", "Bölüm başına kelime sayısı", Kind.Counts, "3:3; 12:4; 30:5; *:6", 2, 8,
+            "\"12:4\" = 12. bölüme kadar 4 kelime. Son aralık * ile biter (2–8 kelime)."),
+        new("level.wordLengthStart", "Bölüm", "İlk bölümlerde en uzun kelime (harf)", Kind.Int, "4", 3, 10,
+            "En uzun kelime = bu değer + (bölüm+1)/2, en fazla 15."),
+        new("level.totalLettersMax", "Bölüm", "Bölümdeki en fazla harf", Kind.Int, "30", 12, 40, "Ekrandaki karo sayısının üst sınırı."),
+        new("announcement", "Duyuru", "Duyuru / bakım mesajı", Kind.Text, "", 0, 200, "Oyunun üstünde gösterilir. Boş bırakılırsa görünmez."),
+    ];
+
+    private readonly ConcurrentDictionary<string, string> _values = new();
+    private volatile bool _loaded;
+
+    public static Def? Find(string key) => Defs.FirstOrDefault(d => d.Key == key);
+
+    private void EnsureLoaded()
+    {
+        if (_loaded) return;
+        lock (_values)
+        {
+            if (_loaded) return;
+            using var scope = scopes.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
+            foreach (var s in db.GameSettings.AsNoTracking().ToList()) _values[s.Key] = s.Value;
+            _loaded = true;
+        }
+    }
+
+    public string Get(string key)
+    {
+        EnsureLoaded();
+        return _values.TryGetValue(key, out var v) ? v : Find(key)?.Default ?? "";
+    }
+
+    public bool IsDefault(string key) { EnsureLoaded(); return !_values.ContainsKey(key); }
+
+    public int Int(string key) => int.TryParse(Get(key), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : int.Parse(Find(key)!.Default);
+
+    /// <summary>Değeri doğrular; hata varsa Türkçe mesaj döner. Boş değer = varsayılana dön.</summary>
+    public static string? Validate(Def d, string value)
+    {
+        switch (d.Kind)
+        {
+            case Kind.Int:
+                if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)) return "Tam sayı olmalı.";
+                if (n < d.Min || n > d.Max) return $"{d.Min} ile {d.Max} arasında olmalı.";
+                return null;
+            case Kind.Text:
+                return value.Length > d.Max ? $"En fazla {d.Max} karakter." : null;
+            case Kind.Mix:
+                try { ParseMix(value); return null; } catch (FormatException e) { return e.Message; }
+            case Kind.Counts:
+                try { ParseCounts(value, d.Min, d.Max); return null; } catch (FormatException e) { return e.Message; }
+        }
+        return null;
+    }
+
+    public async Task SetAsync(GameDbContext db, string key, string? value)
+    {
+        var row = await db.GameSettings.FindAsync(key);
+        if (string.IsNullOrEmpty(value) && Find(key)?.Kind != Kind.Text || value == Find(key)?.Default)
+        {
+            if (row is not null) db.GameSettings.Remove(row);
+            await db.SaveChangesAsync();
+            _values.TryRemove(key, out _);
+            return;
+        }
+        if (row is null) db.GameSettings.Add(row = new GameSetting { Key = key });
+        row.Value = value ?? "";
+        row.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        _values[key] = row.Value;
+    }
+
+    // ---------- Bölüm ayarları ----------
+    public Dictionary<string, int> MixFor(int level) => Pick(ParseMix(Get("level.mix")), level);
+    public int WordCountFor(int level) => Pick(ParseCounts(Get("level.wordCount"), 2, 8), level);
+    public int MaxWordLength(int level) => Math.Min(Int("level.wordLengthStart") + (level + 1) / 2, 15);
+    public int MaxTotalLetters(int level) => Math.Min(12 + level, Int("level.totalLettersMax"));
+    public ScoreRules ScoreRules => new(Int("score.levelBonusBase"), Int("score.levelBonusPerLevel"), Int("score.speedBonusMax"));
+
+    private static T Pick<T>(List<(int Upto, T Value)> ranges, int level) =>
+        ranges.First(r => level <= r.Upto).Value;
+
+    private static readonly string[] Levels = ["A1", "A2", "B1", "B2"];
+
+    public static List<(int Upto, Dictionary<string, int> Value)> ParseMix(string text)
+    {
+        var list = new List<(int, Dictionary<string, int>)>();
+        foreach (var (upto, body) in Ranges(text))
+        {
+            var mix = new Dictionary<string, int>();
+            foreach (var part in body.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var kv = part.Split('=', StringSplitOptions.TrimEntries);
+                var cefr = kv[0].ToUpperInvariant();
+                if (kv.Length != 2 || !Levels.Contains(cefr) || !int.TryParse(kv[1], out var pct) || pct < 0 || pct > 100)
+                    throw new FormatException($"\"{part}\" anlaşılamadı (örnek: A1=60).");
+                if (pct > 0) mix[cefr] = pct;
+            }
+            if (mix.Values.Sum() != 100) throw new FormatException($"{(upto == int.MaxValue ? "*" : upto.ToString())} aralığının toplamı 100 olmalı.");
+            list.Add((upto, mix));
+        }
+        return list;
+    }
+
+    public static List<(int Upto, int Value)> ParseCounts(string text, int min, int max)
+    {
+        var list = new List<(int, int)>();
+        foreach (var (upto, body) in Ranges(text))
+        {
+            if (!int.TryParse(body, out var n) || n < min || n > max) throw new FormatException($"Kelime sayısı {min}–{max} arasında olmalı (\"{body}\").");
+            list.Add((upto, n));
+        }
+        return list;
+    }
+
+    private static List<(int Upto, string Body)> Ranges(string text)
+    {
+        var list = new List<(int, string)>();
+        var last = 0;
+        foreach (var seg in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var i = seg.IndexOf(':');
+            if (i <= 0) throw new FormatException($"\"{seg}\" anlaşılamadı (örnek: 10:A1=100).");
+            var head = seg[..i].Trim();
+            int upto;
+            if (head == "*") upto = int.MaxValue;
+            else if (!int.TryParse(head, out upto) || upto <= last) throw new FormatException("Bölüm sınırları küçükten büyüğe sıralı olmalı.");
+            if (list.Count > 0 && list[^1].Item1 == int.MaxValue) throw new FormatException("* son aralık olmalı.");
+            list.Add((upto, seg[(i + 1)..].Trim()));
+            last = upto;
+        }
+        if (list.Count == 0 || list[^1].Item1 != int.MaxValue) throw new FormatException("Son aralık * ile bitmeli.");
+        return list;
+    }
+}
+
+public record ScoreRules(int LevelBonusBase = 50, int LevelBonusPerLevel = 10, int SpeedBonusMax = 120);

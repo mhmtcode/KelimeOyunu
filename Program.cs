@@ -18,7 +18,9 @@ builder.Services.AddDbContext<GameDbContext>(o => o.UseSqlite(connectionString))
 var dataDir = Path.GetDirectoryName(Path.GetFullPath(
     new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString).DataSource)) ?? builder.Environment.ContentRootPath;
 builder.AddAdmin(dataDir);
+builder.Services.AddSingleton(new KelimeOyunu.Admin.AppPaths(dataDir));
 builder.Services.AddScoped<LevelGenerator>();
+builder.Services.AddSingleton<GameSettings>();   // panelden değiştirilebilen oyun ayarları (KEL-60)
 builder.Services.AddHostedService<StatsService>();   // günlük istatistik özeti ve eski kayıt temizliği (KEL-56)
 builder.Services.AddMemoryCache();
 builder.Services.AddResponseCompression(o =>
@@ -102,6 +104,23 @@ app.UseAuthorization();
 app.MapAdmin();   // /admin sayfaları ve /api/admin (KEL-50)
 
 var api = app.MapGroup("/api");
+// KEL-59: engellenen oyuncu oyuna giremez, açıklamalı 403 alır
+api.AddEndpointFilter(async (fc, next) =>
+{
+    var result = await next(fc);
+    return fc.HttpContext.Items.ContainsKey("banned")
+        ? Results.Json(new { error = "Hesabınız askıya alındı." }, statusCode: 403)
+        : result;
+});
+
+// KEL-60: oyunun panelden değiştirilebilen ayarları ve duyuru (herkese açık)
+api.MapGet("/config", (GameSettings s) => Results.Ok(new
+{
+    hintMeaningCost = s.Int("hint.meaningCost"), hintLetterCost = s.Int("hint.letterCost"),
+    autoHintSeconds = s.Int("hint.autoSeconds"), autoHintRepeatSeconds = s.Int("hint.autoRepeatSeconds"),
+    announcement = s.Get("announcement"),
+}));
+api.MapGet("/announcement", (GameSettings s) => Results.Ok(new { text = s.Get("announcement") }));
 
 // Sürüm (KEL-39): oyunun altında ve Ayarlar'da görünen numarayla aynı
 api.MapGet("/version", () => Results.Ok(new { version = AppInfo.Version, commit = AppInfo.Commit, buildDate = AppInfo.BuildDate }));
@@ -111,7 +130,7 @@ api.MapGet("/version", () => Results.Ok(new { version = AppInfo.Version, commit 
 // İsim artık şifre değildir: aynı isimle ikinci kayıt reddedilir. Başka cihaz için kurtarma kodu kullanılır.
 
 // Yeni oyuncu
-api.MapPost("/players", async (LoginRequest req, GameDbContext db) =>
+api.MapPost("/players", async (LoginRequest req, GameDbContext db, GameSettings settings) =>
 {
     if (Auth.ValidateName(req.Name, out var name) is { } err) return Results.BadRequest(err);
     var key = Auth.NameKey(name);
@@ -119,7 +138,8 @@ api.MapPost("/players", async (LoginRequest req, GameDbContext db) =>
         return Results.Conflict("Bu isim kullanılıyor, başka bir isim seç. Bu senin hesabınsa kurtarma kodunla gir.");
 
     var code = Auth.NewRecoveryCode();
-    var player = new Player { Name = name, NameKey = key, RecoveryHash = Auth.RecoveryHash(code), LastPlayedAt = DateTime.UtcNow };
+    var player = new Player { Name = name, NameKey = key, RecoveryHash = Auth.RecoveryHash(code), LastPlayedAt = DateTime.UtcNow,
+                              Coins = settings.Int("game.startCoins") };
     db.Players.Add(player);
     var token = Auth.IssueToken(db, player);
     await db.SaveChangesAsync();
@@ -133,7 +153,8 @@ api.MapPost("/players/recover", async (RecoverRequest req, GameDbContext db) =>
     if (normalized.Length != 12) return Results.BadRequest("Kurtarma kodu KELI-XXXX-XXXX-XXXX biçiminde olmalı.");
     var hash = Auth.RecoveryHash(normalized);
     var player = await db.Players.FirstOrDefaultAsync(p => p.RecoveryHash == hash);
-    if (player is null) return Results.BadRequest("Kurtarma kodu bulunamadı. Harfleri kontrol et.");
+    if (player is null || player.Status == PlayerStatus.System) return Results.BadRequest("Kurtarma kodu bulunamadı. Harfleri kontrol et.");
+    if (player.Status == PlayerStatus.Banned) return Results.Json(new { error = "Hesabınız askıya alındı." }, statusCode: 403);
     var token = Auth.IssueToken(db, player);
     await db.SaveChangesAsync();
     return Results.Ok(new { token, player = await PlayerView(db, player) });
@@ -143,7 +164,7 @@ api.MapPost("/players/recover", async (RecoverRequest req, GameDbContext db) =>
 api.MapPost("/players/claim", async (ClaimRequest req, GameDbContext db) =>
 {
     var player = await db.Players.FindAsync(req.PlayerId);
-    if (player is null) return Results.NotFound();
+    if (player is null || player.Status != PlayerStatus.Active) return Results.NotFound();
     if (await db.PlayerTokens.AnyAsync(t => t.PlayerId == player.Id))
         return Results.Json(new { error = "Bu hesap zaten bir cihaza bağlı. Kurtarma koduyla gir." }, statusCode: 403);
     var code = Auth.NewRecoveryCode();
@@ -220,9 +241,12 @@ me.MapGet("/words", async (HttpContext ctx, GameDbContext db) =>
 });
 
 // İpucu: altın harcar (sunucu tarafında kontrol edilir)
-me.MapPost("/spend", async (SpendRequest req, HttpContext ctx, GameDbContext db) =>
+me.MapPost("/spend", async (SpendRequest req, HttpContext ctx, GameDbContext db, GameSettings settings) =>
 {
     if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
+    // Sadece ipucu fiyatları harcanabilir (KEL-60: fiyatlar panelden değişebilir)
+    if (req.Amount != settings.Int("hint.meaningCost") && req.Amount != settings.Int("hint.letterCost"))
+        return Results.BadRequest("İpucu fiyatı değişti. Sayfayı yenile.");
     if (req.Amount <= 0 || p.Coins < req.Amount) return Results.BadRequest("Yeterli altın yok.");
     p.Coins -= req.Amount;
     if (!string.IsNullOrEmpty(req.SessionId))   // bölüm içinde alınan ipucu: yıldız hesabı için sunucu sayar (KEL-22)
@@ -257,7 +281,7 @@ api.MapGet("/levels/{level:int}", async (int level, string? pwa, string? plat, H
 });
 
 // Bölüm tamamlandı
-api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest req, HttpContext ctx, GameDbContext db, IMemoryCache cache) =>
+api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest req, HttpContext ctx, GameDbContext db, IMemoryCache cache, GameSettings settings) =>
 {
     if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
     if (level < 1 || level > p.UnlockedLevel) return Results.BadRequest("Bu bölüm henüz kilitli.");
@@ -274,7 +298,7 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     var calc = ScoreCalculator.Calculate(level, sessionIds, words,
                                          req.Results?.Select(r => new WordResultInput(r.WordId, r.SolvedAtMs)).ToList(), req.Seconds,
                                          Math.Max(session.HintsUsed, req.HintsUsed),
-                                         DateTime.UtcNow - session.StartedAt);
+                                         DateTime.UtcNow - session.StartedAt, settings.ScoreRules);
     if (calc.Error is not null) return Results.BadRequest(calc.Error);
     session.CompletedAt = DateTime.UtcNow;
     RecordStats(db, session, p.Id, sessionIds, req, calc);
@@ -484,7 +508,9 @@ static class Leaderboard
 
     public static async Task<List<Row>> RankAsync(GameDbContext db, bool week)
     {
-        var players = await db.Players.Select(p => new { p.Id, p.Name, p.Score, p.UnlockedLevel, p.CreatedAt }).ToListAsync();
+        // KEL-59: gizlenen, engellenen ve sistem hesapları listede görünmez
+        var players = await db.Players.Where(p => !p.HiddenFromLeaderboard && p.Status == PlayerStatus.Active)
+            .Select(p => new { p.Id, p.Name, p.Score, p.UnlockedLevel, p.CreatedAt }).ToListAsync();
         Dictionary<int, int> points;
         if (week)
         {
@@ -506,3 +532,6 @@ static class Leaderboard
             .ToList();
     }
 }
+
+/// <summary>Testlerin WebApplicationFactory ile uygulamayı başlatabilmesi için (KEL-61).</summary>
+public partial class Program;

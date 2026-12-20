@@ -18,7 +18,7 @@ public record LevelDto(int Level, string Stage, int ThemeIndex, bool ShowClues,
 /// Karolar = bölümdeki kelimelerin harflerinin tamamı. Böylece oyuncu hiçbir zaman
 /// "harf kalmadı" diye tıkanmaz: her doğru kelime kalan kelimeleri hâlâ mümkün bırakır.
 /// </summary>
-public class LevelGenerator(GameDbContext db)
+public class LevelGenerator(GameDbContext db, GameSettings settings)
 {
     // Almanca harf frekansına göre karo puanları (sık harf = az puan)
     private static readonly Dictionary<char, int> LetterPoints = new()
@@ -47,7 +47,7 @@ public class LevelGenerator(GameDbContext db)
         _ => "B1–B2 · İleri"
     };
 
-    /// <summary>Bölüme göre seviye karışımı (yüzde).</summary>
+    /// <summary>Varsayılan seviye karışımı (yüzde). Asıl değer panelden değiştirilebilir (KEL-60, level.mix).</summary>
     public static Dictionary<string, int> MixFor(int level) => level switch
     {
         <= 10 => new() { ["A1"] = 100 },
@@ -72,10 +72,11 @@ public class LevelGenerator(GameDbContext db)
     public async Task<LevelDto> GenerateAsync(int level, int? playerId)
     {
         var rng = new Random(Environment.TickCount ^ level * 7919);
-        var mix = MixFor(level);
-        var wordCount = WordCountFor(level);
-        var maxLen = MaxWordLength(level);
-        var maxTotal = MaxTotalLetters(level);
+        // KEL-60: karışım, kelime sayısı ve harf sınırları panel ayarlarından
+        var mix = settings.MixFor(level);
+        var wordCount = settings.WordCountFor(level);
+        var maxLen = settings.MaxWordLength(level);
+        var maxTotal = settings.MaxTotalLetters(level);
 
         var now = DateTime.UtcNow;
         var learned = playerId is null

@@ -1,3 +1,6 @@
 <Solution>
   <Project Path="KelimeOyunu.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/KelimeOyunu.Tests/KelimeOyunu.Tests.csproj" />
+  </Folder>
 </Solution>

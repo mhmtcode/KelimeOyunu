@@ -23,7 +23,7 @@ public static class AdminAuth
     public static readonly TimeSpan LockWindow = TimeSpan.FromMinutes(15);
     public static readonly TimeSpan SessionLength = TimeSpan.FromHours(8);
 
-    private static readonly string[] Assets = ["admin.css", "admin.js"];
+    private static readonly string[] Assets = ["admin.css", "admin.js", "chart.umd.min.js"];
 
     // ---------------- Şifre özeti (PBKDF2-SHA256) ----------------
     private const int Iterations = 210_000;
@@ -175,7 +175,7 @@ public static class AdminAuth
             return await next(fc);
         });
 
-        api.MapPost("/login", async (AdminLogin body, HttpContext ctx, IMemoryCache cache) =>
+        api.MapPost("/login", async (AdminLogin body, HttpContext ctx, IMemoryCache cache, KelimeOyunu.Data.GameDbContext db) =>
         {
             if (!configured) return Results.Json(new { error = "Admin girişi sunucuda ayarlanmamış." }, statusCode: 503);
             var ip = ctx.Connection.RemoteIpAddress?.ToString() ?? "?";
@@ -197,6 +197,8 @@ public static class AdminAuth
                 f.Count++;
                 cache.Set(key, f, f.Until);
                 log.LogWarning("Admin: yanlış giriş denemesi ({Count}/{Max}).", f.Count, MaxFailures);
+                KelimeOyunu.Admin.Audit.Add(db, ctx, "login.failed", admin: "(bilinmiyor)");   // yazılan ad saklanmaz (şifre yanlış kutuya yazılmış olabilir)
+                await db.SaveChangesAsync();
                 return Results.Json(new { error = "Bilgiler hatalı." }, statusCode: 401);
             }
 
@@ -205,6 +207,8 @@ public static class AdminAuth
             await ctx.SignInAsync(Scheme, new ClaimsPrincipal(id),
                 new AuthenticationProperties { IsPersistent = true, ExpiresUtc = DateTimeOffset.UtcNow + SessionLength });
             log.LogInformation("Admin: giriş yapıldı.");
+            KelimeOyunu.Admin.Audit.Add(db, ctx, "login", admin: user);
+            await db.SaveChangesAsync();
             return Results.Ok(new { user });
         }).AllowAnonymous();
 
@@ -216,6 +220,14 @@ public static class AdminAuth
 
         api.MapGet("/me", (HttpContext ctx) => Results.Ok(new { user = ctx.User.Identity?.Name }))
            .RequireAuthorization(Policy);
+
+        // KEL-51..60: panelin tüm API'leri giriş ister
+        var secured = api.MapGroup("").RequireAuthorization(Policy);
+        KelimeOyunu.Admin.AdminWordsApi.Map(secured);
+        KelimeOyunu.Admin.AdminImportApi.Map(secured);
+        KelimeOyunu.Admin.AdminStatsApi.Map(secured);
+        KelimeOyunu.Admin.AdminPlayersApi.Map(secured);
+        KelimeOyunu.Admin.AdminSettingsApi.Map(secured);
     }
 
     private static string? FirstSet(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim();

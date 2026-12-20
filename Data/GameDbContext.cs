@@ -15,6 +15,10 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
     public DbSet<WordAttempt> WordAttempts => Set<WordAttempt>();
     public DbSet<WrongGuess> WrongGuesses => Set<WrongGuess>();
     public DbSet<DailyStat> DailyStats => Set<DailyStat>();
+    public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
+    public DbSet<AdminAudit> AdminAudits => Set<AdminAudit>();
+    public DbSet<GameSetting> GameSettings => Set<GameSetting>();
+    public DbSet<IgnoredGuess> IgnoredGuesses => Set<IgnoredGuess>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -46,5 +50,11 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
         b.Entity<WrongGuess>().HasOne<LevelSession>().WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<WrongGuess>().HasIndex(x => x.SessionId);
         b.Entity<DailyStat>().HasKey(x => x.Date);
+        // Admin paneli (KEL-54, 58, 60)
+        b.Entity<AdminAudit>().HasIndex(x => x.At);
+        b.Entity<AdminAudit>().HasIndex(x => new { x.EntityType, x.EntityId });
+        b.Entity<GameSetting>().HasKey(x => x.Key);
+        b.Entity<IgnoredGuess>().HasKey(x => x.Text);
+        b.Entity<Word>().HasIndex(x => x.ImportBatchId);
     }
 }

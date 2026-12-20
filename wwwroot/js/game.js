@@ -9,11 +9,12 @@ const el = (tag, cls, text) => {
   return e;
 };
 
-const HINT_LETTER_COST = 25;
-const HINT_MEANING_COST = 10;
+// İpucu fiyatları ve süreleri admin panelinden değiştirilebilir (KEL-60); açılışta /api/config ile güncellenir.
+let HINT_LETTER_COST = 25;
+let HINT_MEANING_COST = 10;
 const POPUP_MS = 2600;          // bulunan kelime penceresi ekranda kalma süresi
-const AUTO_HINT_FIRST = 25000;  // 25 sn ilerleme yoksa otomatik ipucu
-const AUTO_HINT_REPEAT = 20000; // sonra her 20 sn'de bir
+let AUTO_HINT_FIRST = 25000;    // 25 sn ilerleme yoksa otomatik ipucu
+let AUTO_HINT_REPEAT = 20000;   // sonra her 20 sn'de bir
 const COMBO_WINDOW = 12000;
 
 const STAGES = [
@@ -50,6 +51,7 @@ async function api(path, opts = {}) {
     const e = new Error(msg || "Bir hata oluştu");
     e.status = res.status;
     if (res.status === 401 && token && !opts.noAuthReset) signedOut();
+    if (res.status === 403 && /askıya/i.test(msg)) { e.banned = true; if (token && !opts.noAuthReset) onBanned(msg); }
     throw e;
   }
   return res.status === 204 ? null : res.json();
@@ -74,6 +76,43 @@ function signedOut(msg) {
   showLoginForm("new");
   show("login");
   if (msg) toast(msg, 3000);
+}
+
+// Hesap yönetici tarafından askıya alındıysa (KEL-59): anahtar silinmez, askı kalkınca oyuncu kaldığı yerden devam eder
+function onBanned(msg) {
+  player = null;
+  stopGame?.();
+  setTheme(0);
+  showLoginForm("new");
+  show("login");
+  toast("⛔ " + msg, 6000);
+}
+
+// Panelden değiştirilen ipucu fiyatları/süreleri ve duyuru (KEL-60)
+async function loadConfig() {
+  try {
+    const c = await api("/config", { noAuthReset: true });
+    HINT_MEANING_COST = c.hintMeaningCost; HINT_LETTER_COST = c.hintLetterCost;
+    AUTO_HINT_FIRST = c.autoHintSeconds * 1000; AUTO_HINT_REPEAT = c.autoHintRepeatSeconds * 1000;
+    const m = document.querySelector("#btn-meaning small"), l = document.querySelector("#btn-letter small");
+    if (m) m.textContent = "🪙" + HINT_MEANING_COST;
+    if (l) l.textContent = "🪙" + HINT_LETTER_COST;
+    showAnnouncement(c.announcement);
+  } catch { /* varsayılanlarla devam */ }
+}
+function showAnnouncement(text) {
+  document.getElementById("announce")?.remove();
+  text = (text || "").trim();
+  if (!text || localStorage.getItem("ko-announce-closed") === text) return;
+  const bar = el("div", "announce");
+  bar.id = "announce";
+  bar.setAttribute("role", "status");
+  bar.append(el("span", "", "📢 " + text));
+  const x = el("button", "announce-x", "✕");
+  x.setAttribute("aria-label", "Kapat");
+  x.addEventListener("click", () => { localStorage.setItem("ko-announce-closed", text); bar.remove(); });
+  bar.append(x);
+  document.body.prepend(bar);
 }
 
 // ---------------- Ekranlar ----------------
@@ -1054,6 +1093,7 @@ async function spend(amount, sessionId) {
     return true;
   } catch (err) {
     toast(err.message);
+    if (err.status === 400) loadConfig();   // fiyat panelden değişmiş olabilir
     return false;
   }
 }
@@ -1356,6 +1396,7 @@ document.addEventListener("keydown", (e) => {
 // ---------------- Başlangıç ----------------
 (async function init() {
   const legacyId = localStorage.getItem(LEGACY_KEY);
+  loadConfig();
   try {
     if (token) {
       player = await api("/players/me");
@@ -1377,6 +1418,7 @@ document.addEventListener("keydown", (e) => {
       }
     }
   } catch (e) {
+    if (e.banned) return;   // onBanned giriş ekranını gösterdi
     if (e.status !== 401) {
       // Bağlantı hatası: oturum silinmez, biraz sonra tekrar denenir
       toast("📡 Sunucuya ulaşılamadı, tekrar deneniyor…", 3000);

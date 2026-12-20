@@ -40,6 +40,11 @@ public sealed class StatsService(IServiceScopeFactory scopes, IConfiguration con
                     var n = await PurgeAsync(db, RetentionDays, stop);
                     lastPurge = today;
                     if (n > 0) log.LogInformation("İstatistik: {Count} eski oturum silindi ({Days} günden eski).", n, RetentionDays);
+                    // KEL-55: gece yedeği (bugün henüz otomatik yedek yoksa)
+                    var paths = scope.ServiceProvider.GetRequiredService<KelimeOyunu.Admin.AppPaths>();
+                    var stamp = DateTime.UtcNow.ToString("yyyyMMdd");
+                    if (!KelimeOyunu.Admin.Backups.List(paths).Any(f => f.Name.Contains("-auto.") && f.Name[12..20] == stamp))
+                        await KelimeOyunu.Admin.Backups.CreateAsync(db, paths, "auto", stop);
                 }
             }
             catch (OperationCanceledException) { return; }
@@ -88,6 +93,7 @@ public sealed class StatsService(IServiceScopeFactory scopes, IConfiguration con
         var old = db.LevelSessions.Where(s => s.StartedAt < cutoff).Select(s => s.Id);
         await db.WordAttempts.Where(a => old.Contains(a.SessionId)).ExecuteDeleteAsync(ct);
         await db.WrongGuesses.Where(g => old.Contains(g.SessionId)).ExecuteDeleteAsync(ct);
+        await KelimeOyunu.Admin.Audit.PurgeAsync(db, 365, ct);   // denetim kaydı 1 yıl (KEL-60)
         return await db.LevelSessions.Where(s => s.StartedAt < cutoff).ExecuteDeleteAsync(ct);
     }
 

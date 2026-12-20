@@ -8,14 +8,33 @@
   <link rel="stylesheet" href="/admin/assets/admin.css">
 </head>
 <body class="panel">
-  <header>
-    <strong>🧩 KelimeOyunu · Yönetim</strong>
-    <span><span id="who" class="muted"></span> <button id="logout" class="ghost">Çıkış</button></span>
+  <header class="topbar">
+    <button id="menu-toggle" class="ghost icon" aria-label="Menü">☰</button>
+    <strong class="brand">🧩 KelimeOyunu · Yönetim</strong>
+    <span class="top-info">
+      <span id="top-version" class="pill"></span>
+      <span id="top-words" class="pill"></span>
+      <span id="top-players" class="pill"></span>
+    </span>
+    <span class="top-user"><span id="who"></span> <button id="logout" class="ghost">Çıkış</button></span>
   </header>
-  <main>
-    <h1>Hoş geldin 👋</h1>
-    <p class="muted">Panel menüsü (kelimeler, istatistikler, oyuncular) sıradaki adımlarda gelecek.</p>
-  </main>
+  <div class="layout">
+    <nav id="sidebar" class="sidebar" aria-label="Yönetim menüsü">
+      <a href="#/dashboard" data-page="dashboard">📊 Gösterge paneli</a>
+      <a href="#/words" data-page="words">📚 Kelimeler</a>
+      <a href="#/import" data-page="import">📥 İçe aktar</a>
+      <a href="#/export" data-page="export">📤 Dışa aktar ve yedek</a>
+      <a href="#/players" data-page="players">👥 Oyuncular</a>
+      <a href="#/stats" data-page="stats">📈 Oyun istatistikleri</a>
+      <a href="#/word-stats" data-page="word-stats">🔤 Kelime istatistikleri</a>
+      <a href="#/audit" data-page="audit">🗒️ Denetim kaydı</a>
+      <a href="#/settings" data-page="settings">⚙️ Oyun ayarları</a>
+    </nav>
+    <main id="view" tabindex="-1"></main>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="modal"><div id="modal-body"></div></dialog>
+  <script src="/admin/assets/chart.umd.min.js"></script>
   <script src="/admin/assets/admin.js"></script>
 </body>
 </html>

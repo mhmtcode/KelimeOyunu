@@ -209,7 +209,7 @@ server {
 
 Ardından [Google Search Console](https://search.google.com/search-console)'da alan adını DNS TXT kaydıyla doğrula ve `https://wordtiles.mehmetkarahuyuk.de/sitemap.xml` adresini gönder.
 
-## Admin paneli (KEL-50)
+## Admin paneli (KEL-49 … KEL-61)
 
 `/admin` adresi sadece yöneticiye açıktır. Kullanıcı adı ve şifre **repoda değil, sunucuda** (servis ayarındaki ortam değişkenlerinde) durur. Uygulama şifreyi PBKDF2-SHA256 ile özetleyerek karşılaştırır.
 
@@ -235,13 +235,104 @@ Ayar yoksa admin girişi kapalıdır (giriş 503 döner, log'a uyarı yazılır)
 - `/admin` sayfaları arama motorlarına kapalı (`noindex`, `robots.txt`), önbelleğe alınmaz, service worker'dan geçmez. Sayfalar `AdminUi/` klasöründe, `wwwroot` dışında.
 - İsteğe bağlı ek kat: Nginx'te `/admin` ve `/api/admin` için IP izin listesi.
 
-## Yayınlama (otomatik deploy)
+### Panel sayfaları (KEL-51…60)
 
-> ⏸️ **Henüz aktif değil.** Şimdilik yayın elle yapılıyor. `deploy.yml` hazır ama repoya eklenmedi (KEL-24, KEL-30). Aşağıdaki adımlar o iş yapılınca geçerli olacak.
+| Sayfa | Ne yapar |
+|---|---|
+| 📊 Gösterge paneli | Seçilen dönemde aktif/yeni oyuncu, oynanan bölüm, bitirme oranı, ipucu oranı; bir önceki dönemle karşılaştırma ve grafikler |
+| 📚 Kelimeler | Ara (ä/ö/ü/ß olmadan da: `strasse` → Straße), filtrele, ekle, düzenle, pasife al, toplu işlem, kelime geçmişi |
+| 📥 İçe aktar | CSV / Excel / `kelimeler.txt` → önizleme → yükle; yükleme geçmişi ve **geri al** |
+| 📤 Dışa aktar ve yedek | Excel, CSV, `kelimeler.txt` indir; veritabanı yedeği al ve indir |
+| 👥 Oyuncular | Ara, ayrıntı, isim düzelt, puan/altın düzelt (sebep zorunlu), askıya al, skor tablosundan gizle, cihazlardan çıkış, yeni kurtarma kodu, sil (DSGVO), eski hesap temizliği |
+| 📈 Oyun istatistikleri | Bölüm tablosu (tıkanma noktaları kırmızı), gün/saat ısı haritası, huni, geri dönüş, tekrar kutuları |
+| 🔤 Kelime istatistikleri | En zor / en çok ipucu / en kolay / hiç çıkmayan / seviyesi şüpheli kelimeler; oyuncuların denediği ama listede olmayan kelimeler |
+| 🗒️ Denetim kaydı | Panelde yapılan her değişiklik: kim, ne zaman, önce → sonra (1 yıl saklanır) |
+| ⚙️ Oyun ayarları | Aşağıdaki ayarlar; kaydedince hemen geçerli, yeniden başlatma gerekmez |
+
+### İçe aktarma şablonu
+
+Panelden **⬇ Excel şablonu** ile indirilebilir. Sütunlar (sıra önemli değil, başlıklar Türkçe, Almanca veya İngilizce olabilir):
+
+| Seviye | Artikel | Almanca | Türkçe | Tür | Çoğul | Örnek | Konu |
+|---|---|---|---|---|---|---|---|
+| A1 | der | Tisch | masa | isim | Tische | Der Tisch ist neu. | Wohnen |
+| A2 | | bezahlen | ödemek | fiil | | Ich bezahle mit Karte. | Einkaufen |
+
+- Zorunlu: Seviye (A1–B2), Almanca (2–15 harf, boşluk/tire yok), Türkçe. İsimlerde artikel zorunlu; `der Tisch` tek hücrede de yazılabilir.
+- Tür: `isim/fiil/sıfat/diğer` (veya N/V/A/O, Nomen/Verb…). Boşsa artikel varsa isim sayılır.
+- CSV: `;` veya `,` ayırıcı, UTF-8 veya Windows-1252 (eski Excel). `.xls` desteklenmez, `.xlsx` olarak kaydet. En fazla 5 MB / 10.000 satır.
+- Aynı kelime (Almanca + artikel) zaten varsa: dokunma / güncelle / sadece boş alanları doldur seçilir. Dosya içindeki tekrarlar ve hatalı satırlar önizlemede kırmızı görünür, Excel olarak indirilebilir.
+- Her yüklemeden önce otomatik yedek alınır. Yükleme geçmişinden **geri al**: eklenen kelimeler silinir (oyuncuların öğrendikleri pasif yapılır), güncellenenler eski haline döner.
+- `=`, `+`, `-`, `@` ile başlayan hücreler dışa aktarmada başına `'` eklenerek metin olarak yazılır (Excel formül enjeksiyonu yok).
+
+### Yedekten geri yükleme
+
+Yedekler `/var/lib/wordtiles/backups/` klasöründedir (her içe aktarmadan önce, her gece ve elle; son 14 yedek). Ayrıca otomatik yayın her deploy'dan önce `/home/github/backups/` içine yedek alır.
+
+```bash
+sudo systemctl stop wordtiles.mehmetkarahuyuk
+cd /var/lib/wordtiles
+sudo cp kelimeoyunu.db kelimeoyunu.db.bozuk-$(date +%F-%H%M)          # mevcut hali sakla
+sudo rm -f kelimeoyunu.db-wal kelimeoyunu.db-shm
+sudo cp backups/kelimeoyunu-YYYYMMDD-HHMMSS-import.db kelimeoyunu.db    # istenen yedek
+sudo chown www-data:www-data kelimeoyunu.db && sudo chmod 660 kelimeoyunu.db
+sudo systemctl start wordtiles.mehmetkarahuyuk
+curl -s http://127.0.0.1:5030/health    # → Healthy
+```
+
+Sadece bir içe aktarmayı geri almak için yedek gerekmez: **İçe aktar → Yükleme geçmişi → geri al**.
+
+### Oyun ayarları ve varsayılanları
+
+| Ayar | Varsayılan | Anlamı |
+|---|---|---|
+| Başlangıç altını | 150 | Yeni oyuncunun ilk altını |
+| Anlam ipucu fiyatı | 10 | 🇹🇷 Anlam düğmesi (altın) |
+| Harf ipucu fiyatı | 25 | 💡 Harf düğmesi (altın) |
+| Otomatik ipucu | 25 sn | Bu kadar süre ilerleme olmazsa ücretsiz ipucu |
+| Otomatik ipucu tekrarı | 20 sn | Sonraki ücretsiz ipuçları arası |
+| Bölüm bonusu | 50 + 10 × bölüm | Bölüm bitince verilen puan |
+| En yüksek hız bonusu | 120 | Hız bonusu = bu değer − saniye (en az 0) |
+| İlk bölümlerde en uzun kelime | 4 | En uzun kelime = bu değer + (bölüm+1)/2 harf (1. bölümde 5), en fazla 15 |
+| Toplam harf sınırı | 30 | Bir bölümdeki tüm kelimelerin harf toplamı (12 + bölüm no'yu geçmez) |
+| Kelime sayısı | `3:3; 12:4; 30:5; *:6` | "bölüm no'ya kadar: kelime sayısı"; `*` = geri kalan |
+| Seviye karışımı | `10:A1=100; 20:A1=65,A2=35; 35:A1=25,A2=50,B1=25; 50:A1=10,A2=30,B1=50,B2=10; 70:A2=20,B1=50,B2=30; *:A2=15,B1=40,B2=45` | Bölüm aralığına göre seviye yüzdeleri; her aralığın toplamı 100 olmalı |
+| Duyuru | (boş) | Oyunun üstünde gösterilen kısa mesaj (en fazla 200 karakter); oyuncu kapatabilir |
+
+Ayarı boş bırakıp kaydetmek (veya **Varsayılana dön**) varsayılan değere döndürür. Fiyat değiştiğinde açık oyunlar eski fiyatla ipucu alamaz, oyun yeni fiyatı kendisi çeker.
+
+### Testler (KEL-61)
+
+```bash
+dotnet test tests/KelimeOyunu.Tests
+```
+
+xUnit + `WebApplicationFactory`, her çalıştırmada geçici bir SQLite veritabanı. Önemli testler: tüm `/api/admin/*` uçlarının girişsiz 401 / oyuncu anahtarıyla 403 döndüğünü otomatik tarayan test, 5 yanlış girişte kilit, CSRF, kelime kuralları, `kelimeler.txt`'nin panel düzenlemesini ezmemesi, CSV/Windows-1252/XLSX içe aktarma, formül hücreleri, geri alma, dışa aktar → içe aktar = "hepsi aynı", istatistik hesapları, askıya alınan oyuncu 403, silmede anonimleştirme, ayarların oyuna yansıması. Otomatik yayın testler geçmezse deploy etmez.
+
+### Güvenlik kontrol listesi (KEL-61)
+
+- [x] Admin şifresi / özeti repoda yok, sadece sunucudaki servis ayarında (`git grep -i "AdminUser__Password="` sadece README örneğini bulur).
+- [x] Cookie `HttpOnly`, `Secure`, `SameSite=Strict`; yazma isteklerinde CSRF başlığı zorunlu.
+- [x] Tüm sorgular EF Core / parametreli (yedek dosya yolu dahil); yedek indirmede dosya adı kalıba uymalı (dizin dışına çıkılamaz).
+- [x] Panelde kullanıcıdan gelen her metin `textContent` ile yazılır (XSS yok); sıkı CSP (`default-src 'self'`, satır içi script/stil yok).
+- [x] Dosya yükleme: 5 MB, 10.000 satır, sadece .csv/.xlsx/.txt, gerçek .xlsx imzası kontrolü; dosya diske yazılmaz.
+- [x] `/admin` robots.txt'de kapalı, `noindex`, `no-store`, service worker önbelleğinde yok.
+- [x] Production'da hata cevaplarında stack trace yok.
+- [ ] Nginx: yükleme için `client_max_body_size 6m;` (varsayılan 1 MB, 5 MB'lık dosyalar için gerekli). İsteğe bağlı: `/admin` ve `/api/admin` için IP izin listesi.
+
+```nginx
+location / {
+    client_max_body_size 6m;
+    proxy_pass http://127.0.0.1:5030;
+    # ... mevcut ayarlar
+}
+```
+
+## Yayınlama (otomatik deploy)
 
 `master` dalına her push'ta GitHub Actions (`.github/workflows/deploy.yml`) oyunu derler ve sunucuya yükler. Actions sekmesinden **Run workflow** ile elle de çalıştırılabilir. Sırasıyla şunları yapar:
 
-1. `dotnet publish -c Release`
+1. Testleri çalıştırır (`dotnet test tests/KelimeOyunu.Tests`), biri kırılırsa yayın yapılmaz, sonra `dotnet publish -c Release`
 2. Sunucudaki veritabanının yedeğini alır (`/home/github/backups`, son 10 yedek kalır)
 3. Dosyaları `rsync` ile `/var/www/wordtiles.mehmetkarahuyuk.de/` klasörüne yükler (`*.db` dosyalarına dokunmaz)
 4. `wordtiles.mehmetkarahuyuk` servisini yeniden başlatır

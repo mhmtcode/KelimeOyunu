@@ -22,6 +22,8 @@ public class Word
     /// <summary>Dolu ise kelime panelden düzenlenmiştir; kelimeler.txt artık bu kayda dokunmaz.</summary>
     public DateTime? UpdatedAt { get; set; }
     public string? UpdatedBy { get; set; }
+    /// <summary>İçe aktarma ile geldiyse yükleme numarası (KEL-54: yüklemeyi geri alma).</summary>
+    public int? ImportBatchId { get; set; }
 }
 
 public static class WordSources
@@ -44,6 +46,10 @@ public class Player
     /// <summary>Kurtarma kodunun SHA-256 özeti (kodun kendisi saklanmaz).</summary>
     public string? RecoveryHash { get; set; }
     public DateTime? LastPlayedAt { get; set; }
+    /// <summary>KEL-59: <see cref="PlayerStatus"/>.</summary>
+    public string Status { get; set; } = PlayerStatus.Active;
+    /// <summary>KEL-59: oyuncu oynar ama skor tablosunda görünmez.</summary>
+    public bool HiddenFromLeaderboard { get; set; }
 
     public List<LevelResult> LevelResults { get; set; } = [];
     public List<PlayerToken> Tokens { get; set; } = [];
@@ -160,4 +166,57 @@ public class PlayerToken
     public string TokenHash { get; set; } = "";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime LastUsedAt { get; set; } = DateTime.UtcNow;
+}
+
+public static class PlayerStatus
+{
+    public const string Active = "active";
+    public const string Banned = "banned";
+    /// <summary>Silinen oyuncuların istatistik kayıtlarının bağlandığı anonim hesap (KEL-59).</summary>
+    public const string System = "system";
+}
+
+/// <summary>KEL-54: bir içe aktarma işlemi. Güncellenen kelimelerin eski hali geri alma için saklanır.</summary>
+public class ImportBatch
+{
+    public int Id { get; set; }
+    public DateTime At { get; set; } = DateTime.UtcNow;
+    public string FileName { get; set; } = "";
+    public string Admin { get; set; } = "";
+    public int Added { get; set; }
+    public int Updated { get; set; }
+    public int Skipped { get; set; }
+    public int Errors { get; set; }
+    /// <summary>JSON: güncellenen kelimelerin önceki hali (geri alma için).</summary>
+    public string Previous { get; set; } = "[]";
+    public DateTime? RevertedAt { get; set; }
+}
+
+/// <summary>KEL-60: yöneticinin yaptığı her değişiklik.</summary>
+public class AdminAudit
+{
+    public long Id { get; set; }
+    public DateTime At { get; set; } = DateTime.UtcNow;
+    public string Admin { get; set; } = "";
+    public string Action { get; set; } = "";
+    public string? EntityType { get; set; }
+    public string? EntityId { get; set; }
+    public string? Before { get; set; }
+    public string? After { get; set; }
+    public string? Ip { get; set; }
+}
+
+/// <summary>KEL-60: panelden değiştirilebilen oyun ayarı.</summary>
+public class GameSetting
+{
+    public string Key { get; set; } = "";
+    public string Value { get; set; } = "";
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>KEL-58: yönetici "yok say" dediği yanlış deneme (yazım hatası, anlamsız dizi).</summary>
+public class IgnoredGuess
+{
+    public string Text { get; set; } = "";
+    public DateTime At { get; set; } = DateTime.UtcNow;
 }
