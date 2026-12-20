@@ -925,9 +925,11 @@ async function pageSettings(view) {
     ...groups.map((g) => el("div", { class: "card" }, el("h3", {}, g), list.filter((s) => s.group === g).map(settingRow))));
 
   function settingRow(s) {
-    const multi = s.kind === "mix" || s.kind === "counts" || s.kind === "text";
+    const textLike = s.kind === "text" || s.kind === "lines";
     const input = s.kind === "int" ? el("input", { type: "number", value: s.value, min: s.min, max: s.max, step: 1 })
-      : multi && s.kind !== "text" ? el("textarea", { rows: 3, spellcheck: "false" }, s.value.split(/;\s*/).join(";\n"))
+      : s.kind === "bool" ? el("select", {}, el("option", { value: "1", selected: s.value === "1" }, "Açık"), el("option", { value: "0", selected: s.value !== "1" }, "Kapalı"))
+      : s.kind === "lines" ? el("textarea", { rows: 4, spellcheck: "false", maxlength: s.max || 5000 }, s.value)
+      : s.kind === "mix" || s.kind === "counts" ? el("textarea", { rows: 3, spellcheck: "false" }, s.value.split(/;\s*/).join(";\n"))
       : el("input", { value: s.value, maxlength: s.max || 200 });
     const err = el("p", { class: "error small", hidden: true });
     const state = el("span", { class: "badge " + (s.isDefault ? "gray" : "yellow") }, s.isDefault ? "varsayılan" : "değiştirildi");
@@ -941,14 +943,14 @@ async function pageSettings(view) {
         toast(`${s.label} kaydedildi.`, "ok");
       } catch (e) { err.textContent = e.message; err.hidden = false; }
     });
-    const value = () => (input.tagName === "TEXTAREA" ? input.value.split("\n").map((x) => x.trim()).filter(Boolean).join("; ").replace(/;\s*;/g, ";") : input.value);
+    const value = () => (s.kind === "lines" ? input.value : input.tagName === "TEXTAREA" ? input.value.split("\n").map((x) => x.trim()).filter(Boolean).join("; ").replace(/;\s*;/g, ";") : input.value);
     return el("div", { class: "setting" },
       el("div", { class: "setting-head" }, el("strong", {}, s.label), state),
       s.help ? el("p", { class: "muted small" }, s.help) : null,
       el("div", { class: "toolbar" }, input,
         el("button", { onclick: (e) => save(value())(e) }, "Kaydet"),
-        el("button", { class: "secondary", title: "Varsayılan: " + s.default, onclick: (e) => save(s.kind === "text" ? s.default : "")(e) }, "Varsayılana dön")),
-      el("p", { class: "muted small" }, "Varsayılan: ", el("code", {}, s.default || "(boş)")), err);
+        el("button", { class: "secondary", title: "Varsayılan: " + s.default, onclick: (e) => save(textLike ? s.default : "")(e) }, "Varsayılana dön")),
+      el("p", { class: "muted small" }, "Varsayılan: ", el("code", {}, s.kind === "bool" ? (s.default === "1" ? "Açık" : "Kapalı") : s.default || "(boş)")), err);
   }
 }
 // ---------------- KEL-51: Menü, yönlendirme ve giriş ----------------

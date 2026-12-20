@@ -5,6 +5,7 @@ const CACHE = "kelimeoyunu-" + VERSION;
 const PRECACHE = [
   "/css/game.css?v=" + VERSION,
   "/js/sfx.js?v=" + VERSION,
+  "/js/ads.js?v=" + VERSION,
   "/js/game.js?v=" + VERSION,
   "/offline.html",
   "/manifest.webmanifest",

@@ -91,7 +91,8 @@ Services/AdminAuth.cs      admin girişi: şifre özeti, cookie oturumu, deneme 
 AdminUi/                   yönetim paneli sayfaları (wwwroot dışında, sadece admin'e)
 wwwroot/                   index.html, css/game.css, js/game.js (oyun arayüzü), js/sfx.js (ses efektleri + sesli okuma)
 wwwroot/sw.js              service worker (önbellek, çevrimdışı ekranı); manifest.webmanifest, icons/ (PWA)
-wwwroot/robots.txt         arama motorları; sitemap.xml, icons/og-image.png (paylaşım görseli)
+wwwroot/js/ads.js          reklam katmanı: Google Ad Placement API, test modu, duraklatma (KEL-66)
+wwwroot/icons/og-image.png paylaşım görseli; robots.txt, sitemap.xml, ads.txt Program.cs'de ayardan üretilir
 ```
 
 ## Kelime eklemek
@@ -209,7 +210,14 @@ Oyun bir PWA: telefonda siteyi açıp **Uygulama olarak yükle** (Android/Chrome
 
 ## SEO
 
-`index.html` başlık, açıklama, canonical, Open Graph/Twitter kartı (`icons/og-image.png`, 1200×630) ve JSON-LD (`WebApplication`) içerir. Giriş ekranındaki "Nasıl bir oyun?" metni JavaScript olmadan da okunur. `robots.txt` `/api/`'yi kapatır, `sitemap.xml` ana sayfayı listeler. Sunucu HTML/CSS/JS'i gzip/brotli ile sıkıştırır; `?v=` ile istenen CSS/JS 1 yıl önbellekte kalır.
+`index.html` başlık, açıklama, canonical, Open Graph/Twitter kartı (`icons/og-image.png`, 1200×630) ve JSON-LD (`WebApplication`) içerir. Giriş ekranındaki "Nasıl bir oyun?" metni JavaScript olmadan da okunur. `robots.txt` `/api/`'yi kapatır, `sitemap.xml` ana sayfayı listeler.
+
+**Alan adı koda gömülü değil (KEL-62).** Canonical, Open Graph/Twitter, JSON-LD, `sitemap.xml` ve `robots.txt` içindeki adres panelde **Ayarlar → Site → Sitenin adresi** ayarından gelir (`index.html` içinde `{{base}}`). Ayar boşsa isteğin geldiği adres kullanılır. Yeni alan adına geçerken:
+
+1. Nginx'te yeni alan adını ve sertifikayı ekle, eski adresi `301` ile yenisine yönlendir.
+2. Panelde **Sitenin adresi** = `https://yeni-alan-adi.de` (sonunda `/` yok).
+3. Search Console'a yeni adresi ekle, "Adres değişikliği" aracını kullan, yeni `sitemap.xml`'i gönder.
+4. AdSense'te yeni siteyi ekle; `ads.txt` aynı içerikle yeni adreste de açılır (ayardan geldiği için). Sunucu HTML/CSS/JS'i gzip/brotli ile sıkıştırır; `?v=` ile istenen CSS/JS 1 yıl önbellekte kalır.
 
 Sunucuda bir kez yapılacaklar:
 
@@ -224,7 +232,18 @@ server {
 #   return 301 https://wordtiles.mehmetkarahuyuk.de$request_uri;
 ```
 
-Ardından [Google Search Console](https://search.google.com/search-console)'da alan adını DNS TXT kaydıyla doğrula ve `https://wordtiles.mehmetkarahuyuk.de/sitemap.xml` adresini gönder.
+Ardından [Google Search Console](https://search.google.com/search-console)'da alan adını DNS TXT kaydıyla doğrula ve `<sitenin adresi>/sitemap.xml` adresini gönder.
+
+## Reklam (KEL-62)
+
+Google AdSense **H5 Games Ads** ([Ad Placement API](https://developers.google.com/ad-placement/apis)) kullanılır. `wwwroot/js/ads.js`:
+
+- Panelde reklam kapalıysa Google'a hiçbir istek gitmez. Açıksa `adsbygoogle.js` sayfa açıldıktan sonra yüklenir; test modunda `data-adbreak-test="on"` eklenir.
+- `Ads.interstitial(name)` ve `Ads.rewarded(name)` her zaman bir sonuçla döner (`{shown, status}`), asla hata fırlatmaz. Reklam engelleyici, ağ hatası ya da stok yoksa oyun hemen devam eder; reklam 8 sn içinde açılmazsa beklenmez.
+- Reklam açıkken ses efektleri ve sesli okuma susar, bölüm süresi ve otomatik ipucu durur; reklam kapanınca kaldığı yerden devam eder (Ayarlar penceresiyle aynı duraklatma).
+- Service worker Google adreslerini önbelleğe almaz (başka alan adındaki istekler hiç yakalanmaz).
+- Çerez izni (DSGVO, AB) AdSense'in kendi izin penceresiyle yönetilir (KEL-64); izin penceresi kurulmadan test modu kapatılmamalı.
+- Reklamların nerede gösterileceği ayrı biletlerde: ara reklam KEL-67, ödüllü reklam KEL-68, banner KEL-69.
 
 ## Admin paneli (KEL-49 … KEL-61)
 
@@ -322,6 +341,17 @@ Sadece bir içe aktarmayı geri almak için yedek gerekmez: **İçe aktar → Y�
 | Turdaki kelime sayısı | 5 | 3–10 |
 | Doğru cevap başına altın / puan | 5 / 10 | |
 | Hepsi doğru bonusu | 10 | Altın |
+| Sitenin adresi | (boş) | `https://alan-adi.de`; canonical, paylaşım kartları, sitemap.xml, robots.txt. Boş = isteğin geldiği adres |
+| Reklamlar açık | Kapalı | Ana anahtar (KEL-65). Kapalıyken ya da yayıncı kimliği boşken Google kodu hiç yüklenmez |
+| Test modu | Açık | `data-adbreak-test="on"`: Google test reklamı, gelir yok. AdSense onayı gelene kadar açık kalmalı |
+| AdSense yayıncı kimliği | (boş) | `ca-pub-` + 16 rakam; girilince sayfaya `google-adsense-account` etiketi de eklenir (site doğrulaması) |
+| ads.txt içeriği | (boş) | `/ads.txt` adresinde yayınlanır; boşsa 404 |
+| Reklamsız ilk bölümler | 10 | Yeni oyuncu bu bölüme kadar ara reklam görmez (KEL-67) |
+| Ara reklam sıklığı | 3 | Her N bölümde en fazla bir ara reklam (KEL-67) |
+| İki ara reklam arası en az | 4 dk | (KEL-67) |
+| Ödüllü reklam | Açık | "İzle, altın kazan" (KEL-68) |
+| Ödüllü reklam altını / günlük sınır | 20 / 5 | (KEL-68) |
+| Banner | Kapalı | Sadece harita ve sözlükte (KEL-69) |
 | Duyuru | (boş) | Oyunun üstünde gösterilen kısa mesaj (en fazla 200 karakter); oyuncu kapatabilir |
 
 Ayarı boş bırakıp kaydetmek (veya **Varsayılana dön**) varsayılan değere döndürür. Fiyat değiştiğinde açık oyunlar eski fiyatla ipucu alamaz, oyun yeni fiyatı kendisi çeker.

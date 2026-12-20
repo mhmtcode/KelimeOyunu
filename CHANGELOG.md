@@ -7,6 +7,9 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-65 Panelde reklam ayarları (Ayarlar → Reklam): ana anahtar (varsayılan kapalı), test modu (varsayılan açık), AdSense yayıncı kimliği, `/ads.txt` içeriği, sıklık, ödül ve banner ayarları; oyun `/api/config` ile okur
+- KEL-66 Reklam katmanı (`js/ads.js`, Google Ad Placement API): kapalıyken Google'a istek gitmez, reklam sırasında ses ve süre durur, reklam engelleyicide oyun devam eder
+- Sitenin adresi panel ayarından geliyor (Ayarlar → Site): canonical, paylaşım kartları, JSON-LD, `sitemap.xml` ve `robots.txt` alan adı değişince kod değişmeden güncellenir
 - KEL-17 Artikel bonus turu: her 5 bölümde bir, bulunan isimlerle der/die/das testi; doğru cevaba altın ve puan, yanlış bilinen kelime tekrar gelir; cevaplar sunucuda kontrol edilir
 - KEL-18 Günlük seri (🔥 art arda oynanan gün) ve günlük hedef (3 bölüm ya da 15 kelime, ödül 30 🪙 + seri bonusu); haritada kart, bölüm sonunda ve Hesabım'da gösterilir; ayarlar panelden değişir
 - KEL-51…60 Admin paneli: gösterge paneli ve grafikler, kelime yönetimi (ara, ekle, düzenle, pasife al, toplu işlem, geçmiş), CSV/Excel/kelimeler.txt içe aktarma (önizleme, geri alma) ve dışa aktarma, veritabanı yedeği (içe aktarmadan önce, gece ve elle), oyun ve kelime istatistikleri, oyuncu yönetimi (askıya alma, skor tablosundan gizleme, puan düzeltme, kurtarma kodu, DSGVO silme), denetim kaydı, panelden değiştirilen oyun ayarları (ipucu fiyatları, kelime sayısı, seviye karışımı, duyuru)

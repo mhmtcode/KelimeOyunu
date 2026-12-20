@@ -67,15 +67,43 @@ using (var scope = app.Services.CreateScope())
 // index.html ve sw.js içindeki {{v}} yerine dosyaların özetinden üretilen sürüm yazılır.
 // Her yayında sürüm kendiliğinden değişir: tarayıcı yeni CSS/JS'i alır, service worker güncellenir.
 var assets = new AssetVersion(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"));
+// {{base}} = sitenin adresi (panelde "Sitenin adresi", KEL-62): alan adı koda gömülmez.
+// robots.txt, sitemap.xml ve ads.txt de aynı ayarlardan üretilir.
 app.Use(async (ctx, next) =>
 {
     var path = ctx.Request.Path.Value;
-    var file = path switch { "/" or "/index.html" => "index.html", "/sw.js" => "sw.js", _ => null };
+    var file = path switch
+    {
+        "/" or "/index.html" => "index.html", "/sw.js" => "sw.js",
+        "/robots.txt" => "robots", "/sitemap.xml" => "sitemap", "/ads.txt" => "ads", _ => null,
+    };
     if (file is null || !HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method)) { await next(); return; }
-    ctx.Response.ContentType = file == "sw.js" ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8";
+    var s = ctx.RequestServices.GetRequiredService<GameSettings>();
+    var baseUrl = System.Net.WebUtility.HtmlEncode(s.BaseUrl(ctx.Request));
     ctx.Response.Headers.CacheControl = "no-cache";
-    if (file == "sw.js") ctx.Response.Headers["Service-Worker-Allowed"] = "/";
-    await ctx.Response.WriteAsync(assets.Render(file));
+    switch (file)
+    {
+        case "robots":
+            ctx.Response.ContentType = "text/plain; charset=utf-8";
+            await ctx.Response.WriteAsync(SiteFiles.Robots(baseUrl));
+            return;
+        case "sitemap":
+            ctx.Response.ContentType = "application/xml; charset=utf-8";
+            await ctx.Response.WriteAsync(SiteFiles.Sitemap(baseUrl, AppInfo.BuildDate));
+            return;
+        case "ads":
+            var txt = s.Get("ads.txt");
+            if (txt.Length == 0) { ctx.Response.StatusCode = 404; return; }
+            ctx.Response.ContentType = "text/plain; charset=utf-8";
+            await ctx.Response.WriteAsync(txt + "\n");
+            return;
+    }
+    ctx.Response.ContentType = file == "sw.js" ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8";
+    if (file == "sw.js") { ctx.Response.Headers["Service-Worker-Allowed"] = "/"; await ctx.Response.WriteAsync(assets.Render(file)); return; }
+    // AdSense site doğrulaması için hesap etiketi (yayıncı kimliği girilince)
+    var client = s.Get("ads.client");
+    var adsMeta = client.Length > 0 ? $"<meta name=\"google-adsense-account\" content=\"{System.Net.WebUtility.HtmlEncode(client)}\">" : "";
+    await ctx.Response.WriteAsync(assets.Render(file).Replace("{{base}}", baseUrl).Replace("{{adsmeta}}", adsMeta));
 });
 
 var contentTypes = new FileExtensionContentTypeProvider();
@@ -122,6 +150,16 @@ api.MapGet("/config", (GameSettings s) => Results.Ok(new
     hintMeaningCost = s.Int("hint.meaningCost"), hintLetterCost = s.Int("hint.letterCost"),
     autoHintSeconds = s.Int("hint.autoSeconds"), autoHintRepeatSeconds = s.Int("hint.autoRepeatSeconds"),
     announcement = s.Get("announcement"),
+    // KEL-65: reklam ayarları (ads.txt içeriği gönderilmez)
+    ads = new
+    {
+        enabled = s.Bool("ads.enabled") && s.Get("ads.client").Length > 0,
+        testMode = s.Bool("ads.testMode"), client = s.Get("ads.client"),
+        freeLevels = s.Int("ads.freeLevels"), interstitialEvery = s.Int("ads.interstitialEvery"),
+        minMinutesBetween = s.Int("ads.minMinutesBetween"),
+        rewarded = s.Bool("ads.rewardedEnabled"), rewardCoins = s.Int("ads.rewardCoins"), rewardDailyLimit = s.Int("ads.rewardDailyLimit"),
+        banner = s.Bool("ads.bannerEnabled"),
+    },
 }));
 api.MapGet("/announcement", (GameSettings s) => Results.Ok(new { text = s.Get("announcement") }));
 
@@ -526,6 +564,26 @@ static class AppInfo
     public static string Version { get; } = Informational.Split('+')[0];
     public static string? Commit { get; } = Informational.Contains('+') ? Informational.Split('+')[1][..Math.Min(7, Informational.Split('+')[1].Length)] : null;
     public static DateTime BuildDate { get; } = File.GetLastWriteTimeUtc(Asm.Location);
+}
+
+/// <summary>robots.txt ve sitemap.xml: adres panel ayarından gelir (KEL-62).</summary>
+static class SiteFiles
+{
+    public static string Robots(string baseUrl) =>
+        "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nDisallow: /health\n\n" + $"Sitemap: {baseUrl}/sitemap.xml\n";
+
+    public static string Sitemap(string baseUrl, DateTime lastMod) => $"""
+        <?xml version="1.0" encoding="UTF-8"?>
+        <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+          <url>
+            <loc>{baseUrl}/</loc>
+            <lastmod>{lastMod:yyyy-MM-dd}</lastmod>
+            <changefreq>weekly</changefreq>
+            <priority>1.0</priority>
+          </url>
+        </urlset>
+
+        """;
 }
 
 /// <summary>Skor tablosu sıralaması (KEL-46). Eşitlikte: puan ↓, bölüm ↓, kayıt tarihi ↑.</summary>

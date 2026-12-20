@@ -98,6 +98,7 @@ async function loadConfig() {
     if (m) m.textContent = "🪙" + HINT_MEANING_COST;
     if (l) l.textContent = "🪙" + HINT_LETTER_COST;
     showAnnouncement(c.announcement);
+    Ads.init(c.ads);
   } catch { /* varsayılanlarla devam */ }
 }
 function showAnnouncement(text) {
@@ -580,18 +581,30 @@ function openSettings() {
     b.classList.toggle("active", on);
     b.setAttribute("aria-checked", on ? "true" : "false");
   });
-  if (G && !G.done && $("screen-game").classList.contains("active") && !G.pausedAt) G.pausedAt = Date.now();
+  pauseGame("settings");
   $("settings-dialog").classList.remove("hidden");
 }
 function closeSettings() {
   $("settings-dialog").classList.add("hidden");
-  if (G?.pausedAt) {
-    const d = Date.now() - G.pausedAt;
-    G.start += d; G.lastProgress += d; G.nextAutoHint += d;
-    if (G.lastSolve) G.lastSolve += d;
-    G.pausedAt = 0;
-  }
+  resumeGame("settings");
 }
+// Bölümü duraklatma: Ayarlar ve reklam (KEL-66) aynı anda açık olabilir, ikisi de kapanınca devam edilir.
+const pauseReasons = new Set();
+function pauseGame(reason) {
+  pauseReasons.add(reason);
+  if (G && !G.done && $("screen-game").classList.contains("active") && !G.pausedAt) G.pausedAt = Date.now();
+}
+function resumeGame(reason) {
+  pauseReasons.delete(reason);
+  if (pauseReasons.size || !G?.pausedAt) return;
+  const d = Date.now() - G.pausedAt;
+  G.start += d; G.lastProgress += d; G.nextAutoHint += d;
+  if (G.lastSolve) G.lastSolve += d;
+  G.pausedAt = 0;
+}
+// Reklam sırasında ses ve süre durur (KEL-66)
+Ads.onPause(() => { Sfx.hold(true); Speech.hold(true); pauseGame("ad"); });
+Ads.onResume(() => { Sfx.hold(false); Speech.hold(false); resumeGame("ad"); });
 $("btn-settings").addEventListener("click", openSettings);
 $("btn-acc-settings").addEventListener("click", openSettings);
 $("btn-settings-close").addEventListener("click", closeSettings);

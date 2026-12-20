@@ -43,10 +43,12 @@ public static class AdminSettingsApi
             var def = GameSettings.Find(key);
             if (def is null) return Results.NotFound();
             var value = (body.Value ?? "").Trim();
-            if (value.Length > 0 || def.Kind == GameSettings.Kind.Text)
+            if (def.Kind == GameSettings.Kind.Lines) value = string.Join("\n", value.Replace("\r", "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0));
+            var textLike = def.Kind is GameSettings.Kind.Text or GameSettings.Kind.Lines;
+            if (value.Length > 0 || textLike)
                 if (GameSettings.Validate(def, value) is { } err) return Results.BadRequest(new { error = err });
             var before = s.Get(key);
-            await s.SetAsync(db, key, value.Length == 0 && def.Kind != GameSettings.Kind.Text ? null : value);
+            await s.SetAsync(db, key, value.Length == 0 && !textLike ? null : value);
             Audit.Add(db, ctx, "setting.update", "setting", key, new { value = before }, new { value = s.Get(key) });
             await db.SaveChangesAsync();
             return Results.Ok(new { value = s.Get(key), isDefault = s.IsDefault(key) });

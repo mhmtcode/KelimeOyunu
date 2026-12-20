@@ -14,6 +14,7 @@ const Sfx = (() => {
   let active = 0;                 // aynı anda çalan ses sayısı
   const MAX_VOICES = 4;
   let lastTap = 0;
+  let held = false;               // reklam sırasında sessiz (KEL-66)
 
   function ensureCtx() {
     if (ctx) return ctx;
@@ -28,7 +29,7 @@ const Sfx = (() => {
 
   // Tek bir nota: osilatör -> zarf (yumuşak açılış / kapanış) -> master
   function note(freq, { start = 0, dur = 0.07, type = "sine", vol = 1, slideTo = null } = {}) {
-    if (!enabled || !ensureCtx() || ctx.state === "closed") return;
+    if (!enabled || held || !ensureCtx() || ctx.state === "closed") return;
     if (active >= MAX_VOICES) return;
     const t0 = ctx.currentTime + start;
     const osc = ctx.createOscillator();
@@ -54,6 +55,8 @@ const Sfx = (() => {
   const api = {
     get enabled() { return enabled; },
     isIOS,
+    /** Reklam sırasında geçici sessizlik; kullanıcı ayarını değiştirmez. */
+    hold(on) { held = !!on; },
     setEnabled(on) {
       enabled = on;
       localStorage.setItem("ko-sfx", on ? "on" : "off");
@@ -104,6 +107,7 @@ const Speech = (() => {
   let voice = null;
   let unlocked = false;
   let warned = false;
+  let held = false;               // reklam sırasında okuma yapılmaz (KEL-66)
 
   function pickVoice() {
     if (!supported) return;
@@ -159,8 +163,12 @@ const Speech = (() => {
       u.lang = "de-DE";
       speechSynthesis.speak(u);
     },
+    hold(on) {
+      held = !!on;
+      if (held && supported) speechSynthesis.cancel();
+    },
     speak(text) {
-      if (!supported) return;
+      if (!supported || held) return;
       if (speechSynthesis.speaking || speechSynthesis.pending) {
         // cancel() hemen ardından gelen speak() iOS'ta bazen yutuluyor: kısa bekle
         speechSynthesis.cancel();

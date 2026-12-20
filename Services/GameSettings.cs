@@ -12,7 +12,7 @@ namespace KelimeOyunu.Services;
 /// </summary>
 public sealed class GameSettings(IServiceScopeFactory scopes)
 {
-    public enum Kind { Int, Text, Mix, Counts }
+    public enum Kind { Int, Text, Mix, Counts, Bool, Lines }
 
     public sealed record Def(string Key, string Group, string Label, Kind Kind, string Default, int Min = 0, int Max = 0, string Help = "");
 
@@ -43,6 +43,22 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         new("quiz.coinsPerCorrect", "Artikel turu", "Doğru cevap başına altın", Kind.Int, "5", 0, 100),
         new("quiz.pointsPerCorrect", "Artikel turu", "Doğru cevap başına puan", Kind.Int, "10", 0, 200),
         new("quiz.perfectBonus", "Artikel turu", "Hepsi doğru bonusu (altın)", Kind.Int, "10", 0, 200),
+        // KEL-62: alan adı koda gömülmez; yeni adrese geçerken sadece bu ayar değişir
+        new("site.baseUrl", "Site", "Sitenin adresi", Kind.Text, "", 0, 200,
+            "Örnek: https://wordtiles.mehmetkarahuyuk.de (sonunda / olmadan). Canonical, paylaşım kartları, sitemap.xml ve robots.txt bunu kullanır. Boş = isteğin geldiği adres."),
+        // KEL-65: reklam ayarları (reklamlar varsayılan olarak kapalı ve test modunda)
+        new("ads.enabled", "Reklam", "Reklamlar açık", Kind.Bool, "0", Help: "Ana anahtar. Kapalıyken Google'ın reklam kodu hiç yüklenmez."),
+        new("ads.testMode", "Reklam", "Test modu", Kind.Bool, "1", Help: "Açıkken Google test reklamı gösterir (data-adbreak-test=\"on\"), gelir ve sayım olmaz. Onay gelene kadar açık kalmalı."),
+        new("ads.client", "Reklam", "AdSense yayıncı kimliği", Kind.Text, "", 0, 30, "ca-pub- ile başlayan 16 haneli kimlik (AdSense > Hesap > Hesap bilgileri)."),
+        new("ads.txt", "Reklam", "ads.txt içeriği", Kind.Lines, "", 0, 5000,
+            "Sitenin /ads.txt adresinde yayınlanır. Örnek: google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0. Boş = /ads.txt 404 döner."),
+        new("ads.freeLevels", "Reklam", "Reklamsız ilk bölümler", Kind.Int, "10", 0, 1000, "Yeni oyuncu bu bölüme kadar hiç ara reklam görmez."),
+        new("ads.interstitialEvery", "Reklam", "Ara reklam sıklığı (bölüm)", Kind.Int, "3", 1, 50, "Her N bölümde en fazla bir ara reklam (bölümler arasında)."),
+        new("ads.minMinutesBetween", "Reklam", "İki ara reklam arası en az (dakika)", Kind.Int, "4", 0, 120),
+        new("ads.rewardedEnabled", "Reklam", "Ödüllü reklam (izle, altın kazan)", Kind.Bool, "1"),
+        new("ads.rewardCoins", "Reklam", "Ödüllü reklam altını", Kind.Int, "20", 1, 500),
+        new("ads.rewardDailyLimit", "Reklam", "Günde en fazla ödüllü reklam", Kind.Int, "5", 0, 50),
+        new("ads.bannerEnabled", "Reklam", "Banner (harita ve sözlükte)", Kind.Bool, "0"),
         new("announcement", "Duyuru", "Duyuru / bakım mesajı", Kind.Text, "", 0, 200, "Oyunun üstünde gösterilir. Boş bırakılırsa görünmez."),
     ];
 
@@ -72,6 +88,15 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
 
     public bool IsDefault(string key) { EnsureLoaded(); return !_values.ContainsKey(key); }
 
+    public bool Bool(string key) => Get(key) == "1";
+
+    /// <summary>Sitenin kök adresi: ayar boşsa isteğin geldiği adres (Nginx arkasında https, ForwardedHeaders ile).</summary>
+    public string BaseUrl(HttpRequest req)
+    {
+        var b = Get("site.baseUrl");
+        return b.Length > 0 ? b : $"{req.Scheme}://{req.Host}";
+    }
+
     public int Int(string key) => int.TryParse(Get(key), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : int.Parse(Find(key)!.Default);
 
     /// <summary>Değeri doğrular; hata varsa Türkçe mesaj döner. Boş değer = varsayılana dön.</summary>
@@ -83,8 +108,16 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
                 if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)) return "Tam sayı olmalı.";
                 if (n < d.Min || n > d.Max) return $"{d.Min} ile {d.Max} arasında olmalı.";
                 return null;
-            case Kind.Text:
-                return value.Length > d.Max ? $"En fazla {d.Max} karakter." : null;
+            case Kind.Bool:
+                return value is "0" or "1" ? null : "Açık (1) ya da kapalı (0) olmalı.";
+            case Kind.Text or Kind.Lines:
+                if (value.Length > d.Max) return $"En fazla {d.Max} karakter.";
+                if (value.Length == 0) return null;
+                if (d.Key == "site.baseUrl" && !IsBaseUrl(value))
+                    return "Tam adres olmalı: https://alanadi.de (yol, ? ve # olmadan, sonunda / yok).";
+                if (d.Key == "ads.client" && !System.Text.RegularExpressions.Regex.IsMatch(value, @"^ca-pub-\d{16}$"))
+                    return "ca-pub- ve 16 rakam olmalı (ör. ca-pub-1234567890123456).";
+                return null;
             case Kind.Mix:
                 try { ParseMix(value); return null; } catch (FormatException e) { return e.Message; }
             case Kind.Counts:
@@ -93,10 +126,14 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         return null;
     }
 
+    private static bool IsBaseUrl(string v) =>
+        Uri.TryCreate(v, UriKind.Absolute, out var u) && (u.Scheme == "https" || u.Scheme == "http")
+        && !v.EndsWith('/') && u.AbsolutePath == "/" && u.Query.Length == 0 && u.Fragment.Length == 0 && u.UserInfo.Length == 0;
+
     public async Task SetAsync(GameDbContext db, string key, string? value)
     {
         var row = await db.GameSettings.FindAsync(key);
-        if (string.IsNullOrEmpty(value) && Find(key)?.Kind != Kind.Text || value == Find(key)?.Default)
+        if (string.IsNullOrEmpty(value) && Find(key)?.Kind is not (Kind.Text or Kind.Lines) || value == Find(key)?.Default)
         {
             if (row is not null) db.GameSettings.Remove(row);
             await db.SaveChangesAsync();
