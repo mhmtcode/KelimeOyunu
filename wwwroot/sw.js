@@ -37,6 +37,8 @@ self.addEventListener("fetch", (e) => {
 
   // Puan ve ilerleme hep sunucudan: /api ve /health asla önbelleğe alınmaz
   if (url.pathname.startsWith("/api/") || url.pathname === "/health") return;
+  // Yönetim paneli (KEL-50) service worker'dan tamamen geçmez
+  if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
 
   // Sayfa açılışı: her zaman ağdan (oyun sunucuya bağlı); internet yoksa "Bağlantı yok" ekranı
   if (req.mode === "navigate") {

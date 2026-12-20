@@ -7,10 +7,17 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
+// KEL-50: "dotnet KelimeOyunu.dll --hash-admin-password" admin şifresinin özetini üretir ve çıkar.
+if (args.Contains("--hash-admin-password")) Environment.Exit(AdminAuth.HashCli());
+
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<GameDbContext>(o =>
-    o.UseSqlite(builder.Configuration.GetConnectionString("Game") ?? "Data Source=kelimeoyunu.db"));
+var connectionString = builder.Configuration.GetConnectionString("Game") ?? "Data Source=kelimeoyunu.db";
+builder.Services.AddDbContext<GameDbContext>(o => o.UseSqlite(connectionString));
+// Veritabanı klasörü (ör. /var/lib/wordtiles): admin cookie anahtarları da burada durur (KEL-50)
+var dataDir = Path.GetDirectoryName(Path.GetFullPath(
+    new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString).DataSource)) ?? builder.Environment.ContentRootPath;
+builder.AddAdmin(dataDir);
 builder.Services.AddScoped<LevelGenerator>();
 builder.Services.AddHostedService<StatsService>();   // günlük istatistik özeti ve eski kayıt temizliği (KEL-56)
 builder.Services.AddMemoryCache();
@@ -90,6 +97,9 @@ app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks
 });
 
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapAdmin();   // /admin sayfaları ve /api/admin (KEL-50)
 
 var api = app.MapGroup("/api");
 

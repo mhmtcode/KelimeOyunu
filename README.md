@@ -73,6 +73,8 @@ Data/kelimeler.txt         3627 kelime (A1 709, A2 1382, B1 884, B2 652; DTZ / g
 Services/LevelGenerator.cs Bölüm üretimi, zorluk karışımı, karo puanları
 Services/ScoreCalculator.cs sunucu tarafı puan hesabı (KEL-22)
 Services/StatsService.cs   istatistik: günlük özet, eski kayıt temizliği (KEL-56)
+Services/AdminAuth.cs      admin girişi: şifre özeti, cookie oturumu, deneme sınırı (KEL-50)
+AdminUi/                   yönetim paneli sayfaları (wwwroot dışında, sadece admin'e)
 wwwroot/                   index.html, css/game.css, js/game.js (oyun arayüzü), js/sfx.js (ses efektleri + sesli okuma)
 wwwroot/sw.js              service worker (önbellek, çevrimdışı ekranı); manifest.webmanifest, icons/ (PWA)
 wwwroot/robots.txt         arama motorları; sitemap.xml, icons/og-image.png (paylaşım görseli)
@@ -206,6 +208,32 @@ server {
 ```
 
 Ardından [Google Search Console](https://search.google.com/search-console)'da alan adını DNS TXT kaydıyla doğrula ve `https://wordtiles.mehmetkarahuyuk.de/sitemap.xml` adresini gönder.
+
+## Admin paneli (KEL-50)
+
+`/admin` adresi sadece yöneticiye açıktır. Kullanıcı adı ve şifre **repoda değil, sunucuda** (servis ayarındaki ortam değişkenlerinde) durur. Uygulama şifreyi PBKDF2-SHA256 ile özetleyerek karşılaştırır.
+
+**Sunucuda bir kez kurulum (root olarak):** servis ayarına (`sudo systemctl edit wordtiles.mehmetkarahuyuk`) iki satır ekle ve servisi yeniden başlat:
+```ini
+[Service]
+Environment="AdminUser__Username=admin"
+Environment="AdminUser__Password=<şifre>"
+```
+Şifre boşluk veya özel karakter içeriyorsa satırı tırnak içinde yaz; `%` karakteri systemd'de `%%` olarak yazılır.
+
+Daha güvenli seçenek: şifrenin kendisi yerine özetini ver. `dotnet /var/www/wordtiles.mehmetkarahuyuk.de/KelimeOyunu.dll --hash-admin-password` ile özeti üret ve `AdminUser__Password` yerine `Environment="Admin__PasswordHash=pbkdf2-sha256.…"` yaz. (Servis ayarlarındaki ortam değişkenleri sunucudaki diğer kullanıcılar tarafından `systemctl show` ile okunabilir; özet okunsa da şifre çıkarılamaz.)
+
+Ayar yoksa admin girişi kapalıdır (giriş 503 döner, log'a uyarı yazılır).
+
+**Yerelde denemek için:** `AdminUser__Username` ve `AdminUser__Password` ortam değişkenleriyle çalıştır (ör. `launchSettings.json` içinde, repoya ekleme). Yerelde cookie anahtarları proje klasöründeki `keys/` klasörüne yazılır (`.gitignore`'da).
+
+**Güvenlik:**
+- Giriş ayrı bir cookie ile tutulur (`kel_admin`: HttpOnly, Secure, SameSite=Strict), 8 saat sonra düşer. Cookie anahtarları veritabanı klasöründe (`keys/`) durur, servis yeniden başlayınca giriş düşmez.
+- Şifresiz `/admin` → giriş sayfasına yönlendirme, `/api/admin/*` → 401; oyuncu anahtarı (Bearer) ile → 403.
+- Yanlış girişte sadece "Bilgiler hatalı." yazar. Bir IP'den 15 dakikada 5 yanlış denemeden sonra 15 dakika kilit (429).
+- Yazma isteklerinde `X-Admin-Request: 1` başlığı zorunlu (CSRF koruması).
+- `/admin` sayfaları arama motorlarına kapalı (`noindex`, `robots.txt`), önbelleğe alınmaz, service worker'dan geçmez. Sayfalar `AdminUi/` klasöründe, `wwwroot` dışında.
+- İsteğe bağlı ek kat: Nginx'te `/admin` ve `/api/admin` için IP izin listesi.
 
 ## Yayınlama (otomatik deploy)
 

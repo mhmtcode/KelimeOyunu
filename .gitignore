@@ -10,3 +10,5 @@ obj/
 *.user
 *.db
 /yapilacaklar.md
+# Yerel admin cookie anahtarları (KEL-50)
+/keys/

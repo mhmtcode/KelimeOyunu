@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Yönetim girişi · KelimeOyunu</title>
+  <link rel="stylesheet" href="/admin/assets/admin.css">
+</head>
+<body class="login">
+  <main class="card">
+    <h1>🔐 Yönetim</h1>
+    <p class="muted">KelimeOyunu yönetim paneli</p>
+    <form id="login-form" autocomplete="on">
+      <label>Kullanıcı adı <input id="user" name="username" autocomplete="username" required></label>
+      <label>Şifre <input id="password" name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Giriş yap</button>
+      <p id="error" class="error" role="alert" hidden></p>
+    </form>
+  </main>
+  <script src="/admin/assets/admin.js"></script>
+</body>
+</html>
