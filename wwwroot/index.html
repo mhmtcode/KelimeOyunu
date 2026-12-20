@@ -95,6 +95,17 @@
       <button class="btn" id="btn-lb">🏆 Skorlar</button>
       <button class="btn install-btn hidden" type="button">📲 Yükle</button>
     </div>
+    <!-- Günlük seri ve hedef (KEL-18) -->
+    <div id="daily-card" class="daily-card hidden" aria-live="polite">
+      <div class="daily-streak" id="daily-streak" title="Art arda oynadığın gün sayısı"></div>
+      <div class="daily-goal">
+        <div class="daily-title" id="daily-title">🎯 Günlük hedef</div>
+        <div class="daily-row"><span id="daily-levels-txt"></span><div class="bar"><i id="daily-levels-bar"></i></div></div>
+        <div class="daily-or">ya da</div>
+        <div class="daily-row"><span id="daily-words-txt"></span><div class="bar"><i id="daily-words-bar"></i></div></div>
+        <div class="daily-reward" id="daily-reward"></div>
+      </div>
+    </div>
     <div id="level-map" class="level-map"></div>
   </section>
 
@@ -154,6 +165,10 @@
         <div><b id="acc-coins">0</b><span>🪙 altın</span></div>
         <div><b id="acc-level">1</b><span>🗺️ bölüm</span></div>
         <div><b id="acc-stars">0</b><span>★ yıldız</span></div>
+        <div><b id="acc-streak">0</b><span>🔥 gün seri</span></div>
+        <div><b id="acc-best-streak">0</b><span>🏅 en uzun seri</span></div>
+        <div><b id="acc-quizzes">0</b><span>🎁 bonus tur</span></div>
+        <div><b id="acc-hard">0</b><span>🔁 tekrar</span></div>
       </div>
 
       <h3>Öğrendiğin kelimeler: <span id="acc-learned">0</span></h3>
@@ -234,11 +249,40 @@
       <div class="total"><span>Toplam</span><b id="d-total">0</b></div>
       <div><span>Kazanılan altın</span><b id="d-coins">0</b></div>
     </div>
+    <div id="done-daily" class="done-daily hidden"></div>
     <h3>Bu bölümde öğrendiklerin</h3>
     <ul id="done-words" class="done-words"></ul>
     <div class="done-actions">
       <button class="btn" id="btn-done-map">Harita</button>
       <button class="btn primary big" id="btn-next">Sonraki bölüm ▶</button>
+      <button class="btn primary big quiz-btn hidden" id="btn-quiz">🎁 Bonus tur ▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- Artikel bonus turu (KEL-17) -->
+<div id="quiz-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="quiz-title">
+  <div class="card quiz-card">
+    <h2 id="quiz-title">🎁 der, die oder das?</h2>
+    <div id="quiz-play">
+      <div class="quiz-progress"><span id="quiz-step">1 / 5</span><span id="quiz-score">✅ 0</span></div>
+      <div class="quiz-word" id="quiz-word" aria-live="polite"></div>
+      <div class="quiz-tr" id="quiz-tr"></div>
+      <div class="quiz-answers" id="quiz-answers">
+        <button class="qa der" data-a="der" type="button">der</button>
+        <button class="qa die" data-a="die" type="button">die</button>
+        <button class="qa das" data-a="das" type="button">das</button>
+      </div>
+      <p class="muted quiz-help">Her doğru cevap altın ve puan kazandırır. Bilmediğin kelimeler tekrar karşına çıkar.</p>
+    </div>
+    <div id="quiz-result" class="hidden">
+      <div class="quiz-big" id="quiz-big"></div>
+      <div class="quiz-gain" id="quiz-gain"></div>
+      <ul class="done-words" id="quiz-list"></ul>
+      <div class="done-actions">
+        <button class="btn" id="btn-quiz-map" type="button">Harita</button>
+        <button class="btn primary big" id="btn-quiz-next" type="button">Sonraki bölüm ▶</button>
+      </div>
     </div>
   </div>
 </div>

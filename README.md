@@ -47,6 +47,20 @@ Tarayıcıda: http://localhost:5080
 - Kelime penceresinde "zorlandığın kelime 💪", bölüm sonunda "🔁 tekrar gelecek" yazar. Sözlükte **🔁 Zorlandıklarım** filtresi var.
 - Mantık: `Services/SpacedRepetition.cs`. Eski bir `kelimeoyunu.db` varsa yeni sütunlar açılışta `Data/DbUpgrader.cs` ile eklenir, ilerleme kaybolmaz.
 
+## Artikel bonus turu (KEL-17)
+- Her **5 bölümde bir** (5, 10, 15 …) bölüm sonunda **🎁 Bonus tur** düğmesi çıkar: o ana kadar bulduğun isimlerden 5 tanesi için **der / die / das** seçersin.
+- Önce o bölümde bulduğun isimler, sonra zorlandığın ve az tekrar ettiğin isimler sorulur. En az 3 isim bilmen gerekir.
+- Her doğru cevap **5 🪙 + 10 ⭐**, hepsi doğruysa **+10 🪙** bonus. Cevaptan sonra doğru artikel renkli yazılır ve sesli okunur.
+- Yanlış bildiğin kelime aralıklı tekrarda 0. kutuya düşer, yani sonraki bölümlerde tekrar gelir.
+- Doğru artikeller tarayıcıya gönderilmez; her cevap sunucuda kontrol edilir, kelime başına bir cevap, bölüm başına bir tur.
+- Bilgisayarda **1 / 2 / 3** (ya da **D / I / A**) tuşlarıyla cevaplanır.
+
+## Günlük seri ve günlük hedef (KEL-18)
+- **🔥 Seri:** art arda bölüm bitirdiğin gün sayısı. Bir gün atlarsan seri 1'den başlar. Gün Almanya saatine göre değişir (`Stats:TimeZone`).
+- **🎯 Günlük hedef:** bir günde **3 bölüm bitir ya da 15 kelime bul** (hangisi önce olursa). Hedefe ulaşınca ödül kendiliğinden verilir: **30 🪙 + seri günü × 5 🪙** (seri bonusu en fazla 7 gün).
+- Haritada seri ve hedef kartı, bölüm sonunda "🔥 Seri: 4 gün!" ve "🎯 Günlük hedef tamam!" yazar. Hesabım sayfasında seri, en uzun seri ve oynanan bonus tur sayısı görünür.
+- Sayılar admin panelindeki **Ayarlar**'dan değiştirilebilir (aşağıdaki tabloya bak).
+
 ## Zorluk artışı
 | Bölüm | Kelime karışımı | Kelime sayısı |
 |---|---|---|
@@ -126,8 +140,11 @@ Oyuncuya ait uçlar `Authorization: Bearer <token>` ister, yoksa `401` döner.
 | POST | /api/players/me/logout | bu cihazın anahtarını sil |
 | GET | /api/players/me/words | öğrenilen kelimeler |
 | POST | /api/players/me/spend | ipucu için altın harca |
+| GET | /api/players/me/daily | günlük seri ve hedef: `{streak, bestStreak, levels, words, goalLevels, goalWords, reached, claimed, reward}` |
+| POST | /api/players/me/quiz | `{level}` artikel bonus turunu başlat → `{quizId, words:[{id, german, turkish}]}` (artikel dönmez) |
+| POST | /api/players/me/quiz/{id}/answer | `{wordId, article}` → `{ok, article, finished, correct, total, coins, points}` |
 | GET | /api/levels/{n} | bölüm üret (kilitli bölüm → `400`) |
-| POST | /api/levels/{n}/complete | bölüm sonucu kaydet |
+| POST | /api/levels/{n}/complete | bölüm sonucu kaydet; cevapta `daily` (seri ve hedef) ve `quiz` (bonus tur var mı) |
 | GET | /api/leaderboard?period=all\|week&take=50 | skor tablosu (herkese açık): `{rank, name, score, level, cefr, learnedCount, stars}`; id, anahtar ve altın dönmez |
 | GET | /api/leaderboard/me?period=all\|week | oyuncunun kendi sırası (puanı yoksa `rank: null`) |
 | GET | /api/version | `{version, commit, buildDate}` |
@@ -297,6 +314,14 @@ Sadece bir içe aktarmayı geri almak için yedek gerekmez: **İçe aktar → Y�
 | Toplam harf sınırı | 30 | Bir bölümdeki tüm kelimelerin harf toplamı (12 + bölüm no'yu geçmez) |
 | Kelime sayısı | `3:3; 12:4; 30:5; *:6` | "bölüm no'ya kadar: kelime sayısı"; `*` = geri kalan |
 | Seviye karışımı | `10:A1=100; 20:A1=65,A2=35; 35:A1=25,A2=50,B1=25; 50:A1=10,A2=30,B1=50,B2=10; 70:A2=20,B1=50,B2=30; *:A2=15,B1=40,B2=45` | Bölüm aralığına göre seviye yüzdeleri; her aralığın toplamı 100 olmalı |
+| Günlük hedef: bölüm | 3 | Günlük ödül için bitirilecek bölüm sayısı |
+| Günlük hedef: kelime | 15 | …ya da bulunacak kelime sayısı (hangisi önce olursa) |
+| Günlük ödül | 30 | Hedefe ulaşınca verilen altın |
+| Seri bonusu | 5 | Ödüle eklenir: seri günü × bu değer (en fazla 7 gün) |
+| Bonus tur sıklığı | 5 | Her N bölümde bir der/die/das turu; 0 = kapalı |
+| Turdaki kelime sayısı | 5 | 3–10 |
+| Doğru cevap başına altın / puan | 5 / 10 | |
+| Hepsi doğru bonusu | 10 | Altın |
 | Duyuru | (boş) | Oyunun üstünde gösterilen kısa mesaj (en fazla 200 karakter); oyuncu kapatabilir |
 
 Ayarı boş bırakıp kaydetmek (veya **Varsayılana dön**) varsayılan değere döndürür. Fiyat değiştiğinde açık oyunlar eski fiyatla ipucu alamaz, oyun yeni fiyatı kendisi çeker.

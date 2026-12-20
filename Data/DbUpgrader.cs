@@ -33,6 +33,7 @@ public static class DbUpgrader
 
         // Yeni sütunlar EF sorgularından önce eklenmeli (sonraki adımlar Players/Words tablosunu EF ile okur)
         await UpgradeAdminAsync(db, conn);
+        await UpgradeDailyAsync(db, conn);
         await UpgradePlayersAsync(db, conn);
         await UpgradeScoresAsync(db, conn);
         await UpgradeWordsAsync(db, conn);
@@ -97,6 +98,48 @@ public static class DbUpgrader
             """CREATE INDEX IF NOT EXISTS "IX_AdminAudits_At" ON "AdminAudits" ("At");""",
             """CREATE INDEX IF NOT EXISTS "IX_AdminAudits_EntityType_EntityId" ON "AdminAudits" ("EntityType", "EntityId");""",
             """CREATE INDEX IF NOT EXISTS "IX_Words_ImportBatchId" ON "Words" ("ImportBatchId");""",
+        ];
+        foreach (var s in sql) await db.Database.ExecuteSqlRawAsync(s);
+    }
+
+    /// <summary>KEL-17/18: günlük seri sütunları, DailyProgress ve ArticleQuizzes tabloları.</summary>
+    private static async Task UpgradeDailyAsync(GameDbContext db, System.Data.Common.DbConnection conn)
+    {
+        var players = await ColumnsAsync(conn, "Players");
+        if (!players.Contains("StreakDays"))
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Players ADD COLUMN \"StreakDays\" INTEGER NOT NULL DEFAULT 0;");
+        if (!players.Contains("BestStreak"))
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Players ADD COLUMN \"BestStreak\" INTEGER NOT NULL DEFAULT 0;");
+        if (!players.Contains("LastStreakDate"))
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Players ADD COLUMN \"LastStreakDate\" TEXT NULL;");
+        string[] sql =
+        [
+            """
+            CREATE TABLE IF NOT EXISTS "DailyProgress" (
+                "PlayerId" INTEGER NOT NULL,
+                "Date" TEXT NOT NULL,
+                "Levels" INTEGER NOT NULL,
+                "Words" INTEGER NOT NULL,
+                "RewardAt" TEXT NULL,
+                "RewardCoins" INTEGER NOT NULL,
+                CONSTRAINT "PK_DailyProgress" PRIMARY KEY ("PlayerId", "Date"),
+                CONSTRAINT "FK_DailyProgress_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS "ArticleQuizzes" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_ArticleQuizzes" PRIMARY KEY,
+                "PlayerId" INTEGER NOT NULL,
+                "LevelNo" INTEGER NOT NULL,
+                "WordIds" TEXT NOT NULL,
+                "Answers" TEXT NOT NULL,
+                "Correct" INTEGER NOT NULL,
+                "CoinsEarned" INTEGER NOT NULL,
+                "PointsEarned" INTEGER NOT NULL,
+                "StartedAt" TEXT NOT NULL,
+                "CompletedAt" TEXT NULL,
+                CONSTRAINT "FK_ArticleQuizzes_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
+            """,
+            """CREATE UNIQUE INDEX IF NOT EXISTS "IX_ArticleQuizzes_PlayerId_LevelNo" ON "ArticleQuizzes" ("PlayerId", "LevelNo");""",
         ];
         foreach (var s in sql) await db.Database.ExecuteSqlRawAsync(s);
     }

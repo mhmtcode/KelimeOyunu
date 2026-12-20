@@ -472,3 +472,56 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
   display: flex; gap: 10px; align-items: center; max-width: min(94vw, 560px); padding: 10px 12px 10px 16px; border-radius: 14px;
   background: #fff8db; color: #5b3b00; font-weight: 700; font-size: .92rem; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
 .announce-x { border: 0; background: rgba(0,0,0,.08); color: inherit; border-radius: 50%; width: 28px; height: 28px; flex: none; cursor: pointer; font-weight: 800; }
+
+/* ---------- Günlük seri ve hedef (KEL-18) ---------- */
+.daily-card { display: flex; gap: 10px; align-items: stretch; margin: -4px 0 16px; }
+.daily-card.hidden, .done-daily.hidden, .quiz-btn.hidden, #btn-next.hidden, #quiz-play.hidden, #quiz-result.hidden { display: none; }
+.daily-streak {
+  flex: 0 0 auto; min-width: 82px; display: grid; place-items: center; text-align: center;
+  background: linear-gradient(180deg, #ff9f1c, #ff3b6b); border-radius: 18px; padding: 8px 10px;
+  font-weight: 900; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18); line-height: 1.1;
+}
+.daily-streak b { font-size: 28px; display: block; }
+.daily-streak small { font-size: 11px; font-weight: 800; opacity: 0.95; }
+.daily-streak.cold { background: rgba(255, 255, 255, 0.25); box-shadow: none; }
+.daily-goal { flex: 1; background: rgba(0, 0, 0, 0.22); border-radius: 18px; padding: 8px 12px; min-width: 0; }
+.daily-title { font-weight: 900; margin-bottom: 4px; }
+.daily-row { display: grid; grid-template-columns: 112px 1fr; gap: 8px; align-items: center; font-size: 13px; font-weight: 700; margin: 3px 0; }
+.daily-row .bar { height: 10px; background: rgba(255, 255, 255, 0.25); border-radius: 99px; overflow: hidden; }
+.daily-row .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #fff176, #69f0ae); border-radius: 99px; transition: width 0.5s; }
+.daily-reward { font-size: 12px; font-weight: 800; margin-top: 4px; opacity: 0.95; }
+.daily-card.done .daily-goal { background: rgba(18, 194, 107, 0.35); }
+
+.done-daily { margin: 10px 0 0; padding: 8px 12px; border-radius: 14px; background: #fff4e0; font-weight: 800; display: grid; gap: 2px; }
+.done-daily .goal-hit { color: #0a8f4d; font-size: 17px; }
+.done-daily .streak-up { color: #e8590c; }
+.done-daily .muted { font-weight: 700; }
+
+/* ---------- Artikel bonus turu (KEL-17) ---------- */
+.quiz-btn { background: linear-gradient(180deg, #8ef0b5, #12c26b); color: #063d22; }
+.quiz-card { width: min(420px, 100%); max-height: 92vh; overflow: auto; text-align: center; animation: pop 0.4s; }
+.quiz-card h2 { margin: 2px 0 8px; }
+.quiz-progress { display: flex; justify-content: space-between; font-weight: 800; color: #6b5d80; }
+.quiz-word { font-size: clamp(30px, 10vw, 44px); font-weight: 900; margin: 18px 0 2px; min-height: 1.3em; word-break: break-word; }
+.quiz-word .art { font-size: inherit; }
+.quiz-tr { color: #6b5d80; font-weight: 700; font-size: 18px; min-height: 1.4em; }
+.quiz-answers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0 8px; }
+.qa {
+  border: 0; border-radius: 18px; padding: 18px 0; font: inherit; font-size: 24px; font-weight: 900; color: #fff;
+  cursor: pointer; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2); min-height: 64px; transition: transform 0.08s, opacity 0.2s;
+}
+.qa:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2); }
+.qa.der { background: var(--der); }
+.qa.die { background: var(--die); }
+.qa.das { background: var(--das); }
+.qa:disabled { cursor: default; opacity: 0.35; }
+.qa.right { opacity: 1; outline: 4px solid #ffd200; animation: bump 0.4s; }
+.qa.wrong-pick { opacity: 1; animation: shake 0.35s; filter: grayscale(0.6); }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.quiz-help { font-size: 12px; }
+.quiz-big { font-size: 26px; font-weight: 900; margin: 6px 0; }
+.quiz-gain { font-weight: 800; color: #e09b00; margin-bottom: 10px; }
+#quiz-list .bad { color: var(--die); font-weight: 800; }
+#quiz-list .ok { color: var(--das); font-weight: 800; }
+.quiz-word .art-q { color: #c9bfd9; }
+.daily-or { font-size: 11px; font-weight: 800; opacity: 0.8; margin: -2px 0 -2px 30px; }

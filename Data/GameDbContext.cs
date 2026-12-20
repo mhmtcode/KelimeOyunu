@@ -19,6 +19,8 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
     public DbSet<AdminAudit> AdminAudits => Set<AdminAudit>();
     public DbSet<GameSetting> GameSettings => Set<GameSetting>();
     public DbSet<IgnoredGuess> IgnoredGuesses => Set<IgnoredGuess>();
+    public DbSet<DailyProgress> DailyProgress => Set<DailyProgress>();
+    public DbSet<ArticleQuiz> ArticleQuizzes => Set<ArticleQuiz>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -56,5 +58,11 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
         b.Entity<GameSetting>().HasKey(x => x.Key);
         b.Entity<IgnoredGuess>().HasKey(x => x.Text);
         b.Entity<Word>().HasIndex(x => x.ImportBatchId);
+        // Günlük seri ve artikel bonus turu (KEL-17, KEL-18)
+        b.Entity<DailyProgress>().HasKey(x => new { x.PlayerId, x.Date });
+        b.Entity<DailyProgress>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<ArticleQuiz>().HasKey(x => x.Id);
+        b.Entity<ArticleQuiz>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<ArticleQuiz>().HasIndex(x => new { x.PlayerId, x.LevelNo }).IsUnique();
     }
 }

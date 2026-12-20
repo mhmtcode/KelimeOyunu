@@ -25,6 +25,7 @@ public sealed class TestApp : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("AdminUser__Username", AdminUser);
         Environment.SetEnvironmentVariable("AdminUser__Password", AdminPassword);
         Environment.SetEnvironmentVariable("Admin__PasswordHash", null);
+        Environment.SetEnvironmentVariable("RateLimit__AuthPerMinute", "1000");   // testler çok oyuncu kaydeder
         _ = Services;   // uygulamayı hemen başlat: ortam değişkenleri başka bir örnek tarafından değiştirilmeden okunsun
     }
 

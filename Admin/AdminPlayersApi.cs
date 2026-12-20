@@ -203,6 +203,8 @@ public static class AdminPlayersApi
         await db.LearnedWords.Where(l => l.PlayerId == p.Id).ExecuteDeleteAsync();
         await db.LevelResults.Where(r => r.PlayerId == p.Id).ExecuteDeleteAsync();
         await db.ScoreEvents.Where(e => e.PlayerId == p.Id).ExecuteDeleteAsync();
+        await db.DailyProgress.Where(d => d.PlayerId == p.Id).ExecuteDeleteAsync();
+        await db.ArticleQuizzes.Where(q => q.PlayerId == p.Id).ExecuteDeleteAsync();
         db.Players.Remove(p);
     }
 

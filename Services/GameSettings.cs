@@ -34,6 +34,15 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         new("level.wordLengthStart", "Bölüm", "İlk bölümlerde en uzun kelime (harf)", Kind.Int, "4", 3, 10,
             "En uzun kelime = bu değer + (bölüm+1)/2, en fazla 15."),
         new("level.totalLettersMax", "Bölüm", "Bölümdeki en fazla harf", Kind.Int, "30", 12, 40, "Ekrandaki karo sayısının üst sınırı."),
+        new("daily.levels", "Günlük hedef", "Günlük hedef: bölüm", Kind.Int, "3", 1, 20, "Günlük ödül: bu kadar bölüm bitirmek ya da aşağıdaki kadar kelime bulmak (hangisi önce olursa)."),
+        new("daily.words", "Günlük hedef", "Günlük hedef: kelime", Kind.Int, "15", 1, 200, "Günlük ödül için bir günde bulunacak kelime sayısı (bölüm hedefinin alternatifi)."),
+        new("daily.reward", "Günlük hedef", "Günlük ödül (altın)", Kind.Int, "30", 0, 1000),
+        new("daily.streakBonus", "Günlük hedef", "Seri bonusu (gün başına altın)", Kind.Int, "5", 0, 100, "Ödüle eklenir: seri günü × bu değer (en fazla 7 gün)."),
+        new("quiz.every", "Artikel turu", "Bonus tur sıklığı (bölüm)", Kind.Int, "5", 0, 50, "Her N bölümde bir der/die/das turu. 0 = kapalı."),
+        new("quiz.size", "Artikel turu", "Turdaki kelime sayısı", Kind.Int, "5", 3, 10),
+        new("quiz.coinsPerCorrect", "Artikel turu", "Doğru cevap başına altın", Kind.Int, "5", 0, 100),
+        new("quiz.pointsPerCorrect", "Artikel turu", "Doğru cevap başına puan", Kind.Int, "10", 0, 200),
+        new("quiz.perfectBonus", "Artikel turu", "Hepsi doğru bonusu (altın)", Kind.Int, "10", 0, 200),
         new("announcement", "Duyuru", "Duyuru / bakım mesajı", Kind.Text, "", 0, 200, "Oyunun üstünde gösterilir. Boş bırakılırsa görünmez."),
     ];
 

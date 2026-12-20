@@ -280,6 +280,10 @@ async function openAccount() {
   $("acc-level").textContent = player.unlockedLevel;
   $("acc-stars").textContent = a.totalStars;
   $("acc-learned").textContent = player.learnedCount;
+  $("acc-streak").textContent = a.streak;
+  $("acc-best-streak").textContent = a.bestStreak;
+  $("acc-quizzes").textContent = a.articleQuizzes;
+  $("acc-hard").textContent = player.hardCount;
   const box = $("acc-cefr");
   box.replaceChildren();
   const max = Math.max(1, ...a.learned.map((x) => x.count));
@@ -347,6 +351,7 @@ function openMap() {
   $("map-coins").textContent = player.coins;
   $("learned-count").textContent = player.learnedCount + (player.hardCount ? ` · 🔁 ${player.hardCount}` : "");
   $("btn-continue").textContent = `Bölüm ${player.unlockedLevel} ▶`;
+  loadDaily();
 
   const map = $("level-map");
   map.replaceChildren();
@@ -383,6 +388,130 @@ function openMap() {
 
 $("btn-continue").addEventListener("click", () => startLevel(player.unlockedLevel));
 $("btn-back").addEventListener("click", () => { stopGame(); openMap(); });
+
+// ---------------- Günlük seri ve hedef (KEL-18) ----------------
+async function loadDaily() {
+  try { renderDaily(await api("/players/me/daily")); } catch { $("daily-card").classList.add("hidden"); }
+}
+function renderDaily(d) {
+  const card = $("daily-card");
+  const st = $("daily-streak");
+  st.replaceChildren();
+  st.classList.toggle("cold", !d.streak);
+  st.append(el("span", null, d.streak ? "🔥" : "❄️"), el("b", null, String(d.streak)), el("small", null, "gün seri"));
+  st.title = `Art arda oynadığın gün sayısı · en uzun: ${d.bestStreak}`;
+  const pct = (a, b) => Math.min(100, Math.round((a / Math.max(1, b)) * 100)) + "%";
+  $("daily-levels-txt").textContent = `🗺️ ${Math.min(d.levels, d.goalLevels)}/${d.goalLevels} bölüm`;
+  $("daily-words-txt").textContent = `🔤 ${Math.min(d.words, d.goalWords)}/${d.goalWords} kelime`;
+  $("daily-levels-bar").style.width = pct(d.levels, d.goalLevels);
+  $("daily-words-bar").style.width = pct(d.words, d.goalWords);
+  card.classList.toggle("done", d.claimed);
+  $("daily-title").textContent = d.claimed ? "✅ Bugünün hedefi tamam!" : "🎯 Günlük hedef (biri yeter)";
+  $("daily-reward").textContent = d.claimed
+    ? `+${d.reward} 🪙 aldın. Yarın yine gel, serin devam etsin!`
+    : `Ödül: ${d.reward} 🪙` + (d.streak ? "" : " · Bugün oyna, seri başlasın!");
+  card.classList.remove("hidden");
+}
+function renderDoneDaily(d) {
+  const box = $("done-daily");
+  box.replaceChildren();
+  if (!d) { box.classList.add("hidden"); return; }
+  if (d.rewardGranted) box.append(el("div", "goal-hit", `🎯 Günlük hedef tamam! +${d.rewardGranted} 🪙`));
+  if (d.streakUp) box.append(el("div", "streak-up", d.streak > 1 ? `🔥 Seri: ${d.streak} gün!` : "🔥 Seri başladı: 1 gün"));
+  if (!d.claimed) {
+    box.append(el("div", "muted", `Günlük hedefe ${d.goalLevels - d.levels} bölüm ya da ${d.goalWords - d.words} kelime kaldı (ödül ${d.reward} 🪙)`));
+  }
+  box.classList.toggle("hidden", !box.childElementCount);
+}
+
+// ---------------- Artikel bonus turu (KEL-17) ----------------
+let Q = null;   // aktif tur: { id, level, words, i, correct, results, busy }
+async function startQuiz(level) {
+  let r;
+  try { r = await api("/players/me/quiz", { method: "POST", body: { level } }); }
+  catch (err) { toast(err.message, 3000); return false; }
+  Q = { id: r.quizId, level: r.level, words: r.words, i: 0, correct: 0, results: [], busy: false };
+  $("quiz-play").classList.remove("hidden");
+  $("quiz-result").classList.add("hidden");
+  $("quiz-dialog").classList.remove("hidden");
+  showQuizWord();
+  return true;
+}
+function showQuizWord() {
+  const w = Q.words[Q.i];
+  $("quiz-step").textContent = `${Q.i + 1} / ${Q.words.length}`;
+  $("quiz-score").textContent = `✅ ${Q.correct}`;
+  const word = $("quiz-word");
+  word.replaceChildren(el("span", "art-q", "___ "), document.createTextNode(w.german));
+  $("quiz-tr").textContent = w.turkish;
+  document.querySelectorAll("#quiz-answers .qa").forEach((b) => { b.disabled = false; b.classList.remove("right", "wrong-pick"); });
+  Q.busy = false;
+}
+async function answerQuiz(article) {
+  if (!Q || Q.busy) return;
+  Q.busy = true;
+  Sfx.unlock();
+  const w = Q.words[Q.i];
+  let r;
+  try {
+    r = await api(`/players/me/quiz/${Q.id}/answer`, { method: "POST", body: { wordId: w.id, article } });
+  } catch (err) { toast(err.message, 3000); Q.busy = false; return; }
+  document.querySelectorAll("#quiz-answers .qa").forEach((b) => {
+    b.disabled = true;
+    if (b.dataset.a === r.article) b.classList.add("right");
+    else if (b.dataset.a === article) b.classList.add("wrong-pick");
+  });
+  const word = $("quiz-word");
+  word.replaceChildren(el("span", "art " + r.article, r.article + " "), document.createTextNode(w.german));
+  if (r.ok) { Q.correct++; Sfx.correct(); } else Sfx.wrong();
+  $("quiz-score").textContent = `✅ ${Q.correct}`;
+  speak({ article: r.article, german: w.german });
+  Q.results.push({ ...w, article: r.article, chosen: article, ok: r.ok });
+  setTimeout(() => {
+    if (r.finished) finishQuiz(r);
+    else { Q.i++; showQuizWord(); }
+  }, r.ok ? 1100 : 1900);
+}
+function finishQuiz(r) {
+  if (r.player) { player = r.player; }
+  $("quiz-play").classList.add("hidden");
+  $("quiz-result").classList.remove("hidden");
+  const perfect = r.correct === r.total;
+  $("quiz-big").textContent = perfect ? `🏆 ${r.correct}/${r.total} hepsi doğru!` : `${r.correct}/${r.total} doğru`;
+  $("quiz-gain").textContent = r.coins || r.points ? `+${r.coins} 🪙 · +${r.points} ⭐` : "Bu sefer ödül yok, ama yanlışlar tekrar gelecek 💪";
+  const ul = $("quiz-list");
+  ul.replaceChildren();
+  Q.results.forEach((w) => {
+    const li = el("li");
+    const de = el("span");
+    de.append(el("b", "art " + w.article, w.article + " "), el("b", null, w.german));
+    const right = el("span", w.ok ? "ok" : "bad", w.ok ? "✓" : `✗ ${w.chosen} değil · 🔁`);
+    li.append(de, right);
+    li.addEventListener("click", () => speak(w));
+    ul.append(li);
+  });
+  if (r.coins) setTimeout(() => Sfx.coin(), 300);
+  if (perfect) confetti();
+}
+function closeQuiz() { $("quiz-dialog").classList.add("hidden"); Q = null; }
+$("quiz-answers").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-a]");
+  if (b && !b.disabled) answerQuiz(b.dataset.a);
+});
+$("btn-quiz").addEventListener("click", async () => {
+  const level = G.level;
+  if (await startQuiz(level)) $("level-done").classList.add("hidden");
+  else { $("btn-quiz").classList.add("hidden"); $("btn-next").classList.remove("hidden"); }
+});
+$("btn-quiz-next").addEventListener("click", () => { const l = Q.level; closeQuiz(); startLevel(l + 1); });
+$("btn-quiz-map").addEventListener("click", () => { closeQuiz(); openMap(); });
+// Bilgisayarda 1 / 2 / 3 veya D / I / A tuşlarıyla da cevaplanır
+document.addEventListener("keydown", (e) => {
+  if (!Q || $("quiz-dialog").classList.contains("hidden") || !$("quiz-result").classList.contains("hidden")) return;
+  const map = { 1: "der", 2: "die", 3: "das", d: "der", i: "die", a: "das" };
+  const a = map[e.key.toLowerCase()];
+  if (a) { e.preventDefault(); e.stopImmediatePropagation(); answerQuiz(a); }
+}, true);
 
 // ---------------- Sözlük ----------------
 let dictWords = [];
@@ -1204,6 +1333,10 @@ async function finishLevel() {
   $("d-speed").textContent = r.speedBonus;
   $("d-total").textContent = r.score;
   $("d-coins").textContent = "+" + r.coinsEarned + " 🪙";
+  renderDoneDaily(r.daily);
+  // Bonus tur (KEL-17): varsa "Sonraki bölüm" yerine önce der/die/das turu önerilir
+  $("btn-quiz").classList.toggle("hidden", !r.quiz);
+  $("btn-next").classList.toggle("hidden", !!r.quiz);
 
   const ul = $("done-words");
   ul.replaceChildren();
@@ -1221,6 +1354,7 @@ async function finishLevel() {
   $("level-done").classList.remove("hidden");
   confetti();
   Sfx.levelUp();
+  if (r.daily?.rewardGranted) setTimeout(() => Sfx.coin(), 900);
   setTimeout(() => window.offerInstall?.("level-done"), 1800);
 }
 

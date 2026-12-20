@@ -21,6 +21,8 @@ builder.AddAdmin(dataDir);
 builder.Services.AddSingleton(new KelimeOyunu.Admin.AppPaths(dataDir));
 builder.Services.AddScoped<LevelGenerator>();
 builder.Services.AddSingleton<GameSettings>();   // panelden değiştirilebilen oyun ayarları (KEL-60)
+builder.Services.AddSingleton<DailyGoals>();     // günlük seri ve hedef (KEL-18)
+builder.Services.AddSingleton<ArticleQuizService>();   // der/die/das bonus turu (KEL-17)
 builder.Services.AddHostedService<StatsService>();   // günlük istatistik özeti ve eski kayıt temizliği (KEL-56)
 builder.Services.AddMemoryCache();
 builder.Services.AddResponseCompression(o =>
@@ -29,13 +31,14 @@ builder.Services.AddResponseCompression(o =>
     o.MimeTypes = Microsoft.AspNetCore.ResponseCompression.ResponseCompressionDefaults.MimeTypes
         .Concat(["application/manifest+json", "image/svg+xml"]);
 });
-// Kayıt / kurtarma kodu denemelerine sınır (IP başına dakikada 10)
+// Kayıt / kurtarma kodu denemelerine sınır (IP başına dakikada 10; testler RateLimit:AuthPerMinute ile yükseltir)
+var authPerMinute = Math.Max(1, builder.Configuration.GetValue("RateLimit:AuthPerMinute", 10));
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy("auth", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
-        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = authPerMinute, Window = TimeSpan.FromMinutes(1) }));
 });
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
@@ -181,7 +184,7 @@ me.MapGet("", async (HttpContext ctx, GameDbContext db) =>
     await Auth.CurrentPlayerAsync(ctx, db) is { } p ? Results.Ok(await PlayerView(db, p)) : Results.Unauthorized());
 
 // Hesabım sayfası
-me.MapGet("/account", async (HttpContext ctx, GameDbContext db) =>
+me.MapGet("/account", async (HttpContext ctx, GameDbContext db, DailyGoals daily) =>
 {
     if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
     var byLevel = await db.LearnedWords.Where(l => l.PlayerId == p.Id)
@@ -193,6 +196,8 @@ me.MapGet("/account", async (HttpContext ctx, GameDbContext db) =>
     {
         player = await PlayerView(db, p),
         p.CreatedAt, p.LastPlayedAt, TotalStars = totalStars, CompletedLevels = completed, Devices = devices,
+        Streak = DailyGoals.EffectiveStreak(p, daily.Today()), p.BestStreak,
+        ArticleQuizzes = await db.ArticleQuizzes.CountAsync(q => q.PlayerId == p.Id && q.CompletedAt != null),
         Learned = new[] { "A1", "A2", "B1", "B2" }.Select(c => new { Cefr = c, Count = byLevel.FirstOrDefault(x => x.Cefr == c)?.Count ?? 0 }),
     });
 });
@@ -258,6 +263,37 @@ me.MapPost("/spend", async (SpendRequest req, HttpContext ctx, GameDbContext db,
     return Results.Ok(new { p.Coins });
 });
 
+// ---- Günlük seri ve hedef (KEL-18) ----
+me.MapGet("/daily", async (HttpContext ctx, GameDbContext db, DailyGoals daily) =>
+    await Auth.CurrentPlayerAsync(ctx, db) is { } p ? Results.Ok(await daily.StatusAsync(db, p)) : Results.Unauthorized());
+
+// ---- Artikel bonus turu (KEL-17) ----
+// Doğru artikeller istemciye gönderilmez: her cevap ayrı kontrol edilir, kelime başına bir cevap.
+me.MapPost("/quiz", async (QuizStartRequest req, HttpContext ctx, GameDbContext db, ArticleQuizService quizzes) =>
+{
+    if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
+    var (quiz, words, error) = await quizzes.StartAsync(db, p, req.Level);
+    if (error is not null) return Results.BadRequest(error);
+    return Results.Ok(new
+    {
+        quizId = quiz!.Id, level = quiz.LevelNo,
+        words = words.Select(w => new { w.Id, w.German, w.Turkish, w.Cefr, w.Plural }),
+    });
+});
+
+me.MapPost("/quiz/{id}/answer", async (string id, QuizAnswerRequest req, HttpContext ctx, GameDbContext db, ArticleQuizService quizzes, IMemoryCache cache) =>
+{
+    if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
+    var q = await db.ArticleQuizzes.FirstOrDefaultAsync(x => x.Id == id && x.PlayerId == p.Id);
+    if (q is null) return Results.NotFound("Bonus tur bulunamadı.");
+    var r = await quizzes.AnswerAsync(db, p, q, req.WordId, req.Article);
+    if (r.Error is not null) return Results.BadRequest(r.Error);
+    await db.SaveChangesAsync();
+    if (r.Finished && r.Points > 0) { cache.Remove("lb:all"); cache.Remove("lb:week"); }
+    return Results.Ok(new { r.Ok, r.Article, r.Finished, r.Correct, r.Total, r.Coins, r.Points,
+                            player = r.Finished ? await PlayerView(db, p) : null });
+});
+
 // ---- Bölüm ----
 api.MapGet("/levels/{level:int}", async (int level, string? pwa, string? plat, HttpContext ctx, LevelGenerator gen, GameDbContext db) =>
 {
@@ -281,7 +317,8 @@ api.MapGet("/levels/{level:int}", async (int level, string? pwa, string? plat, H
 });
 
 // Bölüm tamamlandı
-api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest req, HttpContext ctx, GameDbContext db, IMemoryCache cache, GameSettings settings) =>
+api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest req, HttpContext ctx, GameDbContext db, IMemoryCache cache, GameSettings settings,
+                                                   DailyGoals daily, ArticleQuizService quizzes) =>
 {
     if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
     if (level < 1 || level > p.UnlockedLevel) return Results.BadRequest("Bu bölüm henüz kilitli.");
@@ -339,10 +376,12 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
         lw.LastSeen = now;
         SpacedRepetition.Apply(lw, hard, now);
     }
+    var day = await daily.OnLevelCompletedAsync(db, p, sessionIds.Distinct().Count());   // KEL-18
     await db.SaveChangesAsync();
     cache.Remove("lb:all"); cache.Remove("lb:week");   // skor tablosu yeni puanı hemen göstersin
+    var quiz = await quizzes.IsAvailableAsync(db, p.Id, level);   // KEL-17
 
-    return Results.Ok(new { score, stars, coinsEarned, levelBonus, speedBonus, wordPoints, player = await PlayerView(db, p) });
+    return Results.Ok(new { score, stars, coinsEarned, levelBonus, speedBonus, wordPoints, daily = day, quiz, player = await PlayerView(db, p) });
 });
 
 // ---- Skor tablosu (KEL-46) ----
@@ -414,13 +453,16 @@ static async Task<object> PlayerView(GameDbContext db, Player p)
         .ToDictionaryAsync(r => r.LevelNo, r => r.Stars);
     var learnedCount = await db.LearnedWords.CountAsync(l => l.PlayerId == p.Id);
     var hardCount = await db.LearnedWords.CountAsync(l => l.PlayerId == p.Id && l.Box == 0);
-    return new { p.Id, p.Name, p.Score, p.Coins, p.UnlockedLevel, Stars = stars, LearnedCount = learnedCount, HardCount = hardCount };
+    return new { p.Id, p.Name, p.Score, p.Coins, p.UnlockedLevel, Stars = stars, LearnedCount = learnedCount, HardCount = hardCount,
+                 p.BestStreak };
 }
 
 record LoginRequest(string? Name);
 record RecoverRequest(string? Code);
 record ClaimRequest(int PlayerId);
 record SpendRequest(int Amount, string? SessionId = null);
+record QuizStartRequest(int Level);
+record QuizAnswerRequest(int WordId, string? Article);
 /// <param name="SolvedAtMs">Bölüm başından (duraklatmalar hariç) kelimenin bulunduğu ana kadar geçen süre.</param>
 // HintLetters: bu kelimede açılan harf sayısı; WrongBefore: bu kelimeyi bulmadan önceki yanlış deneme sayısı (KEL-56).
 record WordResult(int WordId, bool Hinted, int Seconds, int? SolvedAtMs = null, int HintLetters = 0, int WrongBefore = 0);

@@ -51,6 +51,12 @@ public class Player
     /// <summary>KEL-59: oyuncu oynar ama skor tablosunda görünmez.</summary>
     public bool HiddenFromLeaderboard { get; set; }
 
+    // KEL-18: günlük seri (gün, Stats:TimeZone saat dilimine göre)
+    /// <summary>Art arda bölüm bitirilen gün sayısı (en son <see cref="LastStreakDate"/>).</summary>
+    public int StreakDays { get; set; }
+    public int BestStreak { get; set; }
+    public DateOnly? LastStreakDate { get; set; }
+
     public List<LevelResult> LevelResults { get; set; } = [];
     public List<PlayerToken> Tokens { get; set; } = [];
     public List<LearnedWord> LearnedWords { get; set; } = [];
@@ -219,4 +225,33 @@ public class IgnoredGuess
 {
     public string Text { get; set; } = "";
     public DateTime At { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>KEL-18: oyuncunun bir gündeki ilerlemesi (günlük hedef ve ödülü).</summary>
+public class DailyProgress
+{
+    public int PlayerId { get; set; }
+    public DateOnly Date { get; set; }
+    public int Levels { get; set; }
+    public int Words { get; set; }
+    /// <summary>Günlük hedef ödülü verildiyse zamanı (günde bir kez).</summary>
+    public DateTime? RewardAt { get; set; }
+    public int RewardCoins { get; set; }
+}
+
+/// <summary>KEL-17: artikel bonus turu. Doğru artikeller sadece sunucuda; her kelime bir kez cevaplanır.</summary>
+public class ArticleQuiz
+{
+    public string Id { get; set; } = "";
+    public int PlayerId { get; set; }
+    /// <summary>Hangi bölümün sonunda açıldı (oyuncu + bölüm başına bir tur).</summary>
+    public int LevelNo { get; set; }
+    public string WordIds { get; set; } = "";        // "12,57,301"
+    /// <summary>Verilen cevaplar: "12:der,57:die".</summary>
+    public string Answers { get; set; } = "";
+    public int Correct { get; set; }
+    public int CoinsEarned { get; set; }
+    public int PointsEarned { get; set; }
+    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? CompletedAt { get; set; }
 }
