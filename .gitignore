@@ -12,3 +12,5 @@ obj/
 /yapilacaklar.md
 # Yerel admin cookie anahtarları (KEL-50)
 /keys/
+/wwwroot/robots.txt
+/wwwroot/sitemap.xml
