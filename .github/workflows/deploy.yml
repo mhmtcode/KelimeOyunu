@@ -59,6 +59,11 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Testler (KEL-61)
+        # Bir test kırılırsa yayın yapılmaz. Testler geçici bir SQLite veritabanı kullanır.
+        # Debug ile çalışır: yayın derlemesi (Release, sürüm numaralı) bundan etkilenmez.
+        run: dotnet test tests/KelimeOyunu.Tests -c Debug
+
       - name: Derle
         run: |
           dotnet restore KelimeOyunu.csproj
