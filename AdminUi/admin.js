@@ -38,11 +38,21 @@ const day = (s) => (s ? dayFmt.format(utc(s)) : "–");
 const iso = (d) => d.toISOString().slice(0, 10);
 const TYPE_NAMES = { N: "isim", V: "fiil", A: "sıfat", O: "diğer" };
 
+const NETWORK_ERROR = "Sunucuya ulaşılamadı (ağ hatası). Sayfayı yenile; sürerse tarayıcı eklentilerini (reklam engelleyici) kapat ya da internet bağlantını kontrol et.";
 async function api(path, opts = {}) {
   const init = { method: opts.method || "GET", credentials: "same-origin", headers: { "X-Admin-Request": "1" } };
   if (opts.form) init.body = opts.form;
   else if (opts.body !== undefined) { init.headers["Content-Type"] = "application/json"; init.body = JSON.stringify(opts.body); }
-  const res = await fetch("/api/admin" + path, init);
+  // Ağ hatası ("Failed to fetch"): bağlantı anlık kopmuş olabilir. Sadece okuma (GET) istekleri bir kez daha denenir;
+  // yazma istekleri tekrarlanmaz (çift kayıt olmasın).
+  let res;
+  try { res = await fetch("/api/admin" + path, init); }
+  catch (err) {
+    if (init.method !== "GET") throw new Error(NETWORK_ERROR);
+    await new Promise((r) => setTimeout(r, 700));
+    try { res = await fetch("/api/admin" + path, init); }
+    catch { console.warn("Admin isteği ağ hatasıyla düştü:", path, err); throw new Error(NETWORK_ERROR); }
+  }
   let data = null;
   const text = await res.text();
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }

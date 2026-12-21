@@ -343,7 +343,7 @@ public static class AdminStatsApi
         })));
     }
 
-    public static string CefrOf(int unlockedLevel) => unlockedLevel <= 10 ? "A1" : unlockedLevel <= 35 ? "A2" : unlockedLevel <= 70 ? "B1" : "B2";
+    public static string CefrOf(int unlockedLevel) => LevelGenerator.CefrOf(unlockedLevel);
 
     public sealed record WordStat(int Seen, double HintRate, double AvgSeconds, double AvgWrong, int Difficulty);
 

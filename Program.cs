@@ -595,7 +595,7 @@ static class Leaderboard
     }
 
     /// <summary>Oyuncunun şu an oynadığı bölümün dil seviyesi (bölüm haritasındaki aşamalarla aynı).</summary>
-    public static string Cefr(int level) => level <= 10 ? "A1" : level <= 35 ? "A2" : level <= 70 ? "B1" : "B2";
+    public static string Cefr(int level) => LevelGenerator.CefrOf(level);
 
     /// <summary>Haftanın başı: Almanya saatiyle pazartesi 00:00, UTC olarak.</summary>
     public static DateTime WeekStartUtc()

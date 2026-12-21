@@ -18,13 +18,14 @@ let AUTO_HINT_REPEAT = 20000;   // sonra her 20 sn'de bir
 const COMBO_WINDOW = 12000;
 
 const STAGES = [
-  { from: 1, to: 10, title: "🌱 A1 · Başlangıç" },
-  { from: 11, to: 20, title: "🌿 A1–A2 · Temel" },
-  { from: 21, to: 35, title: "🏙️ A2–B1 · Günlük Hayat" },
-  { from: 36, to: 50, title: "📝 B1 · DTZ Hazırlık" },
-  { from: 51, to: 70, title: "🚀 B1–B2 · İleri" },
-  { from: 71, to: 100, title: "🏆 B2 · Usta" },
+  { from: 1, to: 20, title: "🌱 A1 · Başlangıç" },
+  { from: 21, to: 40, title: "🌿 A1–A2 · Temel" },
+  { from: 41, to: 70, title: "🏙️ A2–B1 · Günlük Hayat" },
+  { from: 71, to: 85, title: "📝 B1 · DTZ Hazırlık" },
+  { from: 86, to: 105, title: "🚀 B1–B2 · İleri" },
+  { from: 106, to: 135, title: "🏆 B2 · Usta" },
 ];
+const LAST_STAGE_LEVEL = STAGES[STAGES.length - 1].to;
 
 let player = null;
 let soundOn = localStorage.getItem("ko-sound") !== "off";
@@ -356,9 +357,9 @@ function openMap() {
 
   const map = $("level-map");
   map.replaceChildren();
-  const last = Math.max(100, player.unlockedLevel);
+  const last = Math.max(LAST_STAGE_LEVEL, player.unlockedLevel);
   const stages = STAGES.slice();
-  if (last > 100) stages.push({ from: 101, to: last, title: "♾️ Sonsuz" });
+  if (last > LAST_STAGE_LEVEL) stages.push({ from: LAST_STAGE_LEVEL + 1, to: last, title: "♾️ Sonsuz" });
 
   stages.forEach((st) => {
     const block = el("div", "stage-block");

@@ -62,16 +62,17 @@ Tarayıcıda: http://localhost:5080
 - Sayılar admin panelindeki **Ayarlar**'dan değiştirilebilir (aşağıdaki tabloya bak).
 
 ## Zorluk artışı
-| Bölüm | Kelime karışımı | Kelime sayısı |
-|---|---|---|
-| 1–10 | %100 A1 | 3–4 |
-| 11–20 | %65 A1, %35 A2 | 4–5 |
-| 21–35 | %25 A1, %50 A2, %25 B1 | 5–6 |
-| 36–50 | %10 A1, %30 A2, %50 B1, %10 B2 | 6 |
-| 51–70 | %20 A2, %50 B1, %30 B2 | 6 |
-| 71+ | %15 A2, %40 B1, %45 B2 | 6 |
+| Bölüm | Aşama | Kelime karışımı | Kelime sayısı |
+|---|---|---|---|
+| 1–20 | 🌱 A1 · Başlangıç | %100 A1 | 3–4 |
+| 21–40 | 🌿 A1–A2 · Temel | %65 A1, %35 A2 | 4–5 |
+| 41–70 | 🏙️ A2–B1 · Günlük Hayat | %25 A1, %50 A2, %25 B1 | 5–6 |
+| 71–85 | 📝 B1 · DTZ Hazırlık | %10 A1, %30 A2, %50 B1, %10 B2 | 6 |
+| 86–105 | 🚀 B1–B2 · İleri | %20 A2, %50 B1, %30 B2 | 6 |
+| 106–135 | 🏆 B2 · Usta | %15 A2, %40 B1, %45 B2 | 6 |
+| 136+ | ♾️ Sonsuz | %15 A2, %40 B1, %45 B2 | 6 |
 
-Kelime uzunluğu ve toplam harf sayısı da bölümle birlikte artar. Seçimde öğrenilmemiş kelimelere ve isimlere (artikel öğrenmek için) öncelik verilir; her bölümde 1 adet "tekrar" kelimesi gelebilir.
+A1 ve A2 aşamaları 2 katına çıkarıldı (A1 10 → 20, A1–A2 10 → 20, A2–B1 15 → 30 bölüm); B1 ve sonrası aynı kaldı, sadece 35 bölüm ileri kaydı. Kelime uzunluğu ve harf sayısı A1/A2 aşamalarında 2 kat yavaş artar (`LevelGenerator.DifficultyLevel`), yani 20. bölüm eski 10. bölüm kadar zordur. Kelime uzunluğu ve toplam harf sayısı da bölümle birlikte artar. Seçimde öğrenilmemiş kelimelere ve isimlere (artikel öğrenmek için) öncelik verilir; her bölümde 1 adet "tekrar" kelimesi gelebilir.
 
 ## Proje yapısı
 ```
@@ -182,7 +183,7 @@ Oyunun nasıl oynandığını görmek için (ileride yönetim panelinde gösteri
 
 ## Skor tablosu
 
-Haritadaki 🏆 **Skorlar** butonuyla (giriş ekranında ilk 3 + "Tümünü gör") açılır. Satırlarda sıra (🥇🥈🥉), ad, puan, bölüm ve oyuncunun şu anki dil seviyesi rozeti (bölüm 1–10 A1, 11–35 A2, 36–70 B1, 71+ B2) var.
+Haritadaki 🏆 **Skorlar** butonuyla (giriş ekranında ilk 3 + "Tümünü gör") açılır. Satırlarda sıra (🥇🥈🥉), ad, puan, bölüm ve oyuncunun şu anki dil seviyesi rozeti (bölüm 1–20 A1, 21–70 A2, 71–105 B1, 106+ B2) var.
 
 - **Tüm zamanlar** toplam puana, **Bu hafta** pazartesi 00:00'dan (Almanya saati) beri kazanılan puana göre sıralar. Haftalık puan `ScoreEvents` tablosunda tutulur; tablo ilk açıldığında eski bölüm sonuçlarından doldurulur.
 - Eşitlikte: puan ↓, bölüm ↓, kayıt tarihi ↑. Hiç puanı olmayan oyuncu listelenmez.
@@ -353,10 +354,10 @@ Sadece bir içe aktarmayı geri almak için yedek gerekmez: **İçe aktar → Y�
 | Otomatik ipucu tekrarı | 20 sn | Sonraki ücretsiz ipuçları arası |
 | Bölüm bonusu | 50 + 10 × bölüm | Bölüm bitince verilen puan |
 | En yüksek hız bonusu | 120 | Hız bonusu = bu değer − saniye (en az 0) |
-| İlk bölümlerde en uzun kelime | 4 | En uzun kelime = bu değer + (bölüm+1)/2 harf (1. bölümde 5), en fazla 15 |
+| İlk bölümlerde en uzun kelime | 4 | En uzun kelime = bu değer + (zorluk bölümü+1)/2 harf (1. bölümde 5), en fazla 15; zorluk bölümü A1/A2'de bölüm numarasının yarısı gibi artar |
 | Toplam harf sınırı | 30 | Bir bölümdeki tüm kelimelerin harf toplamı (12 + bölüm no'yu geçmez) |
-| Kelime sayısı | `3:3; 12:4; 30:5; *:6` | "bölüm no'ya kadar: kelime sayısı"; `*` = geri kalan |
-| Seviye karışımı | `10:A1=100; 20:A1=65,A2=35; 35:A1=25,A2=50,B1=25; 50:A1=10,A2=30,B1=50,B2=10; 70:A2=20,B1=50,B2=30; *:A2=15,B1=40,B2=45` | Bölüm aralığına göre seviye yüzdeleri; her aralığın toplamı 100 olmalı |
+| Kelime sayısı | `6:3; 24:4; 60:5; *:6` | "bölüm no'ya kadar: kelime sayısı"; `*` = geri kalan |
+| Seviye karışımı | `20:A1=100; 40:A1=65,A2=35; 70:A1=25,A2=50,B1=25; 85:A1=10,A2=30,B1=50,B2=10; 105:A2=20,B1=50,B2=30; *:A2=15,B1=40,B2=45` | Bölüm aralığına göre seviye yüzdeleri; her aralığın toplamı 100 olmalı |
 | Günlük hedef: bölüm | 3 | Günlük ödül için bitirilecek bölüm sayısı |
 | Günlük hedef: kelime | 15 | …ya da bulunacak kelime sayısı (hangisi önce olursa) |
 | Günlük ödül | 30 | Hedefe ulaşınca verilen altın |

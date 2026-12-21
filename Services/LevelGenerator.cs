@@ -38,36 +38,53 @@ public class LevelGenerator(GameDbContext db, GameSettings settings)
     public static string[] ToLetters(string german) =>
         german.Select(c => c == 'ß' ? "ß" : char.ToUpperInvariant(c).ToString()).ToArray();
 
+    // Bölüm aşamaları (A1 ve A2 bölümleri 2 katına çıktı). Haritadaki başlıklar wwwroot/js/game.js içindeki STAGES ile aynı olmalı.
     public static string StageName(int level) => level switch
     {
-        <= 10 => "A1 · Başlangıç",
-        <= 20 => "A1–A2 · Temel",
-        <= 35 => "A2–B1 · Günlük Hayat",
-        <= 50 => "B1 · DTZ Hazırlık",
-        _ => "B1–B2 · İleri"
+        <= 20 => "A1 · Başlangıç",
+        <= 40 => "A1–A2 · Temel",
+        <= 70 => "A2–B1 · Günlük Hayat",
+        <= 85 => "B1 · DTZ Hazırlık",
+        <= 105 => "B1–B2 · İleri",
+        _ => "B2 · Usta"
+    };
+
+    /// <summary>Oyuncunun o bölümdeki dil seviyesi rozeti (skor tablosu, admin istatistikleri).</summary>
+    public static string CefrOf(int level) => level <= 20 ? "A1" : level <= 70 ? "A2" : level <= 105 ? "B1" : "B2";
+
+    /// <summary>
+    /// Zorluk eğrisi için "eski numara": A1/A2 aşamaları 2 katına çıkınca kelime uzunluğu ve harf sayısı da
+    /// 2 kat yavaş artar, B1 ve sonrası eskisi gibi (35 bölüm kayar).
+    /// </summary>
+    public static int DifficultyLevel(int level) => level switch
+    {
+        <= 20 => (level + 1) / 2,                  // 1–20  → 1–10
+        <= 40 => 10 + (level - 20 + 1) / 2,        // 21–40 → 11–20
+        <= 70 => 20 + (level - 40 + 1) / 2,        // 41–70 → 21–35
+        _ => level - 35                            // 71+   → 36+
     };
 
     /// <summary>Varsayılan seviye karışımı (yüzde). Asıl değer panelden değiştirilebilir (KEL-60, level.mix).</summary>
     public static Dictionary<string, int> MixFor(int level) => level switch
     {
-        <= 10 => new() { ["A1"] = 100 },
-        <= 20 => new() { ["A1"] = 65, ["A2"] = 35 },
-        <= 35 => new() { ["A1"] = 25, ["A2"] = 50, ["B1"] = 25 },
-        <= 50 => new() { ["A1"] = 10, ["A2"] = 30, ["B1"] = 50, ["B2"] = 10 },
-        <= 70 => new() { ["A2"] = 20, ["B1"] = 50, ["B2"] = 30 },
+        <= 20 => new() { ["A1"] = 100 },
+        <= 40 => new() { ["A1"] = 65, ["A2"] = 35 },
+        <= 70 => new() { ["A1"] = 25, ["A2"] = 50, ["B1"] = 25 },
+        <= 85 => new() { ["A1"] = 10, ["A2"] = 30, ["B1"] = 50, ["B2"] = 10 },
+        <= 105 => new() { ["A2"] = 20, ["B1"] = 50, ["B2"] = 30 },
         _ => new() { ["A2"] = 15, ["B1"] = 40, ["B2"] = 45 }
     };
 
     public static int WordCountFor(int level) => level switch
     {
-        <= 3 => 3,
-        <= 12 => 4,
-        <= 30 => 5,
+        <= 6 => 3,
+        <= 24 => 4,
+        <= 60 => 5,
         _ => 6
     };
 
-    public static int MaxWordLength(int level) => Math.Min(4 + (level + 1) / 2, 15);
-    public static int MaxTotalLetters(int level) => Math.Min(12 + level, 30);
+    public static int MaxWordLength(int level) => Math.Min(4 + (DifficultyLevel(level) + 1) / 2, 15);
+    public static int MaxTotalLetters(int level) => Math.Min(12 + DifficultyLevel(level), 30);
 
     public async Task<LevelDto> GenerateAsync(int level, int? playerId)
     {
