@@ -22,8 +22,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  APP_DIR: /var/www/wordtiles.mehmetkarahuyuk.de
-  SERVICE: wordtiles.mehmetkarahuyuk   # sunucudaki systemd servis adı (sudoers satırıyla aynı olmalı)
+  APP_DIR: /var/www/wordfinde.de
+  SERVICE: wordfinde   # sunucudaki systemd servis adı (sudoers satırıyla aynı olmalı)
   APP_PORT: "5030"
   DATA_DIR: /var/lib/wordtiles
   BACKUP_DIR: /home/github/backups

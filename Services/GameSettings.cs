@@ -45,7 +45,7 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         new("quiz.perfectBonus", "Artikel turu", "Hepsi doğru bonusu (altın)", Kind.Int, "10", 0, 200),
         // KEL-62: alan adı koda gömülmez; yeni adrese geçerken sadece bu ayar değişir
         new("site.baseUrl", "Site", "Sitenin adresi", Kind.Text, "", 0, 200,
-            "Örnek: https://wordtiles.mehmetkarahuyuk.de (sonunda / olmadan). Canonical, paylaşım kartları, sitemap.xml ve robots.txt bunu kullanır. Boş = isteğin geldiği adres."),
+            "Örnek: https://wordfinde.de (sonunda / olmadan). Canonical, paylaşım kartları, sitemap.xml ve robots.txt bunu kullanır. Boş = isteğin geldiği adres."),
         // KEL-65: reklam ayarları (reklamlar varsayılan olarak kapalı ve test modunda)
         new("ads.enabled", "Reklam", "Reklamlar açık", Kind.Bool, "0", Help: "Ana anahtar. Kapalıyken Google'ın reklam kodu hiç yüklenmez. Açmadan önce AdSense > Gizlilik ve mesajlaşma'da AB (GDPR) izin mesajını yayınla (KEL-64)."),
         new("ads.testMode", "Reklam", "Test modu", Kind.Bool, "1", Help: "Açıkken Google test reklamı gösterir (data-adbreak-test=\"on\"), gelir ve sayım olmaz. Onay gelene kadar açık kalmalı."),

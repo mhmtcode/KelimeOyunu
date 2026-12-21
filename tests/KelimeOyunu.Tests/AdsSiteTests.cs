@@ -8,7 +8,7 @@ public class AdsSiteUnitTests
 {
     [Theory]
     [InlineData("site.baseUrl", "https://kelimeoyunu.de", true)]
-    [InlineData("site.baseUrl", "https://wordtiles.mehmetkarahuyuk.de", true)]
+    [InlineData("site.baseUrl", "https://wordfinde.de", true)]
     [InlineData("site.baseUrl", "https://kelimeoyunu.de/", false)]       // sonda / yok
     [InlineData("site.baseUrl", "https://kelimeoyunu.de/oyun", false)]   // yol yok
     [InlineData("site.baseUrl", "kelimeoyunu.de", false)]

@@ -20,6 +20,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 - KEL-45 Kelime listesi 1622'den 3627'ye çıktı (A1 709, A2 1382, B1 884, B2 652); yeni kelimelerde DTZ konusu ve isimlerde çoğul hali var
 
 ### Değişti
+- Asıl adres wordfinde.de: README'de geçiş adımları (DNS, Nginx yönlendirmeleri, Search Console, AdSense), ayar örneği güncellendi; systemd servisi `wordfinde` oldu (deploy.yml `SERVICE`, sudoers ve README güncellendi); uygulama klasörü `/var/www/wordfinde.de`
 - KEL-19 Telefon iyileştirmeleri: bölüm başı ipucu bulunan kelimenin üstünü kapatmıyor; yatay ekranda Ayarlar penceresi kesilmiyor (içi kayıyor); dar ekranda (320 px) uzun kelimenin kutuları sığacak kadar küçülüyor, sayfa taşmıyor; kısa ekranlarda karolara daha çok yer; karıştır düğmesinin dokunma alanı büyüdü
 - KEL-22 Puan sunucuda hesaplanıyor: bölüm oturumu, harf puanlarından kelime puanı, süre ve ipucu sunucu tarafından sınırlanıyor, her bölüm bir kez kaydediliyor
 - KEL-52 Kelimelerin asıl kaynağı veritabanı: panelden düzenlenen kelimeyi `kelimeler.txt` artık ezmiyor; pasif kelime (oyunda çıkmaz, sözlükte kalır); Almanca + artikel benzersizliği (`der See` / `die See`); kelimeye kaynak, konu, çoğul, örnek, tarih alanları

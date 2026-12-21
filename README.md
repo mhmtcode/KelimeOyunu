@@ -212,27 +212,50 @@ Oyun bir PWA: telefonda siteyi açıp **Uygulama olarak yükle** (Android/Chrome
 
 `index.html` başlık, açıklama, canonical, Open Graph/Twitter kartı (`icons/og-image.png`, 1200×630) ve JSON-LD (`WebApplication`) içerir. Giriş ekranındaki "Nasıl bir oyun?" metni JavaScript olmadan da okunur. `robots.txt` `/api/`'yi kapatır, `sitemap.xml` ana sayfayı listeler.
 
-**Alan adı koda gömülü değil (KEL-62).** Canonical, Open Graph/Twitter, JSON-LD, `sitemap.xml` ve `robots.txt` içindeki adres panelde **Ayarlar → Site → Sitenin adresi** ayarından gelir (`index.html` içinde `{{base}}`). Ayar boşsa isteğin geldiği adres kullanılır. Yeni alan adına geçerken:
+**Alan adı koda gömülü değil (KEL-62).** Canonical, Open Graph/Twitter, JSON-LD, `sitemap.xml` ve `robots.txt` içindeki adres panelde **Ayarlar → Site → Sitenin adresi** ayarından gelir (`index.html` içinde `{{base}}`). Ayar boşsa isteğin geldiği adres kullanılır.
 
-1. Nginx'te yeni alan adını ve sertifikayı ekle, eski adresi `301` ile yenisine yönlendir.
-2. Panelde **Sitenin adresi** = `https://yeni-alan-adi.de` (sonunda `/` yok).
-3. Search Console'a yeni adresi ekle, "Adres değişikliği" aracını kullan, yeni `sitemap.xml`'i gönder.
-4. AdSense'te yeni siteyi ekle; `ads.txt` aynı içerikle yeni adreste de açılır (ayardan geldiği için). Sunucu HTML/CSS/JS'i gzip/brotli ile sıkıştırır; `?v=` ile istenen CSS/JS 1 yıl önbellekte kalır.
+**Asıl adres: `https://wordfinde.de`.** Eski adres (`wordtiles.mehmetkarahuyuk.de`) yalnızca yönlendirme için kalır. Geçiş adımları:
+
+1. DNS: `wordfinde.de` ve `www.wordfinde.de` için A/AAAA kaydı sunucuya, sonra sertifika (`certbot --nginx -d wordfinde.de -d www.wordfinde.de`).
+2. Nginx: `wordfinde.de` asıl site (uygulamaya `proxy_pass http://127.0.0.1:5030`, `Host` ve `X-Forwarded-Proto` başlıklarıyla); `www` ve eski adres `301` ile `https://wordfinde.de` adresine yönlenir (aşağıdaki örnek).
+3. Panelde **Ayarlar → Site → Sitenin adresi** = `https://wordfinde.de` (sonunda `/` yok).
+4. Search Console'da `wordfinde.de` alan adı mülkünü DNS TXT ile doğrula, `https://wordfinde.de/sitemap.xml` gönder; eski mülkte "Adres değişikliği" aracını kullan.
+5. AdSense'te siteyi `wordfinde.de` olarak ekle (KEL-63); `ads.txt` aynı içerikle yeni adreste de açılır, ayardan geldiği için.
+
+Not: systemd servisi **`wordfinde`** (`wordfinde.service`), uygulama klasörü **`/var/www/wordfinde.de`**. Veritabanı klasörü (`/var/lib/wordtiles`) iç addır, kullanıcıya görünmez; taşınmadıkça `deploy.yml` içindeki `DATA_DIR` aynı kalır.
+
+Oyuncu oturumu tarayıcıda alan adına bağlıdır (localStorage): eski adreste oynayanlar yeni adreste **kurtarma koduyla** tekrar girer, ana ekrana eklenmiş eski uygulama da yeni adresten yeniden eklenmeli.
 
 Sunucuda bir kez yapılacaklar:
 
 ```nginx
-# http ve www → https://wordtiles.mehmetkarahuyuk.de (tek adres)
+# Asıl site: https://wordfinde.de
+server {
+    listen 443 ssl http2;
+    server_name wordfinde.de;
+    # ssl_certificate ...  (certbot ekler)
+    location / {
+        proxy_pass http://127.0.0.1:5030;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+# http, www ve eski adres → https://wordfinde.de (tek adres)
 server {
     listen 80;
-    server_name wordtiles.mehmetkarahuyuk.de www.wordtiles.mehmetkarahuyuk.de;
-    return 301 https://wordtiles.mehmetkarahuyuk.de$request_uri;
+    server_name wordfinde.de www.wordfinde.de wordtiles.mehmetkarahuyuk.de;
+    return 301 https://wordfinde.de$request_uri;
 }
-# www'nin https bloğunda da (sertifika www'yi kapsıyorsa):
-#   return 301 https://wordtiles.mehmetkarahuyuk.de$request_uri;
+server {
+    listen 443 ssl http2;
+    server_name www.wordfinde.de wordtiles.mehmetkarahuyuk.de;
+    # ssl_certificate ...  (her iki ad için geçerli sertifika)
+    return 301 https://wordfinde.de$request_uri;
+}
 ```
 
-Ardından [Google Search Console](https://search.google.com/search-console)'da alan adını DNS TXT kaydıyla doğrula ve `<sitenin adresi>/sitemap.xml` adresini gönder.
+[Google Search Console](https://search.google.com/search-console) adımları yukarıda (4).
 
 ## Reklam (KEL-62)
 
@@ -250,7 +273,7 @@ Google AdSense **H5 Games Ads** ([Ad Placement API](https://developers.google.co
 
 `/admin` adresi sadece yöneticiye açıktır. Kullanıcı adı ve şifre **repoda değil, sunucuda** (servis ayarındaki ortam değişkenlerinde) durur. Uygulama şifreyi PBKDF2-SHA256 ile özetleyerek karşılaştırır.
 
-**Sunucuda bir kez kurulum (root olarak):** servis ayarına (`sudo systemctl edit wordtiles.mehmetkarahuyuk`) iki satır ekle ve servisi yeniden başlat:
+**Sunucuda bir kez kurulum (root olarak):** servis ayarına (`sudo systemctl edit wordfinde`) iki satır ekle ve servisi yeniden başlat:
 ```ini
 [Service]
 Environment="AdminUser__Username=admin"
@@ -258,7 +281,7 @@ Environment="AdminUser__Password=<şifre>"
 ```
 Şifre boşluk veya özel karakter içeriyorsa satırı tırnak içinde yaz; `%` karakteri systemd'de `%%` olarak yazılır.
 
-Daha güvenli seçenek: şifrenin kendisi yerine özetini ver. `dotnet /var/www/wordtiles.mehmetkarahuyuk.de/KelimeOyunu.dll --hash-admin-password` ile özeti üret ve `AdminUser__Password` yerine `Environment="Admin__PasswordHash=pbkdf2-sha256.…"` yaz. (Servis ayarlarındaki ortam değişkenleri sunucudaki diğer kullanıcılar tarafından `systemctl show` ile okunabilir; özet okunsa da şifre çıkarılamaz.)
+Daha güvenli seçenek: şifrenin kendisi yerine özetini ver. `dotnet /var/www/wordfinde.de/KelimeOyunu.dll --hash-admin-password` ile özeti üret ve `AdminUser__Password` yerine `Environment="Admin__PasswordHash=pbkdf2-sha256.…"` yaz. (Servis ayarlarındaki ortam değişkenleri sunucudaki diğer kullanıcılar tarafından `systemctl show` ile okunabilir; özet okunsa da şifre çıkarılamaz.)
 
 Ayar yoksa admin girişi kapalıdır (giriş 503 döner, log'a uyarı yazılır).
 
@@ -307,13 +330,13 @@ Panelden **⬇ Excel şablonu** ile indirilebilir. Sütunlar (sıra önemli değ
 Yedekler `/var/lib/wordtiles/backups/` klasöründedir (her içe aktarmadan önce, her gece ve elle; son 14 yedek). Ayrıca otomatik yayın her deploy'dan önce `/home/github/backups/` içine yedek alır.
 
 ```bash
-sudo systemctl stop wordtiles.mehmetkarahuyuk
+sudo systemctl stop wordfinde
 cd /var/lib/wordtiles
 sudo cp kelimeoyunu.db kelimeoyunu.db.bozuk-$(date +%F-%H%M)          # mevcut hali sakla
 sudo rm -f kelimeoyunu.db-wal kelimeoyunu.db-shm
 sudo cp backups/kelimeoyunu-YYYYMMDD-HHMMSS-import.db kelimeoyunu.db    # istenen yedek
 sudo chown www-data:www-data kelimeoyunu.db && sudo chmod 660 kelimeoyunu.db
-sudo systemctl start wordtiles.mehmetkarahuyuk
+sudo systemctl start wordfinde
 curl -s http://127.0.0.1:5030/health    # → Healthy
 ```
 
@@ -390,8 +413,8 @@ location / {
 
 1. Testleri çalıştırır (`dotnet test tests/KelimeOyunu.Tests`), biri kırılırsa yayın yapılmaz, sonra `dotnet publish -c Release`
 2. Sunucudaki veritabanının yedeğini alır (`/home/github/backups`, son 10 yedek kalır)
-3. Dosyaları `rsync` ile `/var/www/wordtiles.mehmetkarahuyuk.de/` klasörüne yükler (`*.db` dosyalarına dokunmaz)
-4. `wordtiles.mehmetkarahuyuk` servisini yeniden başlatır
+3. Dosyaları `rsync` ile `/var/www/wordfinde.de/` klasörüne yükler (`*.db` dosyalarına dokunmaz)
+4. `wordfinde` servisini yeniden başlatır
 5. `http://127.0.0.1:5030/health` adresinden "Healthy" cevabını bekler, gelmezse iş kırmızı olur
 
 Veritabanı yayın klasörünün dışında, `/var/lib/wordtiles/kelimeoyunu.db` içinde durur (`ConnectionStrings__Game` ortam değişkeni ile).
@@ -410,22 +433,22 @@ sudo apt install -y rsync sqlite3
 sudo mkdir -p /var/lib/wordtiles
 sudo chown www-data:www-data /var/lib/wordtiles
 sudo chmod 2770 /var/lib/wordtiles
-sudo systemctl stop wordtiles.mehmetkarahuyuk
-sudo mv /var/www/wordtiles.mehmetkarahuyuk.de/kelimeoyunu.db* /var/lib/wordtiles/ 2>/dev/null || true
-sudo systemctl edit wordtiles.mehmetkarahuyuk
+sudo systemctl stop wordfinde
+sudo mv /var/www/wordfinde.de/kelimeoyunu.db* /var/lib/wordtiles/ 2>/dev/null || true
+sudo systemctl edit wordfinde
 #   açılan dosyaya ekle:
 #   [Service]
 #   Environment="ConnectionStrings__Game=Data Source=/var/lib/wordtiles/kelimeoyunu.db"
 #   UMask=0007
-sudo systemctl daemon-reload && sudo systemctl start wordtiles.mehmetkarahuyuk
+sudo systemctl daemon-reload && sudo systemctl start wordfinde
 curl -s http://127.0.0.1:5030/health   # → Healthy
 
 # 2) GitHub Actions kullanıcısı (sunucuda zaten var: github) → bu uygulama için izin
 usermod -aG www-data github             # veritabanı yedeğini okuyabilsin
 chmod 660 /var/lib/wordtiles/kelimeoyunu.db*
-chown -R github:www-data /var/www/wordtiles.mehmetkarahuyuk.de
-chmod -R u=rwX,g=rX,o= /var/www/wordtiles.mehmetkarahuyuk.de
-echo 'github ALL=(root) NOPASSWD: /usr/bin/systemctl restart wordtiles.mehmetkarahuyuk' > /etc/sudoers.d/github-wordtiles
+chown -R github:www-data /var/www/wordfinde.de
+chmod -R u=rwX,g=rX,o= /var/www/wordfinde.de
+echo 'github ALL=(root) NOPASSWD: /usr/bin/systemctl restart wordfinde' > /etc/sudoers.d/github-wordtiles
 chmod 440 /etc/sudoers.d/github-wordtiles
 visudo -c
 ```
@@ -435,7 +458,7 @@ Kendi bilgisayarında yeni bir anahtar üret ve açık anahtarı sunucuya koy:
 ```bash
 ssh-keygen -t ed25519 -C "github-actions-wordtiles" -f wordtiles_deploy -N ""
 # wordtiles_deploy.pub satırını sunucuda /home/github/.ssh/authorized_keys dosyasının SONUNA ekle (>>)
-ssh -i wordtiles_deploy -p <port> github@<sunucu-adresi> "systemctl is-active wordtiles.mehmetkarahuyuk"   # → active
+ssh -i wordtiles_deploy -p <port> github@<sunucu-adresi> "systemctl is-active wordfinde"   # → active
 ```
 
 GitHub → KelimeOyunu reposu → **Settings → Secrets and variables → Actions → New repository secret** (diğer projelerle aynı adlar):
@@ -448,14 +471,14 @@ GitHub → KelimeOyunu reposu → **Settings → Secrets and variables → Actio
 
 SSH portu 22 kabul edilir; sunucunun parmak izi her çalışmada `ssh-keyscan` ile alınır.
 
-**Servis adı değişirse:** `deploy.yml` içindeki `SERVICE` değeri ile sunucudaki sudoers satırı aynı olmalı.
+**Servis adı değişirse:** `deploy.yml` içindeki `SERVICE` değeri ile sunucudaki sudoers satırı aynı olmalı. Servis `wordtiles.mehmetkarahuyuk`, klasör `/var/www/wordtiles.mehmetkarahuyuk.de` iken `wordfinde` ve `/var/www/wordfinde.de` olarak değiştirildi (wordfinde.de geçişi). `APP_DIR` değişirse sudoers satırı değişmez ama klasörün sahibi `github:www-data` olmalı.
 
 **Geri alma:** Hatalı commit'i `git revert <commit>` ile geri alıp push et; workflow eski hâli yeniden yayınlar. Veritabanını geri yüklemek gerekirse:
 
 ```bash
-sudo systemctl stop wordtiles.mehmetkarahuyuk
+sudo systemctl stop wordfinde
 sudo cp /home/github/backups/kelimeoyunu-YYYYMMDD-HHMMSS.db /var/lib/wordtiles/kelimeoyunu.db
 sudo rm -f /var/lib/wordtiles/kelimeoyunu.db-wal /var/lib/wordtiles/kelimeoyunu.db-shm
 sudo chown www-data:www-data /var/lib/wordtiles/kelimeoyunu.db
-sudo systemctl start wordtiles.mehmetkarahuyuk
+sudo systemctl start wordfinde
 ```
