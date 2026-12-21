@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-64 Çerez izni (DSGVO): Google'ın TCF 2.2 izin penceresiyle uyumlu; AB'de reklam izin kararından sonra istenir, Ayarlar'da "🍪 Çerez tercihleri" ile tercih değiştirilebilir
 - KEL-65 Panelde reklam ayarları (Ayarlar → Reklam): ana anahtar (varsayılan kapalı), test modu (varsayılan açık), AdSense yayıncı kimliği, `/ads.txt` içeriği, sıklık, ödül ve banner ayarları; oyun `/api/config` ile okur
 - KEL-66 Reklam katmanı (`js/ads.js`, Google Ad Placement API): kapalıyken Google'a istek gitmez, reklam sırasında ses ve süre durur, reklam engelleyicide oyun devam eder
 - Sitenin adresi panel ayarından geliyor (Ayarlar → Site): canonical, paylaşım kartları, JSON-LD, `sitemap.xml` ve `robots.txt` alan adı değişince kod değişmeden güncellenir

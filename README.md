@@ -242,7 +242,8 @@ Google AdSense **H5 Games Ads** ([Ad Placement API](https://developers.google.co
 - `Ads.interstitial(name)` ve `Ads.rewarded(name)` her zaman bir sonuçla döner (`{shown, status}`), asla hata fırlatmaz. Reklam engelleyici, ağ hatası ya da stok yoksa oyun hemen devam eder; reklam 8 sn içinde açılmazsa beklenmez.
 - Reklam açıkken ses efektleri ve sesli okuma susar, bölüm süresi ve otomatik ipucu durur; reklam kapanınca kaldığı yerden devam eder (Ayarlar penceresiyle aynı duraklatma).
 - Service worker Google adreslerini önbelleğe almaz (başka alan adındaki istekler hiç yakalanmaz).
-- Çerez izni (DSGVO, AB) AdSense'in kendi izin penceresiyle yönetilir (KEL-64); izin penceresi kurulmadan test modu kapatılmamalı.
+- **Çerez izni (DSGVO, KEL-64):** Google'ın kendi, sertifikalı TCF 2.2 izin penceresi kullanılır. Pencereyi `adsbygoogle.js` açar: AB/AEA, İngiltere ve İsviçre'den ilk ziyarette, giriş ekranında. `ads.js` izin kararını IAB `__tcfapi` ile izler ve karar gelmeden reklam istemez (pencere 10 sn içinde gelmezse oyun beklemez). Oyuncu tercihini **Ayarlar → 🍪 Çerez tercihleri** ile değiştirebilir (`googlefc.showRevocationMessage`); bu satır sadece reklamlar açıkken görünür. Oyunun kendi verileri (localStorage: oturum anahtarı, ses ayarı) zorunlu teknik veridir, izin gerektirmez.
+- **Reklamları açmadan önce AdSense'te bir kez:** *Gizlilik ve mesajlaşma → Avrupa düzenlemeleri (GDPR)* mesajı oluştur, siteyi seç, dili Türkçe/Almanca yap, "Gizlilik ve çerez ayarları" bağlantısını ekle ve yayınla. Datenschutz sayfası (KEL-63) hazır olunca mesajda gizlilik politikası adresi olarak ver.
 - Reklamların nerede gösterileceği ayrı biletlerde: ara reklam KEL-67, ödüllü reklam KEL-68, banner KEL-69.
 
 ## Admin paneli (KEL-49 … KEL-61)

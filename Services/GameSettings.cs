@@ -47,7 +47,7 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         new("site.baseUrl", "Site", "Sitenin adresi", Kind.Text, "", 0, 200,
             "Örnek: https://wordtiles.mehmetkarahuyuk.de (sonunda / olmadan). Canonical, paylaşım kartları, sitemap.xml ve robots.txt bunu kullanır. Boş = isteğin geldiği adres."),
         // KEL-65: reklam ayarları (reklamlar varsayılan olarak kapalı ve test modunda)
-        new("ads.enabled", "Reklam", "Reklamlar açık", Kind.Bool, "0", Help: "Ana anahtar. Kapalıyken Google'ın reklam kodu hiç yüklenmez."),
+        new("ads.enabled", "Reklam", "Reklamlar açık", Kind.Bool, "0", Help: "Ana anahtar. Kapalıyken Google'ın reklam kodu hiç yüklenmez. Açmadan önce AdSense > Gizlilik ve mesajlaşma'da AB (GDPR) izin mesajını yayınla (KEL-64)."),
         new("ads.testMode", "Reklam", "Test modu", Kind.Bool, "1", Help: "Açıkken Google test reklamı gösterir (data-adbreak-test=\"on\"), gelir ve sayım olmaz. Onay gelene kadar açık kalmalı."),
         new("ads.client", "Reklam", "AdSense yayıncı kimliği", Kind.Text, "", 0, 30, "ca-pub- ile başlayan 16 haneli kimlik (AdSense > Hesap > Hesap bilgileri)."),
         new("ads.txt", "Reklam", "ads.txt içeriği", Kind.Lines, "", 0, 5000,

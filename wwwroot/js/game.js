@@ -581,6 +581,7 @@ function openSettings() {
     b.classList.toggle("active", on);
     b.setAttribute("aria-checked", on ? "true" : "false");
   });
+  $("set-privacy").classList.toggle("hidden", !Ads.canChangeConsent);   // sadece reklam ve izin penceresi varken (KEL-64)
   pauseGame("settings");
   $("settings-dialog").classList.remove("hidden");
 }
@@ -608,6 +609,10 @@ Ads.onResume(() => { Sfx.hold(false); Speech.hold(false); resumeGame("ad"); });
 $("btn-settings").addEventListener("click", openSettings);
 $("btn-acc-settings").addEventListener("click", openSettings);
 $("btn-settings-close").addEventListener("click", closeSettings);
+$("btn-privacy").addEventListener("click", () => {
+  closeSettings();   // Google penceresi Ayarlar'ın üstünde değil, sayfanın üstünde açılır
+  if (!Ads.showPrivacyOptions()) toast("Çerez tercihleri şu an açılamadı.", 3000);
+});
 $("settings-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeSettings(); });
 $("set-sound").addEventListener("change", (e) => {
   soundOn = e.target.checked;

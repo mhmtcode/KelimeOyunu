@@ -5,7 +5,10 @@
 //  * Test modunda data-adbreak-test="on": Google test reklamı gösterir, gelir/sayım olmaz.
 //  * Reklam sırasında ses ve bölüm süresi durur (Ads.onPause / Ads.onResume ile oyun bağlanır).
 //  * Reklam gelmezse (engelleyici, ağ, stok yok) oyun her zaman kaldığı yerden devam eder.
-//  * Çerez izni (DSGVO) AdSense'in kendi izin penceresiyle yönetilir (KEL-64).
+//  * Çerez izni (DSGVO, KEL-64): AdSense > "Gizlilik ve mesajlaşma" ile yayınlanan Google'ın kendi
+//    TCF 2.2 izin penceresi kullanılır. Pencereyi adsbygoogle.js kendisi açar (AB'de ilk ziyarette,
+//    giriş ekranında). Reklam, izin kararı gelmeden istenmez; tercih Ayarlar'dan değiştirilebilir.
+//    https://developers.google.com/funding-choices/fc-api-docs
 "use strict";
 
 const Ads = (() => {
@@ -19,11 +22,45 @@ const Ads = (() => {
 
   const hooks = { pause: () => {}, resume: () => {} };
 
+  // ---- İzin durumu (KEL-64) ----
+  // "unknown": henüz bilinmiyor · "not-required": AB dışı (TCF uygulanmaz) · "decided": kullanıcı seçti
+  // "no-cmp": izin penceresi yok (AdSense'te mesaj yayınlanmamış ya da engellendi)
+  let consent = "unknown";
+  let consentWaiters = [];
+  const CONSENT_WAIT_MS = 10000;
+  function setConsent(state) {
+    consent = state;
+    if (state !== "unknown") { consentWaiters.forEach((f) => f()); consentWaiters = []; }
+  }
+  function watchConsent() {
+    window.googlefc = window.googlefc || {};
+    window.googlefc.callbackQueue = window.googlefc.callbackQueue || [];
+    window.googlefc.callbackQueue.push({
+      CONSENT_DATA_READY: () => {
+        if (typeof window.__tcfapi !== "function") return setConsent("no-cmp");
+        window.__tcfapi("addEventListener", 2, (tc, ok) => {
+          if (!ok || !tc) return;
+          if (tc.gdprApplies === false) return setConsent("not-required");
+          if (tc.eventStatus === "tcloaded" || tc.eventStatus === "useractioncomplete") setConsent("decided");
+        });
+      },
+    });
+  }
+  /** İzin kararını bekler; en fazla 10 sn (pencere hiç gelmezse oyun takılmasın). */
+  function consentReady() {
+    if (consent !== "unknown") return Promise.resolve();
+    return new Promise((resolve) => {
+      consentWaiters.push(resolve);
+      setTimeout(() => { if (consent === "unknown") setConsent("no-cmp"); resolve(); }, CONSENT_WAIT_MS);
+    });
+  }
+
   function load() {
     if (loading) return loading;
     loading = new Promise((resolve) => {
       window.adsbygoogle = window.adsbygoogle || [];
       window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); };
+      watchConsent();
       const s = document.createElement("script");
       s.async = true;
       s.src = SRC + "?client=" + encodeURIComponent(cfg.client);
@@ -69,6 +106,7 @@ const Ads = (() => {
       if (!cfg.enabled || !cfg.client) return resolve({ shown: false, status: "disabled" });
       const ok = await load();
       if (!ok || failed) return resolve({ shown: false, status: "blocked" });
+      await consentReady();   // izin penceresi açıkken reklam istenmez
       let done = false, viewed = false;
       const finish = (status) => {
         if (done) return;
@@ -101,6 +139,15 @@ const Ads = (() => {
     get ready() { return ready; },
     get blocked() { return failed; },
     get showing() { return showing; },
+    get consent() { return consent; },
+    /** Çerez tercihleri değiştirilebilir mi? (Google izin penceresi yüklendiyse) */
+    get canChangeConsent() { return !!(window.googlefc && typeof window.googlefc.showRevocationMessage === "function"); },
+    /** Google izin penceresini yeniden açar (Ayarlar → Çerez tercihleri). */
+    showPrivacyOptions() {
+      if (!this.canChangeConsent) return false;
+      window.googlefc.callbackQueue.push(window.googlefc.showRevocationMessage);
+      return true;
+    },
     /** Reklam sırasında oyunu durdurup devam ettirecek fonksiyonlar. */
     onPause(fn) { hooks.pause = fn; },
     onResume(fn) { hooks.resume = fn; },

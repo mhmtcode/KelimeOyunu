@@ -296,7 +296,7 @@ body.theme-7 { --bg1: #30cfd0; --bg2: #330867; }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
 
 /* ---------- PWA: yükleme ve güncelleme (KEL-33) ---------- */
-.install-btn.hidden, .update-bar.hidden { display: none; }
+.install-btn.hidden, .update-bar.hidden, .set-row.hidden { display: none; }
 #screen-login .install-btn:not(.hidden) { display: block; margin: 0 auto 14px; }
 .btn.small { font-size: 14px; padding: 8px 14px; border-radius: 12px; }
 .update-bar {
