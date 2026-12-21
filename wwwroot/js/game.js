@@ -73,7 +73,6 @@ function signedOut(msg) {
   localStorage.removeItem(TOKEN_KEY);
   stopGame?.();
   setTheme(0);
-  loadLeaderboard();
   showLoginForm("new");
   show("login");
   if (msg) toast(msg, 3000);
@@ -144,30 +143,10 @@ function setTheme(i) {
 }
 
 // ---------------- Giriş ----------------
-// Giriş ekranındaki küçük kutu: ilk 3 + "Tümünü gör"
-async function loadLeaderboard() {
-  try {
-    const list = await api("/leaderboard?take=3");
-    const box = $("leaderboard");
-    box.replaceChildren();
-    if (!list.length) { box.style.display = "none"; return; }
-    box.style.display = "";
-    box.append(el("h2", null, "🏆 Skor tablosu"));
-    const ol = el("ol");
-    list.forEach((p) => {
-      const li = el("li");
-      li.append(el("span", null, p.name), el("b", null, `${p.score} ⭐ · Bölüm ${p.level}`));
-      ol.append(li);
-    });
-    const all = el("button", "link-btn", "Tümünü gör →");
-    all.type = "button";
-    all.addEventListener("click", () => openLeaderboard("login"));
-    box.append(ol, all);
-  } catch { /* sessiz */ }
-}
+// KEL-74: giriş ekranında skor tablosu yok; diğer oyuncuların adı ve puanı sadece giriş yapınca görünür.
 
 // ---------------- Skor tablosu (KEL-46) ----------------
-let lbPeriod = "all", lbFrom = "map";
+let lbPeriod = "all";
 const MEDALS = ["🥇", "🥈", "🥉"];
 function lbRow(r, mine) {
   const li = el("li", "lb-row" + (mine ? " mine" : ""));
@@ -201,16 +180,16 @@ async function renderLeaderboard() {
       meBar.classList.remove("hidden");
     }
   } catch (err) {
+    if (err.status === 401) { show("login"); return; }   // oturum yok ya da doldu: sessizce girişe dön
     list.replaceChildren(el("li", "empty", "Skor tablosu yüklenemedi: " + err.message));
   }
 }
-function openLeaderboard(from) {
-  lbFrom = from;
+function openLeaderboard() {
   show("lb");
   renderLeaderboard();
 }
-$("btn-lb").addEventListener("click", () => openLeaderboard("map"));
-$("btn-lb-back").addEventListener("click", () => (lbFrom === "login" || !player ? show("login") : openMap()));
+$("btn-lb").addEventListener("click", () => openLeaderboard());
+$("btn-lb-back").addEventListener("click", () => (!player ? show("login") : openMap()));
 document.querySelectorAll("#lb-period .chip").forEach((c) => c.addEventListener("click", () => {
   lbPeriod = c.dataset.p;
   document.querySelectorAll("#lb-period .chip").forEach((x) => {
@@ -1603,6 +1582,5 @@ document.addEventListener("keydown", (e) => {
       return;
     }
   }
-  loadLeaderboard();
   show("login");
 })();

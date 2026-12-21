@@ -431,8 +431,11 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
 
 // ---- Skor tablosu (KEL-46) ----
 // Sadece ad, puan, bölüm, seviye ve istatistik döner: oyuncu id'si, anahtar, kurtarma kodu ve altın asla.
-api.MapGet("/leaderboard", async (string? period, int? take, GameDbContext db, IMemoryCache cache) =>
+// KEL-74: sadece giriş yapmış oyuncular görür; oturumsuz istek 401 alır (ad/puan sızmaz)
+api.MapGet("/leaderboard", async (string? period, int? take, HttpContext ctx, GameDbContext db, IMemoryCache cache) =>
 {
+    if (await Auth.CurrentPlayerAsync(ctx, db) is null) return Results.Unauthorized();
+    ctx.Response.Headers.CacheControl = "private, no-store";
     var week = period == "week";
     var n = Math.Clamp(take ?? 10, 1, 100);
     var rows = await cache.GetOrCreateAsync($"lb:{(week ? "week" : "all")}", e =>

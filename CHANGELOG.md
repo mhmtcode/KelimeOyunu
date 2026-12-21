@@ -21,6 +21,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 - KEL-45 Kelime listesi 1622'den 3627'ye çıktı (A1 709, A2 1382, B1 884, B2 652); yeni kelimelerde DTZ konusu ve isimlerde çoğul hali var
 
 ### Değişti
+- KEL-74 Skor tablosu sadece giriş yapmış oyunculara açık: giriş ekranından kutu kalktı (yerine davet yazısı), `/api/leaderboard` oturumsuz istekte 401 döner ve önbelleğe alınmaz. Diğer oyuncuların adı ve puanı artık girişten önce görünmez.
 - Site adı Wordfinde oldu: başlık, açıklama, Open Graph/Twitter, JSON-LD (WebSite + WebApplication), hreflang, manifest adı, logo (WORD + FINDE), paylaşım görseli ve admin paneli başlıkları. Giriş ekranına DTZ B1 ve başlangıç metinleri eklendi.
 - A1 ve A2 bölümleri 2 katına çıktı: 1–20 A1, 21–40 A1–A2, 41–70 A2–B1, 71–85 B1, 86–105 B1–B2, 106–135 B2 (toplam 135 bölüm, sonra Sonsuz); kelime uzunluğu ve harf sayısı bu aşamalarda 2 kat yavaş artıyor; skor tablosundaki seviye rozeti yeni sınırlara göre. Mevcut oyuncuların bölüm numarası değişmez, 36–70. bölümler artık daha kolay kelimelerle gelir
 - Admin paneli: ağ hatasında ("Failed to fetch") okuma istekleri bir kez daha deneniyor, hata mesajı açıklayıcı

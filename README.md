@@ -147,7 +147,7 @@ Oyuncuya ait uçlar `Authorization: Bearer <token>` ister, yoksa `401` döner.
 | POST | /api/players/me/quiz/{id}/answer | `{wordId, article}` → `{ok, article, finished, correct, total, coins, points}` |
 | GET | /api/levels/{n} | bölüm üret (kilitli bölüm → `400`) |
 | POST | /api/levels/{n}/complete | bölüm sonucu kaydet; cevapta `daily` (seri ve hedef) ve `quiz` (bonus tur var mı) |
-| GET | /api/leaderboard?period=all\|week&take=50 | skor tablosu (herkese açık): `{rank, name, score, level, cefr, learnedCount, stars}`; id, anahtar ve altın dönmez |
+| GET | /api/leaderboard?period=all\|week&take=50 | skor tablosu (**sadece giriş yapmış oyuncuya**, oturumsuz 401; KEL-74): `{rank, name, score, level, cefr, learnedCount, stars}`; id, anahtar ve altın dönmez |
 | GET | /api/leaderboard/me?period=all\|week | oyuncunun kendi sırası (puanı yoksa `rank: null`) |
 | GET | /api/version | `{version, commit, buildDate}` |
 | GET | /health | `{status, version}`: veritabanı açılıyor mu |
@@ -183,13 +183,13 @@ Oyunun nasıl oynandığını görmek için (ileride yönetim panelinde gösteri
 
 ## Skor tablosu
 
-Haritadaki 🏆 **Skorlar** butonuyla (giriş ekranında ilk 3 + "Tümünü gör") açılır. Satırlarda sıra (🥇🥈🥉), ad, puan, bölüm ve oyuncunun şu anki dil seviyesi rozeti (bölüm 1–20 A1, 21–70 A2, 71–105 B1, 106+ B2) var.
+Haritadaki 🏆 **Skorlar** butonuyla açılır. **Giriş yapmamış biri skor tablosunu göremez (KEL-74):** giriş ekranında sadece "Skor tablosunu görmek için oyuna gir." yazar ve `/api/leaderboard` oturumsuz istekte 401 döner; yanıt `private, no-store` ile gelir. Satırlarda sıra (🥇🥈🥉), ad, puan, bölüm ve oyuncunun şu anki dil seviyesi rozeti (bölüm 1–20 A1, 21–70 A2, 71–105 B1, 106+ B2) var.
 
 - **Tüm zamanlar** toplam puana, **Bu hafta** pazartesi 00:00'dan (Almanya saati) beri kazanılan puana göre sıralar. Haftalık puan `ScoreEvents` tablosunda tutulur; tablo ilk açıldığında eski bölüm sonuçlarından doldurulur.
 - Eşitlikte: puan ↓, bölüm ↓, kayıt tarihi ↑. Hiç puanı olmayan oyuncu listelenmez.
 - Oyuncu ilk 50'de değilse kendi sırası altta sabit satırda, kendi satırı her zaman sarı görünür.
 - Sonuç 30 sn önbellekte tutulur, bölüm bitince önbellek temizlenir.
-- İsimler herkese görünür olduğu için kayıt ve isim değişikliğinde basit bir küfür filtresi var (`Auth.IsOffensive`).
+- İsimler giriş yapmış tüm oyunculara görünür olduğu için kayıt ve isim değişikliğinde basit bir küfür filtresi var (`Auth.IsOffensive`).
 
 ## Sürüm
 
