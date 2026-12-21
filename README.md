@@ -211,7 +211,7 @@ Oyun bir PWA: telefonda siteyi açıp **Uygulama olarak yükle** (Android/Chrome
 
 ## SEO
 
-`index.html` başlık, açıklama, canonical, Open Graph/Twitter kartı (`icons/og-image.png`, 1200×630) ve JSON-LD (`WebApplication`) içerir. Giriş ekranındaki "Nasıl bir oyun?" metni JavaScript olmadan da okunur. `robots.txt` `/api/`'yi kapatır, `sitemap.xml` ana sayfayı listeler.
+Site adı **Wordfinde** (wordfinde.de). `index.html` başlık, açıklama, canonical, hreflang, Open Graph/Twitter kartı (`icons/og-image.png`, 1200×630) ve JSON-LD (`WebSite` + `WebApplication`) içerir. Giriş ekranındaki "Nasıl bir oyun?", "DTZ B1 sınavına hazırlık" ve "Nasıl başlarım?" metinleri JavaScript olmadan da okunur (arama motorları için anahtar kelimeler: Almanca kelime oyunu, DTZ B1, artikel). Logo `WORD` karoları ve `FINDE` yazısıdır; manifest adı da Wordfinde. `robots.txt` `/api/`'yi kapatır, `sitemap.xml` ana sayfayı listeler.
 
 **Alan adı koda gömülü değil (KEL-62).** Canonical, Open Graph/Twitter, JSON-LD, `sitemap.xml` ve `robots.txt` içindeki adres panelde **Ayarlar → Site → Sitenin adresi** ayarından gelir (`index.html` içinde `{{base}}`). Ayar boşsa isteğin geldiği adres kullanılır.
 

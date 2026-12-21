@@ -1,7 +1,7 @@
 {
-  "name": "KelimeOyunu · Almanca kelime öğren",
-  "short_name": "KelimeOyunu",
-  "description": "Almanca kelimeleri oynayarak öğren: A1–B2, DTZ, artikel ve Türkçe anlamlarıyla.",
+  "name": "Wordfinde · Almanca kelime oyunu",
+  "short_name": "Wordfinde",
+  "description": "Almanca kelimeleri oynayarak öğren: A1–B2, DTZ B1, artikel ve Türkçe anlamlarıyla.",
   "id": "/",
   "start_url": "/?source=pwa",
   "scope": "/",
