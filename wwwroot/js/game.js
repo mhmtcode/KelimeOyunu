@@ -703,6 +703,8 @@ function renderSlots() {
   box.classList.toggle("small", maxLen > 7 && maxLen <= 9);
   box.classList.toggle("tiny", maxLen > 9 && maxLen <= 12);
   box.classList.toggle("micro", maxLen > 12);
+  box.classList.remove("fit");
+  box.style.removeProperty("--bw");
 
   G.words.forEach((w) => {
     const slot = el("div", "slot");
@@ -727,6 +729,7 @@ function renderSlots() {
     }
     box.append(slot);
   });
+  fitSlots();
 }
 
 // ---- Karo yerleşimi ----
@@ -936,7 +939,8 @@ function tileSize() {
   const availH = vh - top - below - 2 * pad - 8; // 8: karo gölgesi
   const byH = availH / (rows * TILE_RATIO + GAP_RATIO * (rows - 1));
 
-  const tw = Math.max(TILE_MIN, Math.floor(Math.min(byW, byH, TILE_MAX)));
+  const min = vh < 620 ? 36 : TILE_MIN;   // KEL-19: çok kısa ekranda (iPhone SE 1) sayfa taşmasın
+  const tw = Math.max(min, Math.floor(Math.min(byW, byH, TILE_MAX)));
   return { tw, th: Math.round(tw * TILE_RATIO), gap: Math.max(4, Math.round(tw * GAP_RATIO)), pad };
 }
 
@@ -1210,6 +1214,7 @@ function nextPopup() {
   G.popupBusy = true;
   const { w, pts } = item;
   const p = $("word-popup");
+  $("toast").classList.add("hidden");   // KEL-19: bölüm başı ipucu bulunan kelimenin üstünü kapatmasın
   p.className = "word-popup " + (w.article || w.type);
   $("wp-cefr").textContent = w.cefr + (w.isHard ? " · zorlandığın kelime 💪" : w.isReview ? " · tekrar" : " · yeni kelime");
   const art = $("wp-article");
@@ -1399,12 +1404,31 @@ function confetti() {
   }
 }
 
+// KEL-19: en uzun kelimenin kutuları dar ekrana sığmazsa kutuları o satıra sığacak kadar küçült
+function fitSlots() {
+  const box = $("slots");
+  box.classList.remove("fit");
+  box.style.removeProperty("--bw");
+  const rows = [...box.querySelectorAll(".slot-row")];
+  if (!rows.length) return;
+  const avail = box.clientWidth;
+  const widest = rows.reduce((a, r) => (r.scrollWidth > a.scrollWidth ? r : a));
+  if (widest.scrollWidth <= avail) return;
+  const n = widest.querySelectorAll(".box").length;
+  const boxW = widest.querySelector(".box").offsetWidth;
+  const gap = parseFloat(getComputedStyle(widest).columnGap) || 0;
+  const others = widest.scrollWidth - n * boxW - (n - 1) * gap;   // artikel, seviye etiketi
+  const bw = Math.max(14, Math.floor((avail - others - (n - 1) * 2 - 4) / n));
+  box.style.setProperty("--bw", bw + "px");
+  box.classList.add("fit");
+}
+
 // Ekran boyutu değişince karoları yeniden ölçekle (döndürme, iOS adres çubuğu, pencere)
 let resizeRaf = 0;
 function onViewportChange() {
   cancelAnimationFrame(resizeRaf);
   resizeRaf = requestAnimationFrame(() => {
-    if (G && $("screen-game").classList.contains("active") && !drag) { renderTiles(); renderCurrent(); }
+    if (G && $("screen-game").classList.contains("active") && !drag) { fitSlots(); renderTiles(); renderCurrent(); }
   });
 }
 window.addEventListener("resize", onViewportChange);

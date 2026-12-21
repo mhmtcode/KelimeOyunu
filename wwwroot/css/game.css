@@ -525,3 +525,37 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
 #quiz-list .ok { color: var(--das); font-weight: 800; }
 .quiz-word .art-q { color: #c9bfd9; }
 .daily-or { font-size: 11px; font-weight: 800; opacity: 0.8; margin: -2px 0 -2px 30px; }
+
+/* ---------- KEL-19: telefon ve dokunmatik iyileştirmeleri ---------- */
+/* Uzun kelime dar ekrana sığmıyorsa kutular JS'in hesapladığı boyuta iner (fitSlots) */
+.slots.fit .slot-row { gap: 2px; }
+.slots.fit .box { width: var(--bw); height: calc(var(--bw) * 1.35); font-size: calc(var(--bw) * 0.7); border-radius: 4px; }
+/* Pencereler kısa/yatay ekranda kesilmesin, içi kaydırılsın */
+.overlay > .card { max-height: calc(100dvh - 28px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+/* "Bölüm 40" iki satıra bölünmesin */
+.level-no { white-space: nowrap; }
+@media (max-width: 360px) {
+  #screen-game .level-no { font-size: 17px; }
+  #screen-game .stage { font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+  #screen-game .pill { padding: 5px 9px; font-size: 14px; }
+}
+@media (max-width: 340px) {
+  #screen-game .lvl-word { display: none; }   /* çok dar ekranda sadece bölüm numarası */
+}
+/* Karıştır düğmesi 38 px görünür, dokunma alanı 48 px */
+.shuffle-btn::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; }
+/* Çok kısa ekranlar (iPhone SE 1, küçük Android): karolara yer aç */
+@media (max-height: 620px) {
+  #screen-game .topbar { margin-bottom: 4px; }
+  #screen-game .progress { margin-bottom: 8px; height: 8px; }
+  #screen-game .slots { gap: 3px; }
+  #screen-game .slot-clue { font-size: 12px; padding: 1px 8px; }
+  #screen-game .current-wrap { height: 40px; margin: 4px 0 2px; }
+  #screen-game .current { min-height: 34px; font-size: 22px; }
+  #screen-game .actions { margin-top: 6px; }
+  #screen-game .action { min-height: 44px; }
+}
+/* Yatay telefon: bölüm başı ipucu kelimelerin üstünü değil, alt kısmı kaplasın */
+@media (orientation: landscape) and (max-height: 540px) {
+  .toast { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 60vw; }
+}
