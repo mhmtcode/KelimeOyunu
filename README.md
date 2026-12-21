@@ -268,6 +268,7 @@ Google AdSense **H5 Games Ads** ([Ad Placement API](https://developers.google.co
 - Service worker Google adreslerini önbelleğe almaz (başka alan adındaki istekler hiç yakalanmaz).
 - **Çerez izni (DSGVO, KEL-64):** Google'ın kendi, sertifikalı TCF 2.2 izin penceresi kullanılır. Pencereyi `adsbygoogle.js` açar: AB/AEA, İngiltere ve İsviçre'den ilk ziyarette, giriş ekranında. `ads.js` izin kararını IAB `__tcfapi` ile izler ve karar gelmeden reklam istemez (pencere 10 sn içinde gelmezse oyun beklemez). Oyuncu tercihini **Ayarlar → 🍪 Çerez tercihleri** ile değiştirebilir (`googlefc.showRevocationMessage`); bu satır sadece reklamlar açıkken görünür. Oyunun kendi verileri (localStorage: oturum anahtarı, ses ayarı) zorunlu teknik veridir, izin gerektirmez.
 - **Reklamları açmadan önce AdSense'te bir kez:** *Gizlilik ve mesajlaşma → Avrupa düzenlemeleri (GDPR)* mesajı oluştur, siteyi seç, dili Türkçe/Almanca yap, "Gizlilik ve çerez ayarları" bağlantısını ekle ve yayınla. Datenschutz sayfası (KEL-63) hazır olunca mesajda gizlilik politikası adresi olarak ver.
+- **Impressum ve Datenschutz (KEL-63):** `/impressum` ve `/datenschutz` sayfaları sunucuda üretilir (`Services/LegalPages.cs`), kişisel bilgiler koda yazılmaz: panelde *Ayarlar → Impressum* (ad, adres, e-posta, isteğe bağlı telefon/ek bilgi/hosting). Metin Almancadır, başında kısa Türkçe özet vardır. Reklamlar açıksa Datenschutz'da Google AdSense ve çerez izni bölümü görünür, kapalıysa "reklam yok" yazar. İstatistik saklama süresi `Stats:RetentionDays` değerinden gelir. Giriş ekranının altında ve Ayarlar penceresinde bağlantıları var, sitemap'te listelenir. **Gerçek veri akışı değişirse (yeni veri, yeni servis) `LegalPages.cs` ve `Updated` tarihi de güncellenmeli.** AdSense GDPR mesajında gizlilik politikası adresi olarak `https://wordfinde.de/datenschutz` verilir.
 - Reklamların nerede gösterileceği ayrı biletlerde: ara reklam KEL-67, ödüllü reklam KEL-68, banner KEL-69.
 
 ## Admin paneli (KEL-49 … KEL-61)
@@ -371,6 +372,9 @@ Sadece bir içe aktarmayı geri almak için yedek gerekmez: **İçe aktar → Y�
 | Test modu | Açık | `data-adbreak-test="on"`: Google test reklamı, gelir yok. AdSense onayı gelene kadar açık kalmalı |
 | AdSense yayıncı kimliği | (boş) | `ca-pub-` + 16 rakam; girilince sayfaya `google-adsense-account` etiketi de eklenir (site doğrulaması) |
 | ads.txt içeriği | (boş) | `/ads.txt` adresinde yayınlanır; boşsa 404 |
+| Impressum: ad, adres, e-posta | (boş) | `/impressum` ve `/datenschutz` bu alanlardan üretilir (KEL-63). Üçü dolmadan sayfalarda uyarı görünür ve arama motorlarına kapalıdır (`noindex`) |
+| Impressum: telefon, ek bilgiler | (boş) | İsteğe bağlı (USt-IdNr. vb.) |
+| Sunucu (hosting) sağlayıcısı | (boş) | Datenschutz'da yazılır |
 | Reklamsız ilk bölümler | 10 | Yeni oyuncu bu bölüme kadar ara reklam görmez (KEL-67) |
 | Ara reklam sıklığı | 3 | Her N bölümde en fazla bir ara reklam (KEL-67) |
 | İki ara reklam arası en az | 4 dk | (KEL-67) |

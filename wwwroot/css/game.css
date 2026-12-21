@@ -559,3 +559,7 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
 @media (orientation: landscape) and (max-height: 540px) {
   .toast { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 60vw; }
 }
+
+/* Impressum / Datenschutz bağlantıları (KEL-63) */
+.legal-links { text-align: center; font-size: 13px; margin: 10px 0 4px; opacity: 0.9; }
+.legal-links a { color: inherit; text-decoration: underline; }

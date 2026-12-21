@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-63 Impressum ve Datenschutz sayfaları (`/impressum`, `/datenschutz`): ad, adres ve e-posta panelden girilir (Ayarlar → Impressum), metin Almanca + kısa Türkçe özet; Cloudflare, oyuncu verileri, istatistikler ve (reklam açıksa) Google AdSense/çerez izni anlatılır. Giriş ekranı ve Ayarlar'da bağlantı, sitemap'te kayıt; zorunlu alanlar boşken sayfa `noindex` ve uyarılı.
 - KEL-64 Çerez izni (DSGVO): Google'ın TCF 2.2 izin penceresiyle uyumlu; AB'de reklam izin kararından sonra istenir, Ayarlar'da "🍪 Çerez tercihleri" ile tercih değiştirilebilir
 - KEL-65 Panelde reklam ayarları (Ayarlar → Reklam): ana anahtar (varsayılan kapalı), test modu (varsayılan açık), AdSense yayıncı kimliği, `/ads.txt` içeriği, sıklık, ödül ve banner ayarları; oyun `/api/config` ile okur
 - KEL-66 Reklam katmanı (`js/ads.js`, Google Ad Placement API): kapalıyken Google'a istek gitmez, reklam sırasında ses ve süre durur, reklam engelleyicide oyun devam eder

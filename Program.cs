@@ -75,7 +75,8 @@ app.Use(async (ctx, next) =>
     var file = path switch
     {
         "/" or "/index.html" => "index.html", "/sw.js" => "sw.js",
-        "/robots.txt" => "robots", "/sitemap.xml" => "sitemap", "/ads.txt" => "ads", _ => null,
+        "/robots.txt" => "robots", "/sitemap.xml" => "sitemap", "/ads.txt" => "ads",
+        "/impressum" => "impressum", "/datenschutz" => "datenschutz", _ => null,
     };
     if (file is null || !HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method)) { await next(); return; }
     var s = ctx.RequestServices.GetRequiredService<GameSettings>();
@@ -96,6 +97,12 @@ app.Use(async (ctx, next) =>
             if (txt.Length == 0) { ctx.Response.StatusCode = 404; return; }
             ctx.Response.ContentType = "text/plain; charset=utf-8";
             await ctx.Response.WriteAsync(txt + "\n");
+            return;
+        case "impressum":
+        case "datenschutz":
+            ctx.Response.ContentType = "text/html; charset=utf-8";
+            var retention = Math.Max(7, ctx.RequestServices.GetRequiredService<IConfiguration>().GetValue("Stats:RetentionDays", 180));
+            await ctx.Response.WriteAsync(file == "impressum" ? LegalPages.Impressum(s, baseUrl) : LegalPages.Datenschutz(s, baseUrl, retention));
             return;
     }
     ctx.Response.ContentType = file == "sw.js" ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8";
@@ -580,6 +587,16 @@ static class SiteFiles
             <lastmod>{lastMod:yyyy-MM-dd}</lastmod>
             <changefreq>weekly</changefreq>
             <priority>1.0</priority>
+          </url>
+          <url>
+            <loc>{baseUrl}/impressum</loc>
+            <changefreq>yearly</changefreq>
+            <priority>0.2</priority>
+          </url>
+          <url>
+            <loc>{baseUrl}/datenschutz</loc>
+            <changefreq>yearly</changefreq>
+            <priority>0.2</priority>
           </url>
         </urlset>
 

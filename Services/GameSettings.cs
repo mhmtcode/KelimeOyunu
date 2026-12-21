@@ -59,6 +59,13 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         new("ads.rewardCoins", "Reklam", "Ödüllü reklam altını", Kind.Int, "20", 1, 500),
         new("ads.rewardDailyLimit", "Reklam", "Günde en fazla ödüllü reklam", Kind.Int, "5", 0, 50),
         new("ads.bannerEnabled", "Reklam", "Banner (harita ve sözlükte)", Kind.Bool, "0"),
+        // KEL-63: Impressum / Datenschutz bilgileri (koda yazılmaz, /impressum ve /datenschutz sayfaları bunlardan üretilir)
+        new("legal.name", "Impressum", "Ad soyad (veya firma)", Kind.Text, "", 0, 120, "Impressum'da görünen sağlayıcı adı. Almanya'da zorunlu."),
+        new("legal.address", "Impressum", "Posta adresi", Kind.Lines, "", 0, 300, "Sokak ve numara, posta kodu ve şehir, ülke (satır satır). Posta kutusu olmaz, çağrılabilir bir adres gerekir."),
+        new("legal.email", "Impressum", "İletişim e-postası", Kind.Text, "", 0, 120, "Impressum ve Datenschutz'da görünür; veri silme istekleri de buraya gelir."),
+        new("legal.phone", "Impressum", "Telefon (isteğe bağlı)", Kind.Text, "", 0, 40, "Hukuk için e-posta yeterli sayılabilir; telefon yazarsan görünür."),
+        new("legal.extra", "Impressum", "Ek bilgiler (isteğe bağlı)", Kind.Lines, "", 0, 600, "Örnek: USt-IdNr., ticaret sicili. Boş bırakılabilir."),
+        new("legal.hosting", "Impressum", "Sunucu (hosting) sağlayıcısı", Kind.Text, "", 0, 200, "Datenschutz'da yazılır. Örnek: Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen."),
         new("announcement", "Duyuru", "Duyuru / bakım mesajı", Kind.Text, "", 0, 200, "Oyunun üstünde gösterilir. Boş bırakılırsa görünmez."),
     ];
 
@@ -115,6 +122,8 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
                 if (value.Length == 0) return null;
                 if (d.Key == "site.baseUrl" && !IsBaseUrl(value))
                     return "Tam adres olmalı: https://alanadi.de (yol, ? ve # olmadan, sonunda / yok).";
+                if (d.Key == "legal.email" && !System.Text.RegularExpressions.Regex.IsMatch(value, @"^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]{2,}$"))
+                    return "Geçerli bir e-posta adresi olmalı (ör. ad@alanadi.de).";
                 if (d.Key == "ads.client" && !System.Text.RegularExpressions.Regex.IsMatch(value, @"^ca-pub-\d{16}$"))
                     return "ca-pub- ve 16 rakam olmalı (ör. ca-pub-1234567890123456).";
                 return null;
