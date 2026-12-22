@@ -48,7 +48,9 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         new("kind.listenEvery", "Özel bölümler", "🎧 Dinle ve bul sıklığı", Kind.Int, "4", 0, 50, "Her N bölümde bir: kelime sesli okunur, anlamı yazmaz. 0 = kapalı."),
         new("kind.articleEvery", "Özel bölümler", "🎨 Artikel avı sıklığı", Kind.Int, "7", 0, 50, "Her N bölümde bir: bulunan ismin artikeli de seçilir, doğruysa kelime puanı iki kat. 0 = kapalı."),
         new("kind.examEvery", "Özel bölümler", "👑 Sınav sıklığı", Kind.Int, "10", 0, 50, "Her N bölümde bir: son 10 bölümde zorlanılan kelimeler. 0 = kapalı."),
-        new("kind.bonusCoins", "Özel bölümler", "Özel bölüm ödülü (altın)", Kind.Int, "10", 0, 1000, "Dinleme ve artikel bölümü ilk kez bitirilince."),
+        new("kind.speedEvery", "Özel bölümler", "⏱️ Hız bölümü sıklığı", Kind.Int, "9", 0, 50, "Her N bölümde bir: kısa kelimeler ve geri sayım. Süre bitince ceza yok, sadece ödül kaçar. 0 = kapalı."),
+        new("kind.speedSeconds", "Özel bölümler", "Hız bölümü: kelime başına saniye", Kind.Int, "15", 5, 120, "Geri sayım = kelime sayısı × bu süre."),
+        new("kind.bonusCoins", "Özel bölümler", "Özel bölüm ödülü (altın)", Kind.Int, "10", 0, 1000, "Dinleme ve artikel bölümü ilk kez, hız bölümü ilk kez zamanında bitirilince."),
         new("kind.examChest", "Özel bölümler", "Sınav sandığı (altın)", Kind.Int, "60", 0, 5000, "Sınav bölümü ilk kez bitirilince."),
         new("daily.levels", "Günlük hedef", "🥉 Bronz: bölüm", Kind.Int, "3", 1, 20, "Bronz ödül: bu kadar bölüm bitirmek ya da aşağıdaki kadar kelime bulmak (hangisi önce olursa)."),
         new("daily.words", "Günlük hedef", "🥉 Bronz: kelime", Kind.Int, "15", 1, 200, "Bronz ödül için bir günde bulunacak kelime sayısı (bölüm hedefinin alternatifi)."),
@@ -200,11 +202,13 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
     public int MaxTotalLetters(int level) => LevelGenerator.LetterBudget(level, WordCountFor(level), Int("level.totalLettersMax"));
 
     /// <summary>KEL-82: bölümün türü (<see cref="LevelKinds"/>).</summary>
-    public string KindOf(int level) => LevelKinds.Of(level, Int("kind.listenEvery"), Int("kind.articleEvery"), Int("kind.examEvery"));
+    public string KindOf(int level) => LevelKinds.Of(level, Int("kind.listenEvery"), Int("kind.articleEvery"), Int("kind.examEvery"), Int("kind.speedEvery"));
+    /// <summary>KEL-105: hız bölümünün geri sayımı (saniye).</summary>
+    public int SpeedLimit(int words) => words * Int("kind.speedSeconds");
     public int KindReward(string kind) => kind switch
     {
         LevelKinds.Exam => Int("kind.examChest"),
-        LevelKinds.Listen or LevelKinds.Article => Int("kind.bonusCoins"),
+        LevelKinds.Listen or LevelKinds.Article or LevelKinds.Speed => Int("kind.bonusCoins"),
         _ => 0,
     };
 

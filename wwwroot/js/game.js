@@ -41,12 +41,13 @@ const KINDS = {
   listen: { icon: "🎧", short: "Dinle", name: "Dinle ve bul", intro: "🎧 Dinle ve bul: 🔊 işaretine dokun, duyduğun kelimeyi yaz." },
   article: { icon: "🎨", short: "Artikel", name: "Artikel avı", intro: "🎨 Artikel avı: kelimeyi bul, sonra der, die ya da das seç. Doğruysa puan iki kat!" },
   puzzle: { icon: "📅", short: "Günün bulmacası", name: "Günün bulmacası", intro: "📅 Bugün herkese aynı 5 kelime. Tek deneme, süre işliyor!" },   // KEL-86
+  speed: { icon: "⏱️", short: "Hız", name: "Hız bölümü", intro: "⏱️ Hız bölümü: süre bitmeden kelimeleri bul, ödülü kap. Süre biterse ceza yok!" },   // KEL-105
   exam: { icon: "👑", short: "Sınav", name: "Sınav", intro: "👑 Sınav: son bölümlerde zorlandığın kelimeler. Bitirince sandık senin!" },
 };
-let KIND_EVERY = { listen: 0, article: 0, exam: 0, from: 4 };
+let KIND_EVERY = { listen: 0, article: 0, exam: 0, speed: 0, from: 4 };
 function kindOf(n) {
   if (n < KIND_EVERY.from) return null;
-  return ["exam", "article", "listen"].find((k) => KIND_EVERY[k] > 0 && n % KIND_EVERY[k] === 0) || null;
+  return ["exam", "article", "listen", "speed"].find((k) => KIND_EVERY[k] > 0 && n % KIND_EVERY[k] === 0) || null;
 }
 
 // Üst çubukta büyük sayılar başlığın yerini kaplamasın: 11 432 → "11,4 B" (bin), 1 250 000 → "1,2 M" (KEL-89)
@@ -1618,6 +1619,9 @@ function beginGame(data, n) {
   const kind = KINDS[G.kind];
   $("g-stage").textContent = kind ? `${kind.icon} ${kind.short}` : data.stage;
   $("screen-game").classList.toggle("listen", G.kind === "listen");
+  $("g-stage").classList.remove("hurry");
+  $("g-stage").classList.toggle("count", !!data.timeLimit);
+  showCountdown();
   setPill("g-coins", player.coins);
   updateScore();
   show("game");
@@ -2425,10 +2429,23 @@ function resetIdle() {
 }
 
 // Oyuncu uzun süre ilerleme kaydedemezse ücretsiz otomatik ipucu
+// Hız bölümü (KEL-105): kalan süre başlığın altında durur, karolardan yer almaz. Bitince sadece ödül kaçar.
+function showCountdown() {
+  if (!G?.data.timeLimit) return;
+  const left = Math.ceil(G.data.timeLimit - (Date.now() - G.start) / 1000);
+  $("g-stage").textContent = left > 0 ? "⏱️ " + clock(left * 1000) : "⏱️ 0:00";
+  $("g-stage").classList.toggle("hurry", left > 0 && left <= 10);
+  if (left <= 0 && !G.timeUp) {
+    G.timeUp = true;
+    toast("Süre doldu, sorun değil! Bölümü rahatça bitir 👍", 3000);
+  }
+}
+
 function tick() {
   if (!G || G.done || G.pausedAt || G.asking) return;
   const now = Date.now();
   if (G.puzzleStart) $("g-stage").textContent = "⏱️ " + clock(now - G.puzzleStart);
+  showCountdown();
   const idle = now - G.lastProgress;
   if (idle > 15000) $("btn-letter").classList.add("attention");
   if (now >= G.nextAutoHint) {
@@ -2565,9 +2582,10 @@ function showLevelDone(res) {
     $("d-bonus").textContent = r.levelBonus + r.stars * 20;
     $("d-speed").textContent = r.speedBonus;
     $("d-coins").textContent = "+" + r.coinsEarned + " 🪙";
-    $("d-kind-row").classList.toggle("hidden", !r.kindReward);
-    $("d-kind-label").textContent = r.kind === "exam" ? "👑 Sınav sandığı" : `${KINDS[r.kind]?.icon || ""} Özel bölüm ödülü`;
-    $("d-kind").textContent = "+" + r.kindReward + " 🪙";
+    const late = r.kind === "speed" && r.retry;   // ödül daha önce alındıysa satır görünmez
+    $("d-kind-row").classList.toggle("hidden", !r.kindReward && !late);
+    $("d-kind-label").textContent = r.kind === "exam" ? "👑 Sınav sandığı" : late ? "⏱️ Süre doldu, ödül için tekrar dene" : r.kind === "speed" ? "⏱️ Zamanında bitirdin" : `${KINDS[r.kind]?.icon || ""} Özel bölüm ödülü`;
+    $("d-kind").textContent = late ? "" : "+" + r.kindReward + " 🪙";
   }
   $("star-rules").replaceChildren(...(res.r ? starRules(r) : []));
   $("d-total").textContent = r.score ?? "";

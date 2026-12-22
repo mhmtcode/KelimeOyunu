@@ -9,7 +9,8 @@ public record LevelWordDto(int Id, string Cefr, string? Article, string German, 
                            string[] Letters, bool IsReview, bool IsHard, bool ShowMeaning);
 public record LevelDto(int Level, string Stage, int ThemeIndex, bool ShowClues,
                        Dictionary<string, int> Mix, List<LevelWordDto> Words, List<TileDto> Tiles,
-                       string? SessionId = null, string Kind = LevelKinds.Normal);
+                       string? SessionId = null, string Kind = LevelKinds.Normal,
+                       int? TimeLimit = null);
 
 /// <summary>
 /// Bölüm üretici. Bölüm numarası büyüdükçe:
@@ -122,6 +123,7 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
         var maxTotal = settings.MaxTotalLetters(level);
 
         var kind = settings.KindOf(level);   // KEL-82
+        if (kind == LevelKinds.Speed) maxLen = Math.Min(maxLen, LevelKinds.SpeedMaxLetters);   // KEL-105
         var topics = Worlds.Of(level)?.Topics ?? [];   // KEL-83
         var topicPercent = settings.Int("level.topicPercent");
 
@@ -211,11 +213,12 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
         var words = chosen.Select(w => new LevelWordDto(w.Id, w.Cefr, w.Article, w.German, w.Turkish, w.Type,
                                                          ToLetters(w.German), learned.ContainsKey(w.Id),
                                                          learned.TryGetValue(w.Id, out var lw) && lw.Box == 0,
-                                                         kind != LevelKinds.Listen && settings.ShowsMeaning(level, !learned.ContainsKey(w.Id)))).ToList();
+                                                         kind == LevelKinds.Speed || (kind != LevelKinds.Listen && settings.ShowsMeaning(level, !learned.ContainsKey(w.Id))))).ToList();
 
         var letters = words.SelectMany(w => w.Letters).OrderBy(_ => rng.Next()).ToList();
         var tiles = letters.Select((l, i) => new TileDto(i, l, PointsFor(l))).ToList();
 
-        return new LevelDto(level, StageName(level), ThemeOf(level), words.All(w => w.ShowMeaning), mix, words, tiles, Kind: kind);
+        return new LevelDto(level, StageName(level), ThemeOf(level), words.All(w => w.ShowMeaning), mix, words, tiles, Kind: kind,
+                            TimeLimit: kind == LevelKinds.Speed ? settings.SpeedLimit(words.Count) : null);
     }
 }

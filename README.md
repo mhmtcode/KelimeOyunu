@@ -50,15 +50,16 @@ Tarayıcıda: http://localhost:5080
 - Mantık: `Services/SpacedRepetition.cs`. Eski bir `kelimeoyunu.db` varsa yeni sütunlar açılışta `Data/DbUpgrader.cs` ile eklenir, ilerleme kaybolmaz.
 
 ## Özel bölümler (KEL-82)
-4. bölümden sonra bazı bölümler farklı oynanır. Haritada simgesi görünür, türü sunucu belirler (`Services/LevelKinds.cs`). Çakışırsa sıra: sınav, artikel avı, dinle.
+4. bölümden sonra bazı bölümler farklı oynanır. Haritada simgesi görünür, türü sunucu belirler (`Services/LevelKinds.cs`). Çakışırsa sıra: sınav, artikel avı, dinle, hız.
 
 | Tür | Varsayılan | Kural |
 |---|---|---|
 | 🎧 Dinle ve bul | her 4 bölümde bir | Anlam yazmaz, 🔊 ile kelimeyi duyarsın. Ses açamıyorsan **Okuyarak oyna** anlamları ücretsiz açar (hatırlama bonusu verilmez). |
 | 🎨 Artikel avı | her 7 bölümde bir | Sadece isimler. Kelimeyi bulunca der / die / das seçersin: doğruysa kelimenin puanı iki kat, yanlışsa kelime tekrar listesine girer. |
+| ⏱️ Hız bölümü (KEL-105) | her 9 bölümde bir | En fazla 5 harfli kelimeler, anlamları yazar. Kelime başına 15 sn geri sayım başlıkta görünür. Süre bitince ceza yok, sadece ödül kaçar; bölüm yeniden oynanıp bir kez kazanılabilir. |
 | 👑 Sınav | her 10 bölümde bir | Son 10 bölümdeki kelimelerden en çok zorlandıkların gelir, bitince sandık açılır. |
 
-İlk bitirişte dinle ve artikel avı 10, sınav 60 🪙 verir. Sıklıklar ve ödüller panelden değişir (Oyun ayarları → Özel bölümler, 0 = kapalı). Tür bazında oynanma ve yarım bırakma: panel → İstatistik → **Bölüm türleri**.
+İlk bitirişte dinle ve artikel avı, ilk zamanında bitirişte hız bölümü 10, sınav 60 🪙 verir. Sıklıklar ve ödüller panelden değişir (Oyun ayarları → Özel bölümler, 0 = kapalı). Tür bazında oynanma ve yarım bırakma: panel → İstatistik → **Bölüm türleri**.
 
 ## Artikel bonus turu (KEL-17)
 - Her **5 bölümde bir** (5, 10, 15 …) bölüm sonunda **🎁 Bonus tur** düğmesi çıkar: o ana kadar bulduğun isimlerden 5 tanesi için **der / die / das** seçersin.

@@ -22,9 +22,9 @@ public class LevelKindTests(TestApp app)
 
     private static List<JsonElement> Words(JsonElement level) => level.GetProperty("words").EnumerateArray().ToList();
 
-    private static async Task<JsonElement> Finish(HttpClient c, int level, JsonElement dto, Func<JsonElement, string?>? article = null, bool muted = false)
+    private static async Task<JsonElement> Finish(HttpClient c, int level, JsonElement dto, Func<JsonElement, string?>? article = null, bool muted = false, int firstMs = 10)
     {
-        var results = Words(dto).Select((w, i) => new { wordId = w.GetProperty("id").GetInt32(), hinted = false, seconds = 1, solvedAtMs = 10 + i, article = article?.Invoke(w) });
+        var results = Words(dto).Select((w, i) => new { wordId = w.GetProperty("id").GetInt32(), hinted = false, seconds = 1, solvedAtMs = firstMs + i, article = article?.Invoke(w) });
         var r = await c.PostAsJsonAsync($"/api/levels/{level}/complete", new { sessionId = dto.GetProperty("sessionId").GetString(), hintsUsed = 0, seconds = 5, results, muted });
         return await r.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>();
     }
@@ -32,10 +32,10 @@ public class LevelKindTests(TestApp app)
     [Fact]
     public void First_twenty_levels_have_all_kinds()
     {
-        var kinds = Enumerable.Range(1, 20).Select(l => LevelKinds.Of(l, 4, 7, 10)).ToList();
-        Assert.Equal(["normal", "normal", "normal", "listen", "normal", "normal", "article", "listen", "normal", "exam"], kinds.Take(10));
-        Assert.All([LevelKinds.Listen, LevelKinds.Article, LevelKinds.Exam], k => Assert.True(kinds.Count(x => x == k) >= 2));
-        Assert.All(Enumerable.Range(1, 50), l => Assert.Equal(LevelKinds.Normal, LevelKinds.Of(l, 0, 0, 0)));   // panelden kapatılabilir
+        var kinds = Enumerable.Range(1, 20).Select(l => LevelKinds.Of(l, 4, 7, 10, 9)).ToList();
+        Assert.Equal(["normal", "normal", "normal", "listen", "normal", "normal", "article", "listen", "speed", "exam"], kinds.Take(10));
+        Assert.All([LevelKinds.Listen, LevelKinds.Article, LevelKinds.Exam, LevelKinds.Speed], k => Assert.True(kinds.Count(x => x == k) >= 2));
+        Assert.All(Enumerable.Range(1, 50), l => Assert.Equal(LevelKinds.Normal, LevelKinds.Of(l, 0, 0, 0, 0)));   // panelden kapatılabilir
     }
 
     [Fact]
@@ -47,6 +47,43 @@ public class LevelKindTests(TestApp app)
         Assert.All(Words(dto), w => Assert.False(w.GetProperty("showMeaning").GetBoolean()));
         Assert.Equal(10, (await Finish(c, 4, dto)).GetProperty("kindReward").GetInt32());
         Assert.Equal(0, (await Finish(c, 4, await Get(c, 4))).GetProperty("kindReward").GetInt32());   // tekrar oynayınca ödül yok
+    }
+
+    // KEL-105
+    [Fact]
+    public async Task Speed_level_has_short_words_with_meanings_and_a_countdown()
+    {
+        var (c, _) = await PlayerAt(117);
+        foreach (var level in new[] { 9, 27, 99, 117 })
+        {
+            var dto = await Get(c, level);
+            Assert.Equal("speed", dto.GetProperty("kind").GetString());
+            var words = Words(dto);
+            Assert.All(words, w => Assert.True(w.GetProperty("showMeaning").GetBoolean() && w.GetProperty("letters").GetArrayLength() <= LevelKinds.SpeedMaxLetters));
+            Assert.Equal(words.Count * 15, dto.GetProperty("timeLimit").GetInt32());
+        }
+        Assert.Equal(JsonValueKind.Null, (await Get(c, 5)).GetProperty("timeLimit").ValueKind);
+    }
+
+    [Fact]
+    public async Task Late_speed_level_still_counts_and_the_reward_can_be_earned_later_once()
+    {
+        var (c, id) = await PlayerAt(9);
+        async Task<JsonElement> Play(int firstMs)
+        {
+            var dto = await Get(c, 9);
+            await app.WithDbAsync(db => db.LevelSessions.Where(s => s.Id == dto.GetProperty("sessionId").GetString())
+                .ExecuteUpdateAsync(u => u.SetProperty(s => s.StartedAt, DateTime.UtcNow.AddMinutes(-3))));
+            return await Finish(c, 9, dto, firstMs: firstMs);
+        }
+        var late = await Play(100_000);
+        Assert.False(late.GetProperty("inTime").GetBoolean());
+        Assert.True(late.GetProperty("retry").GetBoolean());
+        Assert.Equal((0, 3), (late.GetProperty("kindReward").GetInt32(), late.GetProperty("stars").GetInt32()));   // ceza yok
+        Assert.Equal(10, app.WithDb(db => db.Players.Single(p => p.Id == id).UnlockedLevel));
+        Assert.Equal(10, (await Play(1_000)).GetProperty("kindReward").GetInt32());
+        Assert.Equal(0, (await Play(1_000)).GetProperty("kindReward").GetInt32());
+        Assert.False((await Play(100_000)).GetProperty("retry").GetBoolean());   // ödül alındı, "tekrar dene" denmez
     }
 
     [Fact]

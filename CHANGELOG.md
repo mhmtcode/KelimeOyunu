@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-105 ⏱️ Hız bölümü (her 9 bölümde bir): kısa kelimeler ve başlıkta geri sayım; süre bitince ceza yok, ödül sonradan da kazanılabilir
 - KEL-81 Kelime ve artikel penceresi artık ekranın tam ortasında açılıyor, saat çubuğuna taşmıyor; ekrana dokununca kapanıyor ve dokunulan karo seçiliyor
 - KEL-87 Rozetler: 13 rozet, Hesabım'da liste ve sıradaki rozetin ilerlemesi, kazanınca kutlama ve 25 🪙 (haftalık lig, yeterli oyuncu olunca)
 - KEL-88 Sözlükten tekrar turu: zorlanılan ve zamanı gelen 10 kelime, üç soru tipi (Türkçesi, artikeli, dinleme), sonuç aralıklı tekrara işlenir, küçük altın ödülü; sözlükte arama ve konu filtresi

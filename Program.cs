@@ -180,7 +180,7 @@ api.MapGet("/config", (GameSettings s) => Results.Ok(new
     hintMeaningCost = s.Int("hint.meaningCost"), hintLetterCost = s.Int("hint.letterCost"),
     autoHintSeconds = s.Int("hint.autoSeconds"), autoHintRepeatSeconds = s.Int("hint.autoRepeatSeconds"),
     recallBonus = s.Int("score.recallBonus"),   // KEL-79
-    kinds = new { listen = s.Int("kind.listenEvery"), article = s.Int("kind.articleEvery"), exam = s.Int("kind.examEvery"), from = LevelKinds.FirstSpecialLevel },   // KEL-82
+    kinds = new { listen = s.Int("kind.listenEvery"), article = s.Int("kind.articleEvery"), exam = s.Int("kind.examEvery"), speed = s.Int("kind.speedEvery"), from = LevelKinds.FirstSpecialLevel },   // KEL-82
     announcement = s.Get("announcement"),
     // KEL-65: reklam ayarları (ads.txt içeriği gönderilmez)
     ads = new
@@ -432,6 +432,7 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     var known = settings.ShowsMeaning(level, isNew: false) ? []
         : await db.LearnedWords.Where(l => l.PlayerId == p.Id && sessionIds.Contains(l.WordId)).Select(l => l.WordId).ToListAsync();
     if (session.Kind == LevelKinds.Listen && req.Muted) known = [];   // "Dinleyemiyorum": anlamlar açıldı (KEL-82)
+    if (session.Kind == LevelKinds.Speed) known = [];   // hız bölümünde anlam hep yazar (KEL-105)
     // KEL-82: artikel avında seçilen artikel
     var articleHunt = session.Kind == LevelKinds.Article;
     bool ArticleRight(WordResult r) => words.TryGetValue(r.WordId, out var w) && w.Article is not null && r.Article == w.Article;
@@ -468,7 +469,12 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     var gained = firstTime ? score : score / 4;   // tekrar oynamak da biraz puan verir
     p.Score += gained;
     db.ScoreEvents.Add(new ScoreEvent { PlayerId = p.Id, Points = gained, At = DateTime.UtcNow });
-    var kindReward = firstTime ? settings.KindReward(session.Kind ?? LevelKinds.Normal) : 0;   // KEL-82
+    // KEL-105: hız bölümünün ödülü ilk bitirişte değil, ilk zamanında bitirişte verilir (sonradan tekrar denenebilir)
+    bool? inTime = session.Kind != LevelKinds.Speed ? null
+        : sessionIds.All(id => req.Results?.Any(r => r.WordId == id && r.SolvedAtMs <= settings.SpeedLimit(sessionIds.Count) * 1000L) == true);
+    var rewarded = inTime is null ? firstTime : inTime.Value && await Shop.AddItemAsync(db, p.Id, $"speed-{level}", 0) == 1;
+    var retry = inTime == false && !await db.PlayerItems.AnyAsync(i => i.PlayerId == p.Id && i.ItemId == $"speed-{level}");
+    var kindReward = rewarded ? settings.KindReward(session.Kind ?? LevelKinds.Normal) : 0;   // KEL-82
     p.Coins += coinsEarned + kindReward;
     if (level >= p.UnlockedLevel) p.UnlockedLevel = level + 1;
 
@@ -497,7 +503,7 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     cache.Remove("lb:all"); cache.Remove("lb:week");   // skor tablosu yeni puanı hemen göstersin
     var quiz = await quizzes.IsAvailableAsync(db, p.Id, level);   // KEL-17
 
-    return Results.Ok(new { score, stars, coinsEarned, levelBonus, speedBonus, wordPoints, calc.RecallBonus, kind = session.Kind, kindReward,
+    return Results.Ok(new { score, stars, coinsEarned, levelBonus, speedBonus, wordPoints, calc.RecallBonus, kind = session.Kind, kindReward, inTime, retry,
                             worldDone = firstTime && Worlds.Of(level)?.To == level,   // KEL-83
                             hintsUsed = Math.Max(session.HintsUsed, req.HintsUsed), wrongTries, daily = day, quiz, player = await PlayerView(db, p) });
 });

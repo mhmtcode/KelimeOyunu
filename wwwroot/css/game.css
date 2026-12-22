@@ -806,3 +806,9 @@ body[data-tiles="tiles-neon"] .tile:not(.selected):not(.sample), .shop-pic[data-
 .badges.big .badge { width: 118px; cursor: default; }
 .badges.big .badge-ico { font-size: 40px; }
 .badge .badge-text { font-weight: 600; opacity: 0.8; }
+
+/* ---------- Hız bölümü geri sayımı (KEL-105) ---------- */
+#screen-game .stage.count { font-size: 15px; line-height: 1.1; opacity: 1; font-variant-numeric: tabular-nums; }
+.stage.hurry { opacity: 1; color: #ffe14d; animation: hurry 1s infinite; }
+@keyframes hurry { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .stage.hurry { animation: none; } }

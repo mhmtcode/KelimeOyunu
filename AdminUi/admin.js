@@ -620,7 +620,7 @@ async function pageStats(view) {
       el("div", { class: "card" }, el("h3", {}, "Bölüm türleri"),
         el("p", { class: "muted small" }, "4. bölümden sonrası. Bir türün yarım bırakma oranı normal bölümden belirgin yüksekse Oyun ayarları → Özel bölümler'den seyrekleştirin."),
         table([
-          { label: "Tür", render: (x) => ({ normal: "Normal", listen: "🎧 Dinle ve bul", article: "🎨 Artikel avı", exam: "👑 Sınav" })[x.kind] || x.kind },
+          { label: "Tür", render: (x) => ({ normal: "Normal", listen: "🎧 Dinle ve bul", article: "🎨 Artikel avı", exam: "👑 Sınav", speed: "⏱️ Hız bölümü" })[x.kind] || x.kind },
           { label: "Oynanma", num: true, render: (x) => num(x.plays) },
           { label: "Oyuncu", num: true, render: (x) => num(x.players) },
           { label: "Bitirme %", num: true, key: "completionRate" },
