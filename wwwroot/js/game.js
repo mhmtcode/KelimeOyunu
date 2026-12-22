@@ -1163,19 +1163,174 @@ document.addEventListener("keydown", (e) => {
   if (a) { e.preventDefault(); e.stopImmediatePropagation(); answerQuiz(a); }
 }, true);
 
+// ---------------- Tekrar turu (KEL-88) ----------------
+// Doğru cevap istemcide yoktur, her cevap sunucuda kontrol edilir ve kelimenin kutusunu değiştirir.
+let R = null;   // aktif tur: { id, questions, i, correct, results, busy, timer }
+const RV_ASK = { meaning: "Türkçesi hangisi?", article: "der, die oder das?", listen: "Hangi kelimeyi duydun?" };
+async function startReview() {
+  if (R?.busy) return;
+  Sfx.unlock();
+  const btns = [$("btn-review"), $("btn-rv-again")];
+  btns.forEach((b) => (b.disabled = true));
+  try {
+    const r = await api("/players/me/review", { method: "POST", body: { listen: soundOn && Speech.available } });
+    R = { id: r.roundId, questions: r.questions, i: 0, correct: 0, results: [], busy: false };
+    $("rv-play").classList.remove("hidden");
+    $("rv-result").classList.add("hidden");
+    $("review-dialog").classList.remove("hidden");
+    showReviewQuestion();
+  } catch (err) { toast(err.message, 3000); }
+  finally { btns.forEach((b) => (b.disabled = false)); }
+}
+function showReviewQuestion() {
+  const q = R.questions[R.i];
+  $("rv-step").textContent = `${R.i + 1} / ${R.questions.length}`;
+  $("rv-score").textContent = `✅ ${R.correct}`;
+  $("rv-fill").style.width = (100 * R.i) / R.questions.length + "%";
+  $("rv-ask").textContent = RV_ASK[q.kind];
+  $("rv-note").textContent = "";
+  $("rv-note").className = "rv-note";
+  const word = $("rv-word"), box = $("rv-options");
+  $("rv-sub").textContent = q.turkish || "";
+  if (q.kind === "listen") {
+    const b = el("button", "rv-say", "🔊");
+    b.type = "button";
+    b.setAttribute("aria-label", "Kelimeyi tekrar dinle");
+    b.addEventListener("click", () => Speech.speak(sayText(q)));
+    word.replaceChildren(b);
+    Speech.speak(sayText(q));
+  } else if (q.kind === "article") word.replaceChildren(el("span", "art-q", "___ "), document.createTextNode(q.german));
+  else word.replaceChildren(...(q.article ? [el("span", "art " + q.article, q.article + " ")] : []), document.createTextNode(q.german));
+  word.classList.toggle("long", q.kind !== "listen" && (q.german.length + (q.article ? 4 : 0)) > 13);
+  box.classList.toggle("three", q.kind === "article");
+  const opts = q.kind === "article" ? ["der", "die", "das"].map((a) => ({ id: a, text: a })) : q.options;
+  box.replaceChildren(...opts.map((o) => {
+    const b = el("button", q.kind === "article" ? "qa " + o.id : "rv-opt", o.text);
+    b.type = "button";
+    b.dataset.id = o.id;
+    return b;
+  }));
+  R.busy = false;
+}
+const sayText = (q) => (q.article ? q.article + " " : "") + q.german;
+async function answerReview(answer) {
+  if (!R || R.busy) return;
+  const round = R, q = R.questions[R.i];
+  R.busy = true;
+  let r;
+  try { r = await api(`/players/me/review/${R.id}/answer`, { method: "POST", body: { wordId: q.wordId, answer: String(answer) } }); }
+  catch (err) { toast(err.message, 3000); if (R === round) R.busy = false; return; }
+  if (r.player) player = r.player;
+  if (R !== round) return;   // cevap beklerken tur kapatıldı
+  document.querySelectorAll("#rv-options button").forEach((b) => {
+    b.disabled = true;
+    if (b.dataset.id === r.right) b.classList.add("right");
+    else if (b.dataset.id === String(answer)) b.classList.add("wrong-pick");
+  });
+  const w = r.word;
+  $("rv-word").replaceChildren(...(w.article ? [el("span", "art " + w.article, w.article + " ")] : []), document.createTextNode(w.german));
+  $("rv-word").classList.toggle("long", w.german.length + (w.article ? 4 : 0) > 13);
+  $("rv-sub").textContent = w.turkish;
+  if (r.ok) { R.correct++; Sfx.correct(); } else Sfx.wrong();
+  $("rv-score").textContent = `✅ ${R.correct}`;
+  $("rv-fill").style.width = (100 * (R.i + 1)) / R.questions.length + "%";
+  const note = $("rv-note");
+  note.classList.add(r.ok ? "ok" : "bad");
+  note.textContent = !r.ok ? "Bu kelime yakında tekrar gelecek 🔁" : r.box > r.before ? `Doğru! ${"★".repeat(r.box)}${"☆".repeat(5 - r.box)}` : "Doğru! 👍";
+  if (q.kind !== "listen") speak(w);
+  R.results.push({ ...w, ok: r.ok });
+  R.gold = (R.gold || 0) + r.goldReward;
+  R.timer = setTimeout(() => {
+    if (R !== round) return;
+    if (r.finished) finishReview(r);
+    else { R.i++; showReviewQuestion(); }
+  }, r.ok ? 1200 : 2400);
+}
+function finishReview(r) {
+  R.busy = false;
+  $("rv-play").classList.add("hidden");
+  $("rv-result").classList.remove("hidden");
+  const perfect = r.correct === r.total;
+  $("rv-big").textContent = perfect ? `🏆 ${r.correct}/${r.total} hepsi doğru!` : `${r.correct}/${r.total} doğru`;
+  $("rv-gain").replaceChildren(el("div", null, r.coins ? `+${r.coins} 🪙` : r.paid ? "Yanlışlar tekrar gelecek 💪" : "Bugünün tekrar altınlarını aldın, çalışmak serbest 💪"),
+    ...(R.gold ? [el("div", "goal-hit", `🥇 Altın hedef tamam! +${R.gold} 🪙`)] : []));
+  $("rv-list").replaceChildren(...R.results.map((w) => {
+    const li = el("li"), de = el("span");
+    if (w.article) de.append(el("b", "art " + w.article, w.article + " "));
+    de.append(el("b", null, w.german), document.createTextNode(" " + w.turkish));
+    li.append(de, el("span", w.ok ? "ok" : "bad", w.ok ? "✓" : "🔁"));
+    li.addEventListener("click", () => speak(w));
+    return li;
+  }));
+  $("review-dialog").querySelector(".card").scrollTop = 0;
+  if (r.coins || R.gold) setTimeout(() => Sfx.coin(), 300);
+  if (perfect) confetti();
+}
+async function closeReview() {
+  clearTimeout(R?.timer);
+  R = null;
+  $("review-dialog").classList.add("hidden");
+  try { await loadDict(); } catch { /* liste eski haliyle kalır */ }
+}
+$("btn-review").addEventListener("click", startReview);
+$("btn-rv-again").addEventListener("click", startReview);
+$("btn-rv-done").addEventListener("click", closeReview);
+$("btn-rv-close").addEventListener("click", closeReview);
+$("rv-options").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-id]");
+  if (b && !b.disabled) answerReview(b.dataset.id);
+});
+// Bilgisayarda 1–4 ile cevap, Esc ile çıkış
+document.addEventListener("keydown", (e) => {
+  if (!R || $("review-dialog").classList.contains("hidden")) return;
+  if (e.key === "Escape") { e.stopImmediatePropagation(); return closeReview(); }
+  const b = $("rv-play").classList.contains("hidden") ? null : $("rv-options").children[+e.key - 1];
+  if (b && !b.disabled) { e.preventDefault(); e.stopImmediatePropagation(); answerReview(b.dataset.id); }
+}, true);
+
 // ---------------- Sözlük ----------------
+const TOPICS = {
+  Alltag: "Günlük hayat", Arbeit: "İş", "Behörden": "Resmî daireler", Einkaufen: "Alışveriş", Essen: "Yemek", Familie: "Aile",
+  Feste: "Bayram ve kutlama", Freizeit: "Boş zaman", "Gefühle": "Duygular", Gesellschaft: "Toplum", Gesundheit: "Sağlık", Kleidung: "Giyim",
+  Kommunikation: "İletişim", Kultur: "Kültür", "Körper": "Vücut", Medien: "Medya", Natur: "Doğa", Reisen: "Seyahat", Schule: "Okul",
+  Stadt: "Şehir", Umwelt: "Çevre", Verkehr: "Ulaşım", Wetter: "Hava durumu", Wohnen: "Ev", Zahlen: "Sayılar", Zeit: "Zaman",
+};
+const DICT_PAGE = 100;   // binlerce kelimede arama takılmasın
 let dictWords = [];
 let dictFilter = "all";
-$("btn-dict").addEventListener("click", async () => {
+let dictShown = DICT_PAGE;
+// Arama: büyük/küçük harf, umlaut ve Türkçe harf farkı önemsiz ("grun" → grün, "isik" → ışık)
+const plain = (s) => s.replace(/[Iİı]/g, "i").toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+async function loadDict() {
   dictWords = await api("/players/me/words");
+  dictWords.forEach((w) => (w.find = plain(`${w.article || ""} ${w.german} ${w.turkish}`)));
+  const count = new Map();
+  dictWords.forEach((w) => w.topic && count.set(w.topic, (count.get(w.topic) || 0) + 1));
+  const sel = $("dict-topic"), keep = sel.value;
+  sel.replaceChildren(new Option("Bütün konular", ""), ...[...count].map(([t, n]) => [TOPICS[t] || t, t, n])
+    .sort((a, b) => a[0].localeCompare(b[0], "tr")).map(([name, t, n]) => new Option(`${name} (${n})`, t)));
+  sel.value = count.has(keep) ? keep : "";
+  const due = dictWords.filter((w) => w.due).length;
+  $("review-card").classList.toggle("hidden", dictWords.length < 3);
+  $("review-title").textContent = due ? "🔁 Tekrar zamanı" : "🔁 Kısa tekrar";
+  $("review-info").textContent = due ? `${due} kelime tekrar bekliyor · 2 dakika` : "Bekleyen kelime yok, yine de çalışabilirsin";
   renderDict();
+}
+$("btn-dict").addEventListener("click", async () => {
+  $("dict-search").value = "";
+  dictShown = DICT_PAGE;
+  try { await loadDict(); } catch (err) { return toast(err.message, 3000); }
   show("dict");
+  window.scrollTo(0, 0);
 });
+$("dict-search").addEventListener("input", () => { dictShown = DICT_PAGE; renderDict(); });
+$("dict-topic").addEventListener("change", () => { dictShown = DICT_PAGE; renderDict(); });
 $("btn-dict-back").addEventListener("click", openMap);
 $("dict-filter").addEventListener("click", (e) => {
   const f = e.target.dataset?.f;
   if (!f) return;
   dictFilter = f;
+  dictShown = DICT_PAGE;
   document.querySelectorAll("#dict-filter .chip").forEach((c) => c.classList.toggle("active", c.dataset.f === f));
   renderDict();
 });
@@ -1191,12 +1346,14 @@ function typeLabel(w) {
 function renderDict() {
   const list = $("dict-list");
   list.replaceChildren();
-  const items = dictWords.filter((w) => dictFilter === "all" || (dictFilter === "hard" ? w.hard : w.cefr === dictFilter));
+  const find = plain($("dict-search").value.trim()), topic = $("dict-topic").value;
+  const items = dictWords.filter((w) => (dictFilter === "all" || (dictFilter === "hard" ? w.hard : w.cefr === dictFilter))
+    && (!topic || w.topic === topic) && (!find || w.find.includes(find)));
   if (!items.length) {
-    list.append(el("div", "empty", dictFilter === "hard" ? "Zorlandığın kelime yok, harika! 🎉" : "Henüz kelime yok. Oynadıkça burası dolacak! 🎮"));
+    list.append(el("div", "empty", find || topic ? "Bu aramaya uyan kelime yok. 🔍" : dictFilter === "hard" ? "Zorlandığın kelime yok, harika! 🎉" : "Henüz kelime yok. Oynadıkça burası dolacak! 🎮"));
     return;
   }
-  items.forEach((w) => {
+  items.slice(0, dictShown).forEach((w) => {
     const row = el("div", "dict-item");
     const left = el("div");
     const len = (w.article ? w.article.length + 1 : 0) + w.german.length;
@@ -1211,6 +1368,12 @@ function renderDict() {
     row.addEventListener("click", () => speak(w));
     list.append(row);
   });
+  if (items.length > dictShown) {
+    const more = el("button", "btn", `Daha fazla göster (${items.length - dictShown})`);
+    more.type = "button";
+    more.addEventListener("click", () => { dictShown += DICT_PAGE; renderDict(); });
+    list.append(more);
+  }
 }
 
 // ---------------- Ses ----------------

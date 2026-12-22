@@ -285,6 +285,19 @@ public class ArticleQuiz
     public DateTime? CompletedAt { get; set; }
 }
 
+/// <summary>KEL-88: sözlükten başlatılan tekrar turu. Sorular "kelime:tip:seçenek|seçenek" biçiminde.</summary>
+public class ReviewRound
+{
+    public string Id { get; set; } = "";
+    public int PlayerId { get; set; }
+    public string Questions { get; set; } = "";
+    public int Answered { get; set; }
+    public int Correct { get; set; }
+    public int CoinsEarned { get; set; }
+    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? CompletedAt { get; set; }
+}
+
 /// <summary>KEL-75: oyuncunun tek kutuya yazdığı mesaj. Takip kodu <see cref="Code"/> (MSJ-12). IP ve cihaz kimliği saklanmaz.</summary>
 public class Feedback
 {

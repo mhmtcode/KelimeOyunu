@@ -208,6 +208,7 @@ public static class AdminPlayersApi
         await db.PlayerItems.Where(i => i.PlayerId == p.Id).ExecuteDeleteAsync();
         await db.PushSubscriptions.Where(s => s.PlayerId == p.Id).ExecuteDeleteAsync();   // KEL-85
         await db.ArticleQuizzes.Where(q => q.PlayerId == p.Id).ExecuteDeleteAsync();
+        await db.ReviewRounds.Where(r => r.PlayerId == p.Id).ExecuteDeleteAsync();   // KEL-88
         await db.Feedbacks.Where(f => f.PlayerId == p.Id).ExecuteDeleteAsync();   // KEL-75
         db.Players.Remove(p);
     }

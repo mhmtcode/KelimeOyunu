@@ -255,6 +255,19 @@ public static class DbUpgrader
                 CONSTRAINT "FK_ArticleQuizzes_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
             """,
             """CREATE UNIQUE INDEX IF NOT EXISTS "IX_ArticleQuizzes_PlayerId_LevelNo" ON "ArticleQuizzes" ("PlayerId", "LevelNo");""",
+            """
+            CREATE TABLE IF NOT EXISTS "ReviewRounds" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_ReviewRounds" PRIMARY KEY,
+                "PlayerId" INTEGER NOT NULL,
+                "Questions" TEXT NOT NULL,
+                "Answered" INTEGER NOT NULL,
+                "Correct" INTEGER NOT NULL,
+                "CoinsEarned" INTEGER NOT NULL,
+                "StartedAt" TEXT NOT NULL,
+                "CompletedAt" TEXT NULL,
+                CONSTRAINT "FK_ReviewRounds_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
+            """,
+            """CREATE INDEX IF NOT EXISTS "IX_ReviewRounds_PlayerId" ON "ReviewRounds" ("PlayerId");""",
         ];
         foreach (var s in sql) await db.Database.ExecuteSqlRawAsync(s);
         var daily = await ColumnsAsync(conn, "DailyProgress");   // KEL-85

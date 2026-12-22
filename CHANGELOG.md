@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-88 Sözlükten tekrar turu: zorlanılan ve zamanı gelen 10 kelime, üç soru tipi (Türkçesi, artikeli, dinleme), sonuç aralıklı tekrara işlenir, küçük altın ödülü; sözlükte arama ve konu filtresi
 - KEL-83 Konu dünyaları: harita 12 konuya ayrıldı (Ailem ve evim, İş hayatı, Resmî daireler …), kelimelerin çoğu dünyanın konusundan geliyor; dünya bitince özet ve sandık; haritada ve Hesabım'da 🎓 DTZ B1 çubuğu. 1300 kelimeye konu eklendi. Bölüm numaraları ve yıldızlar aynı kaldı
 - KEL-85 Üç kademeli günlük hedef (🥉🥈🥇), 3/7/14/30. gün seri kutlaması, 7 günlük seride hediye seri koruma, isteğe bağlı akşam hatırlatma bildirimi (Ayarlar'dan kapanır, Datenschutz'da anlatılır)
 - KEL-84 Dükkân: karo takımları, arka planlar, profil simgeleri ve seri koruma (altınla, fiyatlar panelden); dünya başına yıldız sandığı; yeni yıldız kuralı (bitir, ipucu satın alma, en fazla 2 yanlış) ve bölüm sonunda açıklaması; panelde altın ortalaması ve satışlar

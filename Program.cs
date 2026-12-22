@@ -324,10 +324,11 @@ me.MapPost("/logout", async (HttpContext ctx, GameDbContext db) =>
 me.MapGet("/words", async (HttpContext ctx, GameDbContext db) =>
 {
     if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
+    var now = DateTime.UtcNow;
     return Results.Ok(await db.LearnedWords.Where(l => l.PlayerId == p.Id)
         .OrderByDescending(l => l.LastSeen)
         .Select(l => new { l.Word!.Id, l.Word.Cefr, l.Word.Article, l.Word.German, l.Word.Turkish, l.Word.Type,
-                           l.TimesFound, l.Box, l.HardCount, Hard = l.Box == 0 })
+                           l.TimesFound, l.Box, l.HardCount, Hard = l.Box == 0, l.Word.Topic, Due = l.NextReview <= now })
         .ToListAsync());
 });
 
@@ -501,6 +502,7 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
                             hintsUsed = Math.Max(session.HintsUsed, req.HintsUsed), wrongTries, daily = day, quiz, player = await PlayerView(db, p) });
 });
 
+me.MapReviewRounds(PlayerView);     // sözlükten tekrar turu (KEL-88)
 me.MapWorlds(PlayerView);           // konu dünyaları, sandıklar ve DTZ ilerlemesi (KEL-83)
 api.MapFeedback(AppInfo.Version);   // KEL-75
 api.MapDailyPuzzle(PlayerView);     // KEL-86

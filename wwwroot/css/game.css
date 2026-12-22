@@ -751,3 +751,37 @@ body[data-tiles="tiles-neon"] .tile:not(.selected):not(.sample), .shop-pic[data-
   #screen-game .current { min-height: 32px; font-size: 21px; }
   #screen-game .actions { margin-top: 6px; }
 }
+
+/* ---------- Sözlük araçları ve tekrar turu (KEL-88) ---------- */
+.review-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; margin-bottom: 10px; text-align: left; }
+.review-card.hidden, #rv-play.hidden, #rv-result.hidden { display: none; }
+.review-card small { display: block; color: #6b5d80; font-weight: 600; margin-top: 2px; }
+.review-card .btn { flex-shrink: 0; }
+.dict-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); gap: 8px; margin-bottom: 10px; }
+.dict-tools input, .dict-tools select { font: inherit; font-size: 16px; font-weight: 600; min-width: 0; width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 14px; background: #fff; color: var(--ink); }
+.quiz-progress { align-items: center; }
+.rv-close { border: 0; background: #f0eaf8; color: #6b5d80; width: 40px; height: 40px; border-radius: 50%; font: inherit; font-weight: 900; cursor: pointer; }
+.rv-bar { height: 8px; border-radius: 99px; background: #ece5f6; overflow: hidden; margin: 8px 0 12px; }
+.rv-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8ef0b5, #12c26b); transition: width 0.3s; }
+#review-dialog h2 { font-size: 18px; color: #6b5d80; }
+#review-dialog .quiz-word { margin: 8px 0 2px; min-height: 64px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 0.25em; }
+#review-dialog .quiz-word.long { font-size: clamp(20px, 6.4vw, 30px); overflow-wrap: anywhere; }
+.rv-say { border: 0; width: 64px; height: 64px; border-radius: 50%; font-size: 30px; background: linear-gradient(180deg, #ffe259, #ffa751); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2); cursor: pointer; }
+.rv-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 6px; }
+.rv-options.three { grid-template-columns: repeat(3, 1fr); }
+.rv-opt { border: 2px solid #e2d8f0; background: #faf7ff; color: var(--ink); border-radius: 16px; min-height: 64px; padding: 8px; font: inherit; font-size: 16px; font-weight: 800; line-height: 1.2; cursor: pointer; overflow-wrap: anywhere; box-shadow: 0 4px 0 #e2d8f0; }
+.rv-opt:active { transform: translateY(2px); }
+.rv-opt:disabled { cursor: default; opacity: 0.45; color: var(--ink); }
+.rv-opt.right { opacity: 1; background: #d6f8e4; border-color: #12c26b; box-shadow: 0 4px 0 #12c26b; }
+.rv-opt.wrong-pick { opacity: 1; background: #ffe1e8; border-color: #ff3b6b; box-shadow: 0 4px 0 #ff3b6b; animation: shake 0.35s; }
+.rv-note { min-height: 1.5em; font-weight: 800; }
+.rv-note.ok { color: #0b8a49; } .rv-note.bad { color: #b4002f; }
+@media (orientation: landscape) and (max-height: 540px) {
+  #review-dialog .quiz-card { width: min(620px, 100%); padding: 10px 16px; }
+  #review-dialog h2 { margin: 0; }
+  #review-dialog .quiz-word { min-height: 48px; margin: 0; font-size: 28px; }
+  .rv-say { width: 48px; height: 48px; font-size: 24px; }
+  .rv-bar { margin: 4px 0; }
+  .rv-options:not(.three) { grid-template-columns: repeat(4, 1fr); }
+  .rv-opt, #review-dialog .qa { min-height: 56px; padding: 6px; }
+}

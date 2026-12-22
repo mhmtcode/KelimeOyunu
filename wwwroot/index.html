@@ -255,6 +255,14 @@
       <div class="player-name">📖 Öğrendiğim kelimeler</div>
       <div></div>
     </header>
+    <div class="card review-card" id="review-card">
+      <div><b id="review-title">🔁 Tekrar zamanı</b><small id="review-info"></small></div>
+      <button class="btn primary" id="btn-review" type="button">Tekrar et ▶</button>
+    </div>
+    <div class="dict-tools">
+      <input id="dict-search" type="search" placeholder="🔍 Kelime ara" aria-label="Kelimelerimde ara" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <select id="dict-topic" aria-label="Konuya göre göster"><option value="">Bütün konular</option></select>
+    </div>
     <div class="dict-filter" id="dict-filter">
       <button class="chip active" data-f="all">Hepsi</button>
       <button class="chip" data-f="A1">A1</button>
@@ -343,6 +351,29 @@
 </div>
 
 <!-- Artikel bonus turu (KEL-17) -->
+<!-- Tekrar turu (KEL-88) -->
+<div id="review-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rv-ask">
+  <div class="card quiz-card">
+    <div id="rv-play">
+      <div class="quiz-progress"><span id="rv-step">1 / 10</span><span id="rv-score">✅ 0</span><button class="rv-close" id="btn-rv-close" type="button" aria-label="Turu bitir">✕</button></div>
+      <div class="rv-bar"><i id="rv-fill"></i></div>
+      <h2 id="rv-ask">Türkçesi hangisi?</h2>
+      <div class="quiz-word" id="rv-word" aria-live="polite"></div>
+      <div class="quiz-tr" id="rv-sub" aria-live="polite"></div>
+      <div id="rv-options" class="rv-options"></div>
+      <div class="rv-note" id="rv-note" aria-live="polite"></div>
+    </div>
+    <div id="rv-result" class="hidden">
+      <div class="quiz-big" id="rv-big"></div>
+      <div class="quiz-gain" id="rv-gain"></div>
+      <ul class="done-words" id="rv-list"></ul>
+      <div class="done-actions">
+        <button class="btn" id="btn-rv-done" type="button">Sözlük</button>
+        <button class="btn primary big" id="btn-rv-again" type="button">Bir tur daha 🔁</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div id="quiz-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="quiz-title">
   <div class="card quiz-card">
     <h2 id="quiz-title">🎁 der, die oder das?</h2>

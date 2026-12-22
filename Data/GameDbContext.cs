@@ -21,6 +21,7 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
     public DbSet<IgnoredGuess> IgnoredGuesses => Set<IgnoredGuess>();
     public DbSet<DailyProgress> DailyProgress => Set<DailyProgress>();
     public DbSet<ArticleQuiz> ArticleQuizzes => Set<ArticleQuiz>();
+    public DbSet<ReviewRound> ReviewRounds => Set<ReviewRound>();
     public DbSet<DailyPuzzle> DailyPuzzles => Set<DailyPuzzle>();
     public DbSet<DailyPuzzleResult> DailyPuzzleResults => Set<DailyPuzzleResult>();
     public DbSet<PlayerItem> PlayerItems => Set<PlayerItem>();
@@ -70,6 +71,10 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
         b.Entity<ArticleQuiz>().HasKey(x => x.Id);
         b.Entity<ArticleQuiz>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ArticleQuiz>().HasIndex(x => new { x.PlayerId, x.LevelNo }).IsUnique();
+        // Tekrar turu (KEL-88)
+        b.Entity<ReviewRound>().Property(x => x.Answered).IsConcurrencyToken();   // çift dokunuş aynı soruyu iki kez saymasın
+        b.Entity<ReviewRound>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<ReviewRound>().HasIndex(x => x.PlayerId);
         // Günün bulmacası (KEL-86)
         b.Entity<DailyPuzzle>().HasKey(x => x.Date);
         b.Entity<DailyPuzzleResult>().HasKey(x => new { x.PlayerId, x.Date });

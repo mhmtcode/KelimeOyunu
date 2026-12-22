@@ -84,6 +84,14 @@ Tarayıcıda: http://localhost:5080
 - **🎁 Yıldız sandığı:** Bir dünyadaki yıldızların %80'i toplanınca haritada ya da dünya bitince çıkan pencerede açılır ve 200 🪙 verir (`chest.starPercent`, `chest.coins`). Her dünya için bir kez.
 - Satın almayı ve sandığı sunucu denetler (`Services/Shop.cs`). Görünümler `wwwroot/css/game.css` içinde `data-tiles` ve `data-bg` ile çizilir; yeni ürün için ikisine birer satır yeter.
 
+## Tekrar turu (KEL-88)
+- Sözlükteki **🔁 Tekrar et**: 10 kelimelik kısa tur. Önce tekrar zamanı gelenler (zorlanılanlar en önde), sonra en az öğrenilenler.
+- Üç soru tipi dönüşümlü gelir: Türkçesini seç, artikelini seç, dinle ve bul. Sesli okuma kapalıysa dinleme sorusu gelmez.
+- Doğru cevap zamanı gelmiş kelimeyi bir üst kutuya çıkarır, yanlış cevap 0. kutuya düşürür. Zamanı gelmemiş kelimeyi bilmek kutuyu değiştirmez.
+- Doğru başına 2 🪙, 24 saatte en fazla 3 turda (panel → Oyun ayarları → Tekrar turu). Bilinen tekrar kelimeleri günün 🥇 hedefine sayılır, seriyi etkilemez.
+- Cevaplar sunucuda kontrol edilir (`Services/ReviewRounds.cs`, `ReviewRounds` tablosu). Dinleme sorusunda kelime, telefon seslendirebilsin diye istemciye gönderilir.
+- Sözlükte arama (umlaut ve Türkçe harf farkı önemsiz) ve konu filtresi vardır.
+
 ## Günün bulmacası (KEL-86)
 - Her gün herkese aynı **5 isim** (2 A1, 2 A2, 1 B1), Türkçe anlamlarıyla. Almanya saatiyle gece yarısı değişir; bir kelime 60 gün boyunca tekrar gelmez. Kelimeler günün ilk isteğinde seçilip `DailyPuzzles` tablosuna yazılır.
 - **Tek deneme:** süre başlayınca durmaz. Yarıda çıkan aynı bulmacaya geçen süreyle döner. Bağlantı koparsa sonuç cihazda saklanır ve sonra gönderilir.
@@ -196,6 +204,8 @@ Oyuncuya ait uçlar `Authorization: Bearer <token>` ister, yoksa `401` döner.
 | POST | /api/players/me/spend | ipucu için altın harca |
 | GET | /api/players/me/daily | günlük seri ve hedef: `{streak, bestStreak, levels, words, goalLevels, goalWords, reached, claimed, reward}` |
 | POST | /api/players/me/quiz | `{level}` artikel bonus turunu başlat → `{quizId, words:[{id, german, turkish}]}` (artikel dönmez) |
+| POST | /api/players/me/review | `{listen}` tekrar turu başlat → `{roundId, questions:[{wordId, kind, german, options}]}` |
+| POST | /api/players/me/review/{id}/answer | `{wordId, answer}` → `{ok, right, box, finished, correct, total, coins}` |
 | POST | /api/players/me/quiz/{id}/answer | `{wordId, article}` → `{ok, article, finished, correct, total, coins, points}` |
 | GET | /api/levels/{n} | bölüm üret (kilitli bölüm → `400`) |
 | GET | /api/players/me/push | seri hatırlatması açık mı, saati ve gönderici anahtarı (KEL-85) |

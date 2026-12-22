@@ -98,6 +98,20 @@ public sealed class DailyGoals(GameSettings settings, IConfiguration config)
                            ExtraTiers(day, silver, gold), gift, streakUp && Milestones.Contains(p.StreakDays));
     }
 
+    /// <summary>KEL-88: tekrar turunda bilinen zamanı gelmiş kelime altın kademeye sayılır (seriyi etkilemez). Kademe tamamlandıysa verilen altını döner.</summary>
+    public async Task<int> OnRepeatAsync(GameDbContext db, Player p, DateTime now)
+    {
+        var today = Today(now);
+        var day = await db.DailyProgress.FindAsync(p.Id, today);
+        if (day is null) db.DailyProgress.Add(day = new DailyProgress { PlayerId = p.Id, Date = today });
+        day.Repeats++;
+        if (day.GoldAt is not null || day.Repeats < settings.Int("daily.goldWords")) return 0;
+        day.GoldAt = now;
+        var reward = settings.Int("daily.goldReward");
+        p.Coins += reward;
+        return reward;
+    }
+
     /// <summary>Harita ekranı için bugünün durumu (bir şey yazmaz).</summary>
     public async Task<Outcome> StatusAsync(GameDbContext db, Player p)
     {

@@ -65,6 +65,9 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         new("quiz.coinsPerCorrect", "Artikel turu", "Doğru cevap başına altın", Kind.Int, "5", 0, 100),
         new("quiz.pointsPerCorrect", "Artikel turu", "Doğru cevap başına puan", Kind.Int, "10", 0, 200),
         new("quiz.perfectBonus", "Artikel turu", "Hepsi doğru bonusu (altın)", Kind.Int, "10", 0, 200),
+        new("review.size", "Tekrar turu", "Turdaki kelime sayısı", Kind.Int, "10", 3, 20, "Sözlükteki 🔁 Tekrar et düğmesi (KEL-88)."),
+        new("review.coinsPerCorrect", "Tekrar turu", "Doğru cevap başına altın", Kind.Int, "2", 0, 50),
+        new("review.paidRounds", "Tekrar turu", "24 saatte altın veren tur sayısı", Kind.Int, "3", 0, 50, "Sonraki turlar da oynanır, sadece altın vermez."),
         // KEL-86: günün bulmacası
         new("puzzle.coins", "Günün bulmacası", "Bitirme ödülü (altın)", Kind.Int, "25", 0, 500),
         new("puzzle.wordPoints", "Günün bulmacası", "İpucusuz bulunan kelime başına puan", Kind.Int, "50", 0, 500),
