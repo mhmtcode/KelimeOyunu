@@ -192,8 +192,8 @@ public static class DailyPuzzles
             var rows = await (from r in Ranked(db, day)
                               join x in db.Players on r.PlayerId equals x.Id
                               orderby r.Unaided descending, r.DurationMs, r.CompletedAt
-                              select new { r.PlayerId, x.Name, r.Unaided, r.DurationMs }).Take(RankingSize).ToListAsync();
-            return Results.Ok(rows.Select((r, i) => new { rank = i + 1, r.Name, r.Unaided, r.DurationMs, me = r.PlayerId == p.Id }));
+                              select new { r.PlayerId, x.Name, x.Avatar, r.Unaided, r.DurationMs }).Take(RankingSize).ToListAsync();
+            return Results.Ok(rows.Select((r, i) => new { rank = i + 1, r.Name, avatar = Shop.AvatarIcon(r.Avatar), r.Unaided, r.DurationMs, me = r.PlayerId == p.Id }));
         });
 
         // Paylaş düğmesine basıldı (panelde sayılır; kime paylaşıldığı bilinmez)

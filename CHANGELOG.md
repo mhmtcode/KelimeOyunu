@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-84 Dükkân: karo takımları, arka planlar, profil simgeleri ve seri koruma (altınla, fiyatlar panelden); dünya başına yıldız sandığı; yeni yıldız kuralı (bitir, ipucu satın alma, en fazla 2 yanlış) ve bölüm sonunda açıklaması; panelde altın ortalaması ve satışlar
 - KEL-86 Günün bulmacası: herkese aynı 5 kelime, tek deneme, günün sıralaması, WhatsApp'ta paylaşılabilen sonuç ve doğrudan bulmacayı açan `/gunluk` bağlantısı; panelde günlük sayılar
 - KEL-82 Özel bölümler: 🎧 Dinle ve bul, 🎨 Artikel avı (doğru artikel puanı ikiye katlar), 👑 Sınav (son bölümlerde zorlanılan kelimeler ve sandık); haritada simge, sıklık ve ödül panelden, tür bazında istatistik
 - Denetim kaydı tablosunda IP sütunu

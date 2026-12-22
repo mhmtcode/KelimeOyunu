@@ -640,3 +640,37 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
   #screen-game .slots.tiny .slot-clue { font-size: 11px; line-height: 1.15; margin-top: 0; padding: 0 8px; }
   #screen-game .slots.tiny .box { height: 27px; }
 }
+
+/* ---------- Dükkân ve yıldızlar (KEL-84) ---------- */
+/* Arka planlar bölüm renklerinin yerine geçer (body.theme-N ile aynı değişkenler) */
+body[data-bg="bg-sea"], .shop-bg[data-bg="bg-sea"] { --bg1: #2bc0e4; --bg2: #0f3d6b; }
+body[data-bg="bg-forest"], .shop-bg[data-bg="bg-forest"] { --bg1: #4fa36c; --bg2: #123524; }
+body[data-bg="bg-night"], .shop-bg[data-bg="bg-night"] { --bg1: #3b3f78; --bg2: #0b0d24; }
+
+body[data-tiles="tiles-wood"] .tile:not(.selected):not(.sample), .shop-pic[data-tiles="tiles-wood"] .sample { background: repeating-linear-gradient(94deg, rgba(110, 62, 20, 0.10) 0 3px, transparent 3px 11px), linear-gradient(180deg, #f0c78e, #d9a05c); box-shadow: 0 5px 0 #8a5626, 0 7px 10px rgba(0, 0, 0, 0.3); color: #40220a; }
+body[data-tiles="tiles-winter"] .tile:not(.selected):not(.sample), .shop-pic[data-tiles="tiles-winter"] .sample { background: linear-gradient(180deg, #fff 0 22%, #d8f0ff 40%, #a9dcfb); box-shadow: 0 5px 0 #5d9fc9, 0 7px 10px rgba(0, 0, 0, 0.25); color: #12406b; }
+body[data-tiles="tiles-neon"] .tile:not(.selected):not(.sample), .shop-pic[data-tiles="tiles-neon"] .sample { background: #1a1236; box-shadow: inset 0 0 0 2px #35f2d0, 0 0 10px rgba(53, 242, 208, 0.55), 0 5px 0 #0b0720; color: #b8fff2; }
+
+.chest-row { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin: 0 0 10px; font-size: 14px; font-weight: 800; }
+.chest-row.hidden { display: none; }
+.chest-row .bar { height: 10px; background: rgba(0, 0, 0, 0.25); border-radius: 99px; overflow: hidden; }
+.chest-row .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffe066, #ffb300); border-radius: 99px; }
+
+#screen-shop .player-name { margin: 0; }
+.shop-group { margin: 0 0 20px; }
+.shop-group h3 { margin: 0 0 2px; }
+.shop-group p { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.shop-card { background: #fff; color: var(--ink); border-radius: 16px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 14px; }
+.shop-card.active { box-shadow: 0 0 0 4px #ffd200; }
+.shop-card small { font-weight: 700; color: #6b5d80; }
+.shop-card .btn { margin-top: auto; padding: 8px 6px; width: 100%; min-height: 40px; }
+.shop-card .btn:disabled { opacity: 0.55; cursor: default; }
+.shop-pic { height: 54px; width: 100%; display: flex; gap: 5px; align-items: center; justify-content: center; font-size: 38px; border-radius: 12px; }
+.shop-pic .tile { --tw: 36px; --th: 38px; --tf: 19px; display: grid; place-items: center; cursor: default; }
+.shop-bg { background: linear-gradient(160deg, var(--bg1), var(--bg2)); }
+.shop-bg:not([data-bg]) { background: linear-gradient(120deg, #ff6fd8, #ffd200, #43e97b, #30cfd0, #6a11cb); }
+
+.star-rules { list-style: none; margin: 0 0 8px; padding: 0; font-size: 14px; font-weight: 700; color: #6b5d80; }
+.star-rules .ok { color: #8a5a00; }
+.daily-streak .shields { letter-spacing: 2px; }

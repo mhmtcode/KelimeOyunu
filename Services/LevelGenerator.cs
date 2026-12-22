@@ -39,6 +39,8 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
         german.Select(c => c == 'ß' ? "ß" : char.ToUpperInvariant(c).ToString()).ToArray();
 
     // Bölüm aşamaları (A1 ve A2 bölümleri 2 katına çıktı). Haritadaki başlıklar wwwroot/js/game.js içindeki STAGES ile aynı olmalı.
+    public static readonly (int From, int To)[] Stages = [(1, 20), (21, 40), (41, 70), (71, 85), (86, 105), (106, 135)];
+
     public static string StageName(int level) => level switch
     {
         <= 20 => "A1 · Başlangıç",

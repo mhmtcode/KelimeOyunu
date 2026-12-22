@@ -256,6 +256,7 @@ api.MapPost("/players/claim", async (ClaimRequest req, GameDbContext db) =>
 
 // Bundan sonraki uçlar oturum anahtarı ister
 var me = api.MapGroup("/players/me");
+me.MapShop(PlayerView);   // KEL-84
 
 me.MapGet("", async (HttpContext ctx, GameDbContext db) =>
     await Auth.CurrentPlayerAsync(ctx, db) is { } p ? Results.Ok(await PlayerView(db, p)) : Results.Unauthorized());
@@ -427,10 +428,11 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     bool ArticleRight(WordResult r) => words.TryGetValue(r.WordId, out var w) && w.Article is not null && r.Article == w.Article;
     var doubled = articleHunt ? (req.Results ?? []).Where(ArticleRight).Select(r => r.WordId).ToHashSet() : null;
     var recalled = (req.Results ?? []).Where(r => !r.Hinted && r.SolvedAtMs is not null).Select(r => r.WordId).Distinct().Count(known.Contains);
+    var wrongTries = (req.Results ?? []).Sum(r => (long)Math.Clamp(r.WrongBefore, 0, 999));
     var calc = ScoreCalculator.Calculate(level, sessionIds, words,
                                          req.Results?.Select(r => new WordResultInput(r.WordId, r.SolvedAtMs)).ToList(), req.Seconds,
                                          Math.Max(session.HintsUsed, req.HintsUsed),
-                                         DateTime.UtcNow - session.StartedAt, settings.ScoreRules, recalled, doubled);
+                                         DateTime.UtcNow - session.StartedAt, settings.ScoreRules, recalled, doubled, (int)Math.Min(wrongTries, 9999));
     if (calc.Error is not null) return Results.BadRequest(calc.Error);
     // Aynı sonuç aynı anda iki kez gelirse sadece ilki işlenir (KEL-77)
     await using var tx = await db.Database.BeginTransactionAsync();
@@ -484,8 +486,13 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     cache.Remove("lb:all"); cache.Remove("lb:week");   // skor tablosu yeni puanı hemen göstersin
     var quiz = await quizzes.IsAvailableAsync(db, p.Id, level);   // KEL-17
 
-    return Results.Ok(new { score, stars, coinsEarned, levelBonus, speedBonus, wordPoints, calc.RecallBonus, kind = session.Kind, kindReward, daily = day, quiz, player = await PlayerView(db, p) });
+    return Results.Ok(new { score, stars, coinsEarned, levelBonus, speedBonus, wordPoints, calc.RecallBonus, kind = session.Kind, kindReward,
+                            hintsUsed = Math.Max(session.HintsUsed, req.HintsUsed), wrongTries, daily = day, quiz, player = await PlayerView(db, p) });
 });
+
+// KEL-84: haritadaki dünyaların yıldız sandıkları
+me.MapGet("/chests", async (HttpContext ctx, GameDbContext db, GameSettings settings) =>
+    await Auth.CurrentPlayerAsync(ctx, db) is { } p ? Results.Ok(await Shop.ChestsAsync(db, settings, p.Id)) : Results.Unauthorized());
 
 api.MapFeedback(AppInfo.Version);   // KEL-75
 api.MapDailyPuzzle(PlayerView);     // KEL-86
@@ -566,7 +573,8 @@ static async Task<object> PlayerView(GameDbContext db, Player p)
     var learnedCount = await db.LearnedWords.CountAsync(l => l.PlayerId == p.Id);
     var hardCount = await db.LearnedWords.CountAsync(l => l.PlayerId == p.Id && l.Box == 0);
     return new { p.Id, p.Name, p.Score, p.Coins, p.UnlockedLevel, Stars = stars, LearnedCount = learnedCount, HardCount = hardCount,
-                 p.BestStreak, p.IsGuest };
+                 p.BestStreak, p.IsGuest,
+                 p.TileSkin, p.Background, Avatar = Shop.AvatarIcon(p.Avatar) };
 }
 
 record LoginRequest(string? Name);
@@ -681,9 +689,9 @@ static class SiteFiles
 /// <summary>Skor tablosu sıralaması (KEL-46). Eşitlikte: puan ↓, bölüm ↓, kayıt tarihi ↑.</summary>
 static class Leaderboard
 {
-    public record Row(int PlayerId, int Rank, string Name, int Score, int Level, string Cefr, int LearnedCount, int Stars)
+    public record Row(int PlayerId, int Rank, string Name, int Score, int Level, string Cefr, int LearnedCount, int Stars, string? Avatar = null)
     {
-        public object Public() => new { rank = Rank, name = Name, score = Score, level = Level, cefr = Cefr, learnedCount = LearnedCount, stars = Stars };
+        public object Public() => new { rank = Rank, name = Name, score = Score, level = Level, cefr = Cefr, learnedCount = LearnedCount, stars = Stars, avatar = Avatar };
     }
 
     /// <summary>Oyuncunun şu an oynadığı bölümün dil seviyesi (bölüm haritasındaki aşamalarla aynı).</summary>
@@ -702,7 +710,7 @@ static class Leaderboard
     {
         // KEL-59: gizlenen, engellenen ve sistem hesapları, KEL-78: isim seçmemiş misafirler listede görünmez
         var players = await db.Players.Where(p => !p.HiddenFromLeaderboard && !p.IsGuest && p.Status == PlayerStatus.Active)
-            .Select(p => new { p.Id, p.Name, p.Score, p.UnlockedLevel, p.CreatedAt }).ToListAsync();
+            .Select(p => new { p.Id, p.Name, p.Score, p.UnlockedLevel, p.CreatedAt, p.Avatar }).ToListAsync();
         Dictionary<int, int> points;
         if (week)
         {
@@ -720,7 +728,7 @@ static class Leaderboard
             .Where(x => x.pts > 0)                       // hiç puanı olmayanlar listelenmez
             .OrderByDescending(x => x.pts).ThenByDescending(x => x.p.UnlockedLevel).ThenBy(x => x.p.CreatedAt).ThenBy(x => x.p.Id)
             .Select((x, i) => new Row(x.p.Id, i + 1, x.p.Name, x.pts, Math.Max(1, x.p.UnlockedLevel - 1), Cefr(x.p.UnlockedLevel),
-                learned.GetValueOrDefault(x.p.Id), stars.GetValueOrDefault(x.p.Id)))
+                learned.GetValueOrDefault(x.p.Id), stars.GetValueOrDefault(x.p.Id), Shop.AvatarIcon(x.p.Avatar)))
             .ToList();
     }
 }

@@ -8,11 +8,13 @@ namespace KelimeOyunu.Services;
 ///  • Kelime puanı = harf puanları × 10 × combo çarpanı (oyundaki hesapla aynı).
 ///  • Combo: bir önceki kelimenin penceresi kapandıktan sonra 12 sn içinde bulunan kelime, en fazla ×2.
 ///  • Süre, sunucunun gördüğü süreden uzun olamaz ve harf başına 0,15 sn'den kısa olamaz.
-///  • Yıldız, sunucunun saydığı ipuçlarıyla (istemcinin söylediğinden az olamaz) belirlenir.
+///  • Yıldız (KEL-84): bölümü bitirmek, ipucu satın almamak ve en fazla 2 yanlış deneme birer yıldızdır. Süre etkilemez.
+///    Satın alınan ipuçlarını sunucu sayar (istemcinin söylediğinden az olamaz).
 /// </summary>
 public static class ScoreCalculator
 {
     public const int ComboWindowMs = 14_600;   // 12 sn + bulunan kelimenin penceresi (2,6 sn) süresi: pencere açıkken kombo süresi işlemez (KEL-81)
+    public const int MaxWrongForStar = 2;
     const int MinMsPerLetter = 80;        // bundan hızlı bulunan kelimeye combo verilmez
     const int MinTotalMsPerLetter = 150;  // bölümün en kısa makul süresi
     const int ClockToleranceMs = 5_000;   // istemci ile sunucu saati arasındaki pay
@@ -22,7 +24,7 @@ public static class ScoreCalculator
 
     public static Result Calculate(int level, IReadOnlyList<int> sessionIds, IReadOnlyDictionary<int, Word> words,
                                    IReadOnlyList<WordResultInput>? results, int clientSeconds, int hintsUsed, TimeSpan serverElapsed,
-                                   ScoreRules? rules = null, int recalledWords = 0, IReadOnlySet<int>? doubled = null)
+                                   ScoreRules? rules = null, int recalledWords = 0, IReadOnlySet<int>? doubled = null, int wrongTries = 0)
     {
         static Result Fail(string e) => new(0, 0, 0, 0, 0, 0, e);
         var elapsedMs = (long)serverElapsed.TotalMilliseconds;
@@ -63,7 +65,7 @@ public static class ScoreCalculator
         var maxSeconds = (int)Math.Ceiling((elapsedMs + ClockToleranceMs) / 1000.0);
         var seconds = Math.Clamp(Math.Max(clientSeconds, Math.Max(minSeconds, lastSolvedSeconds)), 0, Math.Max(maxSeconds, minSeconds));
 
-        var stars = hintsUsed == 0 ? 3 : hintsUsed <= 2 ? 2 : 1;
+        var stars = 1 + (hintsUsed == 0 ? 1 : 0) + (wrongTries <= MaxWrongForStar ? 1 : 0);
         rules ??= new ScoreRules();   // KEL-60: katsayılar panelden değiştirilebilir
         var levelBonus = rules.LevelBonusBase + level * rules.LevelBonusPerLevel;
         var speedBonus = Math.Max(0, rules.SpeedBonusMax - seconds);

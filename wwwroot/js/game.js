@@ -173,6 +173,12 @@ function bump(id) {
 
 function setTheme(i) {
   document.body.className = "theme-" + i;
+  applyLook();
+}
+// KEL-84: dükkândan seçilen karo takımı ve arka plan (renkleri game.css'te)
+function applyLook() {
+  document.body.dataset.tiles = player?.tileSkin || "";
+  document.body.dataset.bg = player?.background || "";
 }
 
 // ---------------- Giriş ----------------
@@ -185,7 +191,7 @@ function lbRow(r, mine) {
   const li = el("li", "lb-row" + (mine ? " mine" : ""));
   li.append(
     el("span", "lb-rank", r.rank == null ? "–" : r.rank <= 3 ? MEDALS[r.rank - 1] : String(r.rank)),
-    el("span", "lb-name", r.name),
+    el("span", "lb-name", (r.avatar ? r.avatar + " " : "") + r.name),
     el("span", "cefr-badge " + r.cefr.toLowerCase(), r.cefr),
     el("span", "lb-level", "Bölüm " + r.level),
     el("b", "lb-score", r.score.toLocaleString("tr-TR") + " ⭐"),
@@ -458,7 +464,7 @@ $("btn-logout-ok").addEventListener("click", async () => {
 function openMap() {
   setTimeout(() => window.offerInstall?.("map"), 1200);
   setTheme(((player.unlockedLevel - 1) % 8 + 8) % 8);
-  $("map-name").textContent = "👋 " + player.name;
+  $("map-name").textContent = (player.avatar || "👋") + " " + player.name;
   setPill("map-score", player.score);
   setPill("map-coins", player.coins);
   $("learned-count").textContent = player.learnedCount + (player.hardCount ? ` · 🔁 ${player.hardCount}` : "");
@@ -466,6 +472,7 @@ function openMap() {
   $("btn-continue").textContent = `${nextKind ? nextKind.icon + " " : ""}Bölüm ${player.unlockedLevel} ▶`;
   loadDaily();
   loadPuzzle();
+  loadChests();
   flushPending();
 
   const map = $("level-map");
@@ -474,9 +481,10 @@ function openMap() {
   const stages = STAGES.slice();
   if (last > LAST_STAGE_LEVEL) stages.push({ from: LAST_STAGE_LEVEL + 1, to: last, title: "♾️ Sonsuz" });
 
-  stages.forEach((st) => {
+  stages.forEach((st, i) => {
     const block = el("div", "stage-block");
     block.append(el("h3", null, st.title));
+    if (i < STAGES.length) block.append(el("div", "chest-row hidden"));
     const grid = el("div", "stage-grid");
     for (let n = st.from; n <= st.to; n++) {
       const b = el("button", "lvl");
@@ -522,6 +530,7 @@ function renderDaily(d) {
   st.replaceChildren();
   st.classList.toggle("cold", !d.streak);
   st.append(el("span", null, d.streak ? "🔥" : "❄️"), el("b", null, String(d.streak)), el("small", null, "gün seri"));
+  if (d.shields) st.append(el("small", "shields", "❄️".repeat(d.shields)));
   st.title = `Art arda oynadığın gün sayısı · en uzun: ${d.bestStreak}`;
   const pct = (a, b) => Math.min(100, Math.round((a / Math.max(1, b)) * 100)) + "%";
   $("daily-levels-txt").textContent = `🗺️ ${Math.min(d.levels, d.goalLevels)}/${d.goalLevels} bölüm`;
@@ -540,11 +549,131 @@ function renderDoneDaily(d) {
   box.replaceChildren();
   if (!d) { box.classList.add("hidden"); return; }
   if (d.rewardGranted) box.append(el("div", "goal-hit", `🎯 Günlük hedef tamam! +${d.rewardGranted} 🪙`));
+  if (d.shieldsUsed) box.append(el("div", "streak-up", `❄️ Seri koruma serini kurtardı (${d.shieldsUsed} gün)`));
   if (d.streakUp) box.append(el("div", "streak-up", d.streak > 1 ? `🔥 Seri: ${d.streak} gün!` : "🔥 Seri başladı: 1 gün"));
   if (!d.claimed) {
     box.append(el("div", "muted", `Günlük hedefe ${d.goalLevels - d.levels} bölüm ya da ${d.goalWords - d.words} kelime kaldı (ödül ${d.reward} 🪙)`));
   }
   box.classList.toggle("hidden", !box.childElementCount);
+}
+
+// ---------------- Yıldız sandıkları ve dükkân (KEL-84) ----------------
+async function loadChests() {
+  let chests;
+  try { chests = await api("/players/me/chests"); } catch { return; }   // satırlar gizli kalır
+  if (!player) return;
+  const rows = document.querySelectorAll("#level-map .chest-row");
+  chests.forEach((c, i) => {
+    const row = rows[i], st = STAGES[i];
+    if (!row || st.from > player.unlockedLevel) return;   // henüz ulaşılmayan dünya
+    let have = 0;
+    for (let n = st.from; n <= st.to; n++) have += player.stars[n] || 0;
+    const bar = el("div", "bar"), fill = el("i");
+    fill.style.width = Math.min(100, Math.round((have / c.need) * 100)) + "%";
+    bar.append(fill);
+    row.replaceChildren(el("span", null, `⭐ ${have}/${c.need}`), bar);
+    if (c.opened) row.append(el("span", null, "✅ Sandık açıldı"));
+    else if (have < c.need) row.append(el("span", null, "🎁"));
+    else {
+      const b = el("button", "btn small primary", "🎁 Sandığı aç");
+      b.type = "button";
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        try {
+          const r = await api(`/players/me/chests/${c.stage}/open`, { method: "POST" });
+          player = r.player;
+          setPill("map-coins", player.coins);
+          confetti();
+          Sfx.levelUp();
+          toast(`🎁 Sandıktan ${r.coins} altın çıktı!`, 3000);
+        } catch (err) { toast(err.message, 3000); }
+        loadChests();
+      });
+      row.append(b);
+    }
+    row.classList.remove("hidden");
+  });
+}
+
+const SHOP_GROUPS = [
+  { type: "shield", title: "Seri koruma", text: "Bir gün oynamazsan serin bozulmaz. Kendiliğinden kullanılır." },
+  { type: "tiles", title: "Karo takımları" },
+  { type: "bg", title: "Arka planlar" },
+  { type: "avatar", title: "Profil simgeleri", text: "Adının yanında ve skor tablosunda görünür." },
+];
+async function openShop() {
+  try { renderShop(await api("/players/me/shop")); show("shop"); }
+  catch (err) { if (player) toast(err.message, 3000); }
+}
+function renderShop(s) {
+  setPill("shop-coins", s.coins);
+  $("shop-list").replaceChildren(...SHOP_GROUPS.map((g) => {
+    const box = el("section", "shop-group");
+    box.append(el("h3", null, g.title));
+    if (g.text) box.append(el("p", null, g.text));
+    const grid = el("div", "shop-grid");
+    const items = s.items.filter((i) => i.type === g.type);
+    if (g.type !== "shield") grid.append(shopCard({ type: g.type, name: "Klasik", icon: { tiles: "🔤", bg: "🎨", avatar: "👋" }[g.type], owned: true, active: !items.some((i) => i.active) }, s));
+    items.forEach((i) => grid.append(shopCard(i, s)));
+    box.append(grid);
+    return box;
+  }));
+}
+function shopCard(i, s) {
+  const card = el("div", "shop-card" + (i.active ? " active" : ""));
+  const pic = el("div", "shop-pic", i.type === "tiles" || i.type === "bg" ? "" : i.icon);
+  // Karo ve arka plan alınmadan görünsün: önizleme oyundaki stille çizilir
+  if (i.type === "tiles") { pic.dataset.tiles = i.id || ""; ["A", "ß"].forEach((c) => pic.append(el("span", "tile sample", c))); }
+  if (i.type === "bg") { pic.classList.add("shop-bg"); if (i.id) pic.dataset.bg = i.id; }
+  card.append(pic, el("b", null, i.name));
+
+  const b = el("button", "btn small", "");
+  b.type = "button";
+  const shield = i.type === "shield";
+  if (shield) card.append(el("small", null, `Sende: ${s.shields}/${s.maxShields}`));
+  const full = shield && s.shields >= s.maxShields;
+  if (i.owned) {
+    b.textContent = i.active ? "✓ Seçili" : "Kullan";
+    b.disabled = i.active;
+    b.addEventListener("click", () => shopCall("use", { itemId: i.id || null, type: i.type }, b));
+  } else {
+    const missing = i.price - s.coins;
+    b.textContent = full ? "Dolu" : `${i.price} 🪙`;
+    b.disabled = full || missing > 0;
+    if (!b.disabled) b.classList.add("primary");
+    else if (!full) card.append(el("small", null, `${missing} 🪙 daha`));
+    // Yanlış dokunuş altın harcamasın: ilk dokunuş sorar, ikincisi alır
+    b.addEventListener("click", () => {
+      if (b.dataset.sure) return shopCall("buy", { itemId: i.id }, b);
+      b.dataset.sure = "1";
+      b.textContent = "Alınsın mı?";
+      setTimeout(() => { delete b.dataset.sure; if (!b.disabled) b.textContent = `${i.price} 🪙`; }, 3000);
+    });
+  }
+  card.append(b);
+  return card;
+}
+async function shopCall(action, body, btn) {
+  btn.disabled = true;
+  try {
+    player = await api("/players/me/shop/" + action, { method: "POST", body });
+    applyLook();
+    if (action === "buy") { Sfx.coin(); toast("🛍️ Senin oldu!", 1800); }
+  } catch (err) { toast(err.message, 3000); }
+  if (player) openShop();
+}
+$("btn-shop").addEventListener("click", openShop);
+$("btn-shop-back").addEventListener("click", openMap);
+
+// Bölüm sonu: hangi yıldız neden geldi ya da gelmedi
+const MAX_WRONG_FOR_STAR = 2;   // sunucuda ScoreCalculator.MaxWrongForStar
+function starRules(r) {
+  const row = (ok, text) => el("li", ok ? "ok" : "", (ok ? "⭐ " : "☆ ") + text);
+  return [
+    row(true, "Bölümü bitirdin"),
+    row(!r.hintsUsed, r.hintsUsed ? `İpucu satın almadan bitir (${r.hintsUsed} aldın)` : "İpucu satın almadın"),
+    row(r.wrongTries <= MAX_WRONG_FOR_STAR, r.wrongTries <= MAX_WRONG_FOR_STAR ? "En fazla 2 yanlış deneme" : `En fazla 2 yanlış denemeyle bitir (${r.wrongTries} yaptın)`),
+  ];
 }
 
 // ---------------- Günün bulmacası (KEL-86) ----------------
@@ -662,6 +791,7 @@ async function showPuzzleDone(r) {
   const gain = $("pz-gain");
   gain.replaceChildren();
   if (r?.coins || r?.points) gain.append(el("div", null, `+${r.points} ⭐  +${r.coins} 🪙`));
+  if (r?.daily?.shieldsUsed) gain.append(el("div", "streak-up", "❄️ Seri koruma serini kurtardı"));
   if (r?.daily?.streakUp) gain.append(el("div", "streak-up", `🔥 Seri: ${r.daily.streak} gün`));
   if (r?.daily?.rewardGranted) gain.append(el("div", "goal-hit", `🎯 Günlük hedef tamam! +${r.daily.rewardGranted} 🪙`));
   gain.classList.toggle("hidden", !gain.childElementCount);
@@ -681,7 +811,7 @@ async function showPuzzleDone(r) {
   list.replaceChildren(el("li", "muted", "Yükleniyor…"));
   try {
     const rows = await api("/daily-puzzle/ranking");
-    list.replaceChildren(...rows.map((x) => pzRow(x.rank, x.name, x.unaided, x.durationMs, x.me)));
+    list.replaceChildren(...rows.map((x) => pzRow(x.rank, (x.avatar ? x.avatar + " " : "") + x.name, x.unaided, x.durationMs, x.me)));
     if (!rows.some((x) => x.me)) {
       if (player.isGuest) list.append(el("li", "muted", "Sıralamada görünmek için 👤 Hesabım'da adını seç."));
       else if (rows.length) list.append(pzRow(res.rank, player.name, res.unaided, res.durationMs, true));
@@ -1974,6 +2104,7 @@ function showLevelDone(res) {
     $("d-kind-label").textContent = r.kind === "exam" ? "👑 Sınav sandığı" : `${KINDS[r.kind]?.icon || ""} Özel bölüm ödülü`;
     $("d-kind").textContent = "+" + r.kindReward + " 🪙";
   }
+  $("star-rules").replaceChildren(...(res.r ? starRules(r) : []));
   $("d-total").textContent = r.score ?? "";
   renderDoneDaily(r.daily);
   // Bonus tur (KEL-17): varsa "Sonraki bölüm" yerine önce der/die/das turu önerilir

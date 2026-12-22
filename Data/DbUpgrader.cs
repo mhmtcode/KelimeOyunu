@@ -172,6 +172,13 @@ public static class DbUpgrader
     private static async Task UpgradeDailyAsync(GameDbContext db, System.Data.Common.DbConnection conn)
     {
         var players = await ColumnsAsync(conn, "Players");
+        if (!players.Contains("StreakShields"))   // KEL-84
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Players ADD COLUMN \"StreakShields\" INTEGER NOT NULL DEFAULT 0;");
+        foreach (var col in new[] { "TileSkin", "Background", "Avatar" })
+            if (!players.Contains(col))
+#pragma warning disable EF1002   // sütun adı yukarıdaki sabit listeden
+                await db.Database.ExecuteSqlRawAsync($"ALTER TABLE Players ADD COLUMN \"{col}\" TEXT NULL;");
+#pragma warning restore EF1002
         if (!players.Contains("StreakDays"))
             await db.Database.ExecuteSqlRawAsync("ALTER TABLE Players ADD COLUMN \"StreakDays\" INTEGER NOT NULL DEFAULT 0;");
         if (!players.Contains("BestStreak"))
@@ -190,6 +197,15 @@ public static class DbUpgrader
                 "RewardCoins" INTEGER NOT NULL,
                 CONSTRAINT "PK_DailyProgress" PRIMARY KEY ("PlayerId", "Date"),
                 CONSTRAINT "FK_DailyProgress_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS "PlayerItems" (
+                "PlayerId" INTEGER NOT NULL,
+                "ItemId" TEXT NOT NULL,
+                "Price" INTEGER NOT NULL,
+                "At" TEXT NOT NULL,
+                CONSTRAINT "PK_PlayerItems" PRIMARY KEY ("PlayerId", "ItemId"),
+                CONSTRAINT "FK_PlayerItems_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
             """,
             """
             CREATE TABLE IF NOT EXISTS "DailyPuzzles" (

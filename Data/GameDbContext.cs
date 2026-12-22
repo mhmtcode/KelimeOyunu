@@ -23,6 +23,7 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
     public DbSet<ArticleQuiz> ArticleQuizzes => Set<ArticleQuiz>();
     public DbSet<DailyPuzzle> DailyPuzzles => Set<DailyPuzzle>();
     public DbSet<DailyPuzzleResult> DailyPuzzleResults => Set<DailyPuzzleResult>();
+    public DbSet<PlayerItem> PlayerItems => Set<PlayerItem>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<Improvement> Improvements => Set<Improvement>();
 
@@ -73,6 +74,9 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
         b.Entity<DailyPuzzleResult>().HasKey(x => new { x.PlayerId, x.Date });
         b.Entity<DailyPuzzleResult>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<DailyPuzzleResult>().HasIndex(x => x.Date);
+        // Dükkân (KEL-84)
+        b.Entity<PlayerItem>().HasKey(x => new { x.PlayerId, x.ItemId });
+        b.Entity<PlayerItem>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
         // Geri bildirim (KEL-75)
         b.Entity<Feedback>().Ignore(x => x.Code);
         b.Entity<Feedback>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);

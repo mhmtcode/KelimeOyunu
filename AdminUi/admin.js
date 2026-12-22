@@ -592,8 +592,8 @@ async function pageStats(view) {
   view.replaceChildren(...setTitle("Oyun istatistikleri", "Bölüm zorluğu, oyuncuların nerede bıraktığı ve geri dönüş."), rangePicker(() => pageStats(view)), body);
   try {
     const q = rangeQuery();
-    const [levels, heat, reached, funnel, retention, learning, kinds, puzzle] = await Promise.all([
-      api("/stats/levels?" + q), api("/stats/heatmap?" + q), api("/stats/reached"), api("/stats/funnel"), api("/stats/retention"), api("/stats/learning"), api("/stats/kinds?" + q), api("/stats/puzzle?" + q)]);
+    const [levels, heat, reached, funnel, retention, learning, kinds, puzzle, shop] = await Promise.all([
+      api("/stats/levels?" + q), api("/stats/heatmap?" + q), api("/stats/reached"), api("/stats/funnel"), api("/stats/retention"), api("/stats/learning"), api("/stats/kinds?" + q), api("/stats/puzzle?" + q), api("/stats/shop?" + q)]);
     const levelCols = [
       { label: "Bölüm", key: "level", num: true },
       { label: "Oynanma", num: true, key: "plays", render: (r) => num(r.plays) },
@@ -639,6 +639,13 @@ async function pageStats(view) {
           { label: "Ort. süre (sn)", num: true, key: "avgSeconds" },
           { label: "Ort. ipucusuz", num: true, key: "avgUnaided" },
         ], puzzle, { empty: "Bu dönemde kayıt yok." })),
+      el("div", { class: "card" }, el("h3", {}, "Dükkân ve altın"),
+        el("p", { class: "muted small" }, `Bu dönemde oynayan ${num(shop.players)} oyuncuda ortalama ${num(shop.avgCoins)}, ortanca ${num(shop.medianCoins)} altın var. Açılan yıldız sandığı: ${num(shop.chests)}. Ortalama sürekli artıyorsa Oyun ayarları → Dükkân'dan fiyatları yükseltin.`),
+        table([
+          { label: "Ürün", key: "name" },
+          { label: "Satış", num: true, render: (x) => num(x.sold) },
+          { label: "Harcanan altın", num: true, render: (x) => num(x.coins) },
+        ], shop.items)),
       el("div", { class: "card" }, el("h3", {}, "Hangi gün ve saatte oynanıyor (Almanya saati)"), heatTable),
       el("div", { class: "chart-grid" }, r.box, f.box),
       el("div", { class: "card" }, el("h3", {}, "Geri dönüş (kayıt haftasına göre)"),

@@ -174,6 +174,27 @@ public static class AdminStatsApi
                     }).OrderByDescending(x => x.plays).ToList()));
         });
 
+        // KEL-84: dükkânda ne satılıyor, oyuncularda ne kadar altın birikiyor?
+        api.MapGet("/stats/shop", async (string? from, string? to, GameDbContext db, IMemoryCache cache, IConfiguration cfg) =>
+        {
+            var r = ParseRange(from, to, Zone(cfg), 30);
+            return Results.Ok(await Cached(cache, $"shop:{r.From}:{r.To}", async () =>
+            {
+                var sold = await db.PlayerItems.AsNoTracking().Where(x => x.At >= r.FromUtc && x.At < r.ToUtc).ToListAsync();
+                var coins = await db.Players.Where(p => p.Status == PlayerStatus.Active && p.LastPlayedAt >= r.FromUtc && p.LastPlayedAt < r.ToUtc)
+                    .Select(p => p.Coins).OrderBy(c => c).ToListAsync();
+                return new
+                {
+                    players = coins.Count, avgCoins = Math.Round(coins.DefaultIfEmpty(0).Average()), medianCoins = coins.Count == 0 ? 0 : coins[coins.Count / 2],
+                    chests = sold.Count(x => x.ItemId.StartsWith("chest-")),
+                    // Seri koruma tekrar tekrar alındığı için burada sayılmaz
+                    items = Shop.Items.Where(i => i.Type != Shop.Shield)
+                        .Select(i => new { name = $"{i.Icon} {i.Name}", sold = sold.Count(x => x.ItemId == i.Id), coins = sold.Where(x => x.ItemId == i.Id).Sum(x => x.Price) })
+                        .OrderByDescending(x => x.sold).ToList(),
+                };
+            }));
+        });
+
         // KEL-86: günün bulmacası, gün gün
         api.MapGet("/stats/puzzle", async (string? from, string? to, GameDbContext db, IMemoryCache cache, IConfiguration cfg) =>
         {

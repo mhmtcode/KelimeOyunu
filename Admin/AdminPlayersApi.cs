@@ -205,6 +205,7 @@ public static class AdminPlayersApi
         await db.ScoreEvents.Where(e => e.PlayerId == p.Id).ExecuteDeleteAsync();
         await db.DailyProgress.Where(d => d.PlayerId == p.Id).ExecuteDeleteAsync();
         await db.DailyPuzzleResults.Where(r => r.PlayerId == p.Id).ExecuteDeleteAsync();
+        await db.PlayerItems.Where(i => i.PlayerId == p.Id).ExecuteDeleteAsync();
         await db.ArticleQuizzes.Where(q => q.PlayerId == p.Id).ExecuteDeleteAsync();
         await db.Feedbacks.Where(f => f.PlayerId == p.Id).ExecuteDeleteAsync();   // KEL-75
         db.Players.Remove(p);

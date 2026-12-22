@@ -19,15 +19,20 @@ public sealed class DailyGoals(GameSettings settings, IConfiguration config)
     public DateOnly Today(DateTime? utcNow = null) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utcNow ?? DateTime.UtcNow, Zone));
 
-    /// <summary>Bugün dahil geçerli seri: son oynanan gün dün veya bugün değilse seri kopmuştur (0).</summary>
+    /// <summary>Bugün dahil geçerli seri: atlanan günler seri korumadan fazlaysa seri kopmuştur (0).</summary>
     public static int EffectiveStreak(Player p, DateOnly today) =>
-        p.LastStreakDate is { } d && d >= today.AddDays(-1) ? p.StreakDays : 0;
+        MissedDays(p, today) <= p.StreakShields ? p.StreakDays : 0;
+
+    /// <summary>Son oynanan günle bugün arasında oynanmayan gün sayısı (bugün hariç).</summary>
+    static int MissedDays(Player p, DateOnly today) =>
+        p.LastStreakDate is { } d ? Math.Max(0, today.DayNumber - d.DayNumber - 1) : int.MaxValue;
 
     public int RewardFor(int streak) =>
         settings.Int("daily.reward") + Math.Min(streak, MaxStreakBonusDays) * settings.Int("daily.streakBonus");
 
     public record Outcome(int Streak, int BestStreak, bool StreakUp, int Levels, int Words, int GoalLevels, int GoalWords,
-                          bool Reached, bool Claimed, int Reward, int RewardGranted);
+                          bool Reached, bool Claimed, int Reward, int RewardGranted,
+                          int Shields = 0, int ShieldsUsed = 0);
 
     /// <summary>Bölüm bitince çağrılır (SaveChanges çağıran yapar). Seriyi, bugünün ilerlemesini ve ödülü günceller.</summary>
     public async Task<Outcome> OnLevelCompletedAsync(GameDbContext db, Player p, int wordsFound, DateTime? utcNow = null)
@@ -35,9 +40,14 @@ public sealed class DailyGoals(GameSettings settings, IConfiguration config)
         var now = utcNow ?? DateTime.UtcNow;
         var today = Today(now);
         var streakUp = false;
+        var shieldsUsed = 0;
         if (p.LastStreakDate != today)
         {
-            p.StreakDays = p.LastStreakDate == today.AddDays(-1) ? p.StreakDays + 1 : 1;
+            // KEL-84: atlanan günler için seri koruma harcanır; yetmiyorsa harcanmaz, seri baştan başlar
+            var missed = MissedDays(p, today);
+            var kept = missed <= p.StreakShields;
+            if (kept) { shieldsUsed = missed; p.StreakShields -= missed; }
+            p.StreakDays = kept ? p.StreakDays + 1 : 1;
             p.LastStreakDate = today;
             p.BestStreak = Math.Max(p.BestStreak, p.StreakDays);
             streakUp = true;
@@ -59,7 +69,7 @@ public sealed class DailyGoals(GameSettings settings, IConfiguration config)
             p.Coins += granted;
         }
         return new Outcome(p.StreakDays, p.BestStreak, streakUp, day.Levels, day.Words, goalLevels, goalWords,
-                           reached, day.RewardAt is not null, day.RewardAt is null ? RewardFor(p.StreakDays) : day.RewardCoins, granted);
+                           reached, day.RewardAt is not null, day.RewardAt is null ? RewardFor(p.StreakDays) : day.RewardCoins, granted, p.StreakShields, shieldsUsed);
     }
 
     /// <summary>Harita ekranı için bugünün durumu (bir şey yazmaz).</summary>
@@ -75,6 +85,6 @@ public sealed class DailyGoals(GameSettings settings, IConfiguration config)
         var words = day?.Words ?? 0;
         return new Outcome(streak, p.BestStreak, false, levels, words, goalLevels, goalWords,
                            levels >= goalLevels || words >= goalWords, day?.RewardAt is not null,
-                           day?.RewardAt is not null ? day.RewardCoins : RewardFor(nextStreak), 0);
+                           day?.RewardAt is not null ? day.RewardCoins : RewardFor(nextStreak), 0, p.StreakShields);
     }
 }

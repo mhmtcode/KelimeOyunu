@@ -30,7 +30,7 @@ Tarayıcıda: http://localhost:5080
 - Her karonun puanı vardır (sık harf az, Ä/Ö/Ü/ß çok puan). Kelime puanı = karo puanları × 10.
 - 12 sn içinde art arda bulunan kelimeler **kombo** çarpanı alır (x1.25 … x2). Kelime penceresinin açık kaldığı 2,6 sn süreye eklenir (toplam 14,6 sn).
 - Bölüm sonu: bölüm bonusu (50 + 10×bölüm), hız bonusu, yıldız bonusu.
-- ⭐⭐⭐ ipucu kullanmadan, ⭐⭐ en fazla 2 ipucuyla, ⭐ daha fazlasıyla.
+- Yıldızlar (KEL-84): ⭐ bölümü bitirince, ⭐ ipucu satın almadan bitirince, ⭐ en fazla 2 yanlış denemeyle bitirince. Süre yıldızı etkilemez, ücretsiz otomatik ipucu sayılmaz. Eskiden kazanılan yıldızlar silinmez.
 - Altın (🪙) bölüm bitirerek kazanılır, ipuçlarına harcanır.
 
 ## İpuçları (tıkanmamak için)
@@ -72,6 +72,13 @@ Tarayıcıda: http://localhost:5080
 - **🎯 Günlük hedef:** bir günde **3 bölüm bitir ya da 15 kelime bul** (hangisi önce olursa). Hedefe ulaşınca ödül kendiliğinden verilir: **30 🪙 + seri günü × 5 🪙** (seri bonusu en fazla 7 gün).
 - Haritada seri ve hedef kartı, bölüm sonunda "🔥 Seri: 4 gün!" ve "🎯 Günlük hedef tamam!" yazar. Hesabım sayfasında seri, en uzun seri ve oynanan bonus tur sayısı görünür.
 - Sayılar admin panelindeki **Ayarlar**'dan değiştirilebilir (aşağıdaki tabloya bak).
+
+## Dükkân ve yıldız sandıkları (KEL-84)
+
+- Haritadaki **🛍️ Dükkân**: 3 karo takımı, 3 arka plan, 5 profil simgesi ve seri koruma. Hepsi oyunda kazanılan altınla alınır, gerçek para yoktur. Fiyatlar panelden değişir (Oyun ayarları → Dükkân).
+- **❄️ Seri koruma:** Oynanmayan her gün için bir tane kendiliğinden kullanılır, seri bozulmaz. En fazla 2 tane saklanır; yetmeyecekse boşa harcanmaz.
+- **🎁 Yıldız sandığı:** Bir dünyadaki yıldızların %80'i toplanınca haritada açılır ve 300 🪙 verir (`chest.starPercent`, `chest.coins`). Her dünya için bir kez.
+- Satın almayı ve sandığı sunucu denetler (`Services/Shop.cs`). Görünümler `wwwroot/css/game.css` içinde `data-tiles` ve `data-bg` ile çizilir; yeni ürün için ikisine birer satır yeter.
 
 ## Günün bulmacası (KEL-86)
 - Her gün herkese aynı **5 isim** (2 A1, 2 A2, 1 B1), Türkçe anlamlarıyla. Almanya saatiyle gece yarısı değişir; bir kelime 60 gün boyunca tekrar gelmez. Kelimeler günün ilk isteğinde seçilip `DailyPuzzles` tablosuna yazılır.
@@ -170,6 +177,11 @@ Oyuncuya ait uçlar `Authorization: Bearer <token>` ister, yoksa `401` döner.
 | POST | /api/players/me/quiz | `{level}` artikel bonus turunu başlat → `{quizId, words:[{id, german, turkish}]}` (artikel dönmez) |
 | POST | /api/players/me/quiz/{id}/answer | `{wordId, article}` → `{ok, article, finished, correct, total, coins, points}` |
 | GET | /api/levels/{n} | bölüm üret (kilitli bölüm → `400`) |
+| GET | /api/players/me/shop | dükkân ürünleri, fiyatlar ve sahip olunanlar (KEL-84) |
+| POST | /api/players/me/shop/buy | `{itemId}` satın al ve kullan |
+| POST | /api/players/me/shop/use | `{itemId, type}` sahip olunanı kullan; `itemId` boşsa klasik görünüm |
+| GET | /api/players/me/chests | dünya başına yıldız sandıkları |
+| POST | /api/players/me/chests/{dünya}/open | sandığı aç |
 | GET | /api/daily-puzzle | günün bulmacasının durumu ve oyuncunun sonucu (KEL-86) |
 | POST | /api/daily-puzzle/start | bulmacayı başlat ya da kaldığın yerden sürdür; bitirildiyse `409` |
 | POST | /api/daily-puzzle/complete | `{date, durationMs, results}` sonucu kaydet |

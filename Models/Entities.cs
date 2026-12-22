@@ -58,6 +58,13 @@ public class Player
     public int StreakDays { get; set; }
     public int BestStreak { get; set; }
     public DateOnly? LastStreakDate { get; set; }
+    /// <summary>KEL-84: seri koruma ❄️ sayısı; atlanan her gün için biri harcanır, seri bozulmaz.</summary>
+    public int StreakShields { get; set; }
+
+    // KEL-84: seçili görünümler (Shop.Items kimliği; boş = varsayılan)
+    public string? TileSkin { get; set; }
+    public string? Background { get; set; }
+    public string? Avatar { get; set; }
 
     public List<LevelResult> LevelResults { get; set; } = [];
     public List<PlayerToken> Tokens { get; set; } = [];
@@ -347,4 +354,13 @@ public class DailyPuzzleResult
     public int Unaided { get; set; }
     public int HintsUsed { get; set; }              // altınla alınan ipuçları (sunucu sayar)
     public DateTime? SharedAt { get; set; }         // Paylaş düğmesine ilk basış
+}
+
+/// <summary>KEL-84: oyuncunun dükkândan aldıkları ve açtığı yıldız sandıkları ("chest-1").</summary>
+public class PlayerItem
+{
+    public int PlayerId { get; set; }
+    public string ItemId { get; set; } = "";
+    public int Price { get; set; }
+    public DateTime At { get; set; }
 }
