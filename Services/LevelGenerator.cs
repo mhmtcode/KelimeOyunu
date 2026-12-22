@@ -9,7 +9,7 @@ public record LevelWordDto(int Id, string Cefr, string? Article, string German, 
                            string[] Letters, bool IsReview, bool IsHard, bool ShowMeaning);
 public record LevelDto(int Level, string Stage, int ThemeIndex, bool ShowClues,
                        Dictionary<string, int> Mix, List<LevelWordDto> Words, List<TileDto> Tiles,
-                       string? SessionId = null);
+                       string? SessionId = null, string Kind = LevelKinds.Normal);
 
 /// <summary>
 /// Bölüm üretici. Bölüm numarası büyüdükçe:
@@ -128,6 +128,8 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
         var maxLen = settings.MaxWordLength(level);
         var maxTotal = settings.MaxTotalLetters(level);
 
+        var kind = settings.KindOf(level);   // KEL-82
+
         var now = DateTime.UtcNow;
         var learned = playerId is null
             ? new Dictionary<int, LearnedWord>()
@@ -136,6 +138,10 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
         var active = await cache.GetAsync();   // sadece aktif kelimeler: pasif kelime çıkmaz (KEL-52)
         var pool = mix.Keys.SelectMany(c => active.ByCefr[c]).Where(w => w.German.Length >= 2 && w.German.Length <= maxLen).ToList();
 
+        // Artikel avı: sadece der/die/das alan isimler
+        bool Suits(Word w) => kind != LevelKinds.Article || ArticleQuizService.Articles.Contains(w.Article);
+        pool = pool.Where(Suits).ToList();
+
         var chosen = new List<Word>();
         var usedKeys = new HashSet<string>();   // "essen" ve "Essen" aynı bölümde olmasın
         var totalLetters = 0;
@@ -143,18 +149,32 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
                              && w.German.Length <= LengthCap(maxTotal - totalLetters, wordCount - chosen.Count);
         void Take(Word w) { chosen.Add(w); usedKeys.Add(w.German.ToUpperInvariant()); totalLetters += w.German.Length; }
 
+        // Sınav (KEL-82): son 10 bölümün kelimelerinden en çok zorlanılanlar. Yetmezse kalan yerler aşağıdaki gibi dolar.
+        if (kind == LevelKinds.Exam && playerId is not null)
+        {
+            var recent = await db.LevelSessions.AsNoTracking()
+                .Where(s => s.PlayerId == playerId && s.CompletedAt != null && s.LevelNo < level && s.LevelNo >= level - LevelKinds.ExamLookBack)
+                .Select(s => s.WordIds).ToListAsync();
+            var ids = recent.SelectMany(s => s.Split(',', StringSplitOptions.RemoveEmptyEntries)).Select(int.Parse).Distinct().Where(learned.ContainsKey);
+            foreach (var id in ids.OrderBy(i => learned[i].Box).ThenByDescending(i => learned[i].HardCount).ThenBy(_ => rng.Next()))
+            {
+                if (chosen.Count == wordCount) break;
+                if (active.ById.TryGetValue(id, out var w) && w.German.Length <= maxLen && Fits(w)) Take(w);
+            }
+        }
+
         // 1) Aralıklı tekrar: zamanı gelen kelimeler (önce zorlanılanlar). Seviye karışımından bağımsız:
         //    B1 bölümünde de zorlandığın bir A1 kelimesi tekrar gelebilir.
         var dueIds = learned.Values.Where(l => l.NextReview <= now)
                                    .OrderBy(l => l.Box).ThenBy(l => l.NextReview).Select(l => l.WordId).ToList();
-        if (dueIds.Count > 0)
+        if (dueIds.Count > 0 && kind != LevelKinds.Exam)
         {
             var hardDue = learned.Values.Count(l => l.Box == 0 && l.NextReview <= now);
             var slots = hardDue >= 3 && wordCount >= 4 ? 2 : 1;
             foreach (var id in dueIds.Take(20))
             {
                 if (slots == 0) break;
-                if (!active.ById.TryGetValue(id, out var w) || w.German.Length > maxLen || !Fits(w)) continue;
+                if (!active.ById.TryGetValue(id, out var w) || w.German.Length > maxLen || !Suits(w) || !Fits(w)) continue;
                 Take(w);
                 slots--;
             }
@@ -187,11 +207,11 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
         var words = chosen.Select(w => new LevelWordDto(w.Id, w.Cefr, w.Article, w.German, w.Turkish, w.Type,
                                                          ToLetters(w.German), learned.ContainsKey(w.Id),
                                                          learned.TryGetValue(w.Id, out var lw) && lw.Box == 0,
-                                                         settings.ShowsMeaning(level, !learned.ContainsKey(w.Id)))).ToList();
+                                                         kind != LevelKinds.Listen && settings.ShowsMeaning(level, !learned.ContainsKey(w.Id)))).ToList();
 
         var letters = words.SelectMany(w => w.Letters).OrderBy(_ => rng.Next()).ToList();
         var tiles = letters.Select((l, i) => new TileDto(i, l, PointsFor(l))).ToList();
 
-        return new LevelDto(level, StageName(level), (level - 1) % 8, words.All(w => w.ShowMeaning), mix, words, tiles);
+        return new LevelDto(level, StageName(level), (level - 1) % 8, words.All(w => w.ShowMeaning), mix, words, tiles, Kind: kind);
     }
 }

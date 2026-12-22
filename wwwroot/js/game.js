@@ -15,7 +15,7 @@ let HINT_MEANING_COST = 10;
 const POPUP_MS = 2600;          // bulunan kelime penceresi ekranda kalma süresi
 let AUTO_HINT_FIRST = 25000;    // 25 sn ilerleme yoksa otomatik ipucu
 let AUTO_HINT_REPEAT = 20000;   // sonra her 20 sn'de bir
-const COMBO_WINDOW = 12000;
+const COMBO_WINDOW = 12000 + POPUP_MS;   // pencere açıkken kombo süresi işlemez (KEL-81; sunucuda ScoreCalculator ile aynı)
 let RECALL_BONUS = 20;          // anlamı gizli gelen tekrar kelimesini ipucusuz bulma bonusu (KEL-79)
 
 const STAGES = [
@@ -27,6 +27,29 @@ const STAGES = [
   { from: 106, to: 135, title: "🏆 B2 · Usta" },
 ];
 const LAST_STAGE_LEVEL = STAGES[STAGES.length - 1].to;
+
+// KEL-82: özel bölümler. Sıklıklar panelden gelir (/api/config), türü sunucu belirler; buradaki sadece harita simgesi için.
+const KINDS = {
+  listen: { icon: "🎧", short: "Dinle", name: "Dinle ve bul", intro: "🎧 Dinle ve bul: 🔊 işaretine dokun, duyduğun kelimeyi yaz." },
+  article: { icon: "🎨", short: "Artikel", name: "Artikel avı", intro: "🎨 Artikel avı: kelimeyi bul, sonra der, die ya da das seç. Doğruysa puan iki kat!" },
+  exam: { icon: "👑", short: "Sınav", name: "Sınav", intro: "👑 Sınav: son bölümlerde zorlandığın kelimeler. Bitirince sandık senin!" },
+};
+let KIND_EVERY = { listen: 0, article: 0, exam: 0, from: 4 };
+function kindOf(n) {
+  if (n < KIND_EVERY.from) return null;
+  return ["exam", "article", "listen"].find((k) => KIND_EVERY[k] > 0 && n % KIND_EVERY[k] === 0) || null;
+}
+
+// Üst çubukta büyük sayılar başlığın yerini kaplamasın: 11 432 → "11,4 B" (bin), 1 250 000 → "1,2 M" (KEL-89)
+function shortNum(n) {
+  if (n < 10000) return String(n);
+  const [v, unit] = n < 1e6 ? [n / 1000, "B"] : [n / 1e6, "M"];
+  return (Math.floor(v * 10) / 10).toLocaleString("tr-TR", { maximumFractionDigits: v >= 100 ? 0 : 1, useGrouping: false }) + " " + unit;
+}
+function setPill(id, n) {
+  $(id).textContent = shortNum(n);
+  $(id).title = n.toLocaleString("tr-TR");
+}
 
 let player = null;
 let soundOn = localStorage.getItem("ko-sound") !== "off";
@@ -105,6 +128,7 @@ async function loadConfig() {
     const m = document.querySelector("#btn-meaning small"), l = document.querySelector("#btn-letter small");
     if (m) m.textContent = "🪙" + HINT_MEANING_COST;
     if (l) l.textContent = "🪙" + HINT_LETTER_COST;
+    if (c.kinds) KIND_EVERY = c.kinds;
     showAnnouncement(c.announcement);
     Ads.init(c.ads);
   } catch { /* varsayılanlarla devam */ }
@@ -434,10 +458,11 @@ function openMap() {
   setTimeout(() => window.offerInstall?.("map"), 1200);
   setTheme(((player.unlockedLevel - 1) % 8 + 8) % 8);
   $("map-name").textContent = "👋 " + player.name;
-  $("map-score").textContent = player.score;
-  $("map-coins").textContent = player.coins;
+  setPill("map-score", player.score);
+  setPill("map-coins", player.coins);
   $("learned-count").textContent = player.learnedCount + (player.hardCount ? ` · 🔁 ${player.hardCount}` : "");
-  $("btn-continue").textContent = `Bölüm ${player.unlockedLevel} ▶`;
+  const nextKind = KINDS[kindOf(player.unlockedLevel)];
+  $("btn-continue").textContent = `${nextKind ? nextKind.icon + " " : ""}Bölüm ${player.unlockedLevel} ▶`;
   loadDaily();
   flushPending();
 
@@ -454,14 +479,17 @@ function openMap() {
     for (let n = st.from; n <= st.to; n++) {
       const b = el("button", "lvl");
       const stars = player.stars[n] || 0;
+      const kind = KINDS[kindOf(n)];
+      if (kind) { b.classList.add("lvl-special"); b.title = kind.name; }
       if (n > player.unlockedLevel) {
         b.classList.add("locked");
-        b.textContent = "🔒";
+        b.textContent = kind ? kind.icon : "🔒";
       } else {
         if (n === player.unlockedLevel) b.classList.add("lvl-current");
         const wrap = el("div");
         wrap.append(el("div", null, String(n)), el("small", null, "★".repeat(stars) + "☆".repeat(3 - stars)));
         b.append(wrap);
+        if (kind) b.append(el("span", "lvl-kind", kind.icon));
         b.addEventListener("click", () => startLevel(n));
       }
       grid.append(b);
@@ -475,7 +503,12 @@ function openMap() {
 }
 
 $("btn-continue").addEventListener("click", () => startLevel(player.unlockedLevel));
-$("btn-back").addEventListener("click", () => { stopGame(); openMap(); });
+$("btn-back").addEventListener("click", () => {
+  stopGame();
+  hidePopup();
+  if (G?.done && !G.finishing) G.offline = true;   // son kelimenin penceresindeyken çıkıldı: haritadaki gönderim devralsın
+  openMap();
+});
 
 // ---------------- Günlük seri ve hedef (KEL-18) ----------------
 async function loadDaily() {
@@ -779,8 +812,12 @@ async function startLevel(n) {
     return false;
   }
   stopGame();
+  hidePopup();
+  $("level-done").classList.add("hidden");
+  $("btn-letter").classList.remove("attention");   // önceki bölümden sarı kalmasın (KEL-89)
   G = {
     level: n,
+    kind: data.kind || "normal",
     data,
     sessionId: data.sessionId,   // sunucu puanı bu oturumdaki kelimelerden hesaplar (KEL-22)
     words: data.words.map((w, i) => ({ ...w, idx: i, key: w.letters.join(""), solved: false, revealed: new Set(), clue: w.showMeaning, hinted: false, seconds: 0 })),
@@ -806,8 +843,10 @@ async function startLevel(n) {
   setTheme(data.themeIndex);
   $("g-level").textContent = n;
   $("current").dataset.hint = n <= 5 ? "1" : "0"; // yönlendirme yazısı sadece ilk bölümlerde
-  $("g-stage").textContent = data.stage;
-  $("g-coins").textContent = player.coins;
+  const kind = KINDS[G.kind];
+  $("g-stage").textContent = kind ? `${kind.icon} ${kind.short}` : data.stage;
+  $("screen-game").classList.toggle("listen", G.kind === "listen");
+  setPill("g-coins", player.coins);
   updateScore();
   layoutTiles();
   renderSlots();
@@ -816,6 +855,11 @@ async function startLevel(n) {
   renderTiles();   // ekran görünür olduktan sonra: boyut kalan yüksekliğe göre hesaplanır
   renderCurrent();
   G.timer = setInterval(tick, 1000);
+  if (kind) toast(kind.intro, 4200);
+  if (G.kind === "listen") {
+    if (!Speech.available) readInstead();
+    else setTimeout(() => { if (G?.data === data) sayNext(); }, 700);
+  }
   return true;
 }
 
@@ -847,7 +891,7 @@ function stopGame() {
 }
 
 function updateScore() {
-  $("g-score").textContent = player.score + (G ? G.wordPoints : 0);
+  setPill("g-score", player.score + (G ? G.wordPoints : 0));
   const solved = G ? G.words.filter((w) => w.solved).length : 0;
   $("g-progress").style.width = G ? (100 * solved) / G.words.length + "%" : "0";
 }
@@ -866,11 +910,19 @@ function renderSlots() {
 
   G.words.forEach((w) => {
     const slot = el("div", "slot");
-    if (w.solved) slot.classList.add("solved", w.article || w.type);
+    const hideArt = w.asking;   // artikel avı: seçilene kadar renk ve artikel belli olmaz
+    if (w.solved) slot.classList.add("solved", hideArt ? "O" : w.article || w.type);
     const row = el("div", "slot-row");
     // Çözülen isimlerin solunda artikel görünür
-    const art = el("span", "slot-art", w.solved && w.article ? w.article : "");
-    if (w.solved && w.article) art.classList.add("art", w.article);
+    const art = el("span", "slot-art", w.solved && w.article ? (hideArt ? "?" : w.article) : "");
+    if (w.solved && w.article && !hideArt) art.classList.add("art", w.article);
+    if (G.kind === "listen" && !w.solved && !G.muted) {
+      const say = el("button", "slot-say", "🔊");
+      say.type = "button";
+      say.setAttribute("aria-label", `${w.idx + 1}. kelimeyi dinle`);
+      say.addEventListener("click", () => sayWord(w));
+      art.append(say);
+    }
     row.append(art);
     w.letters.forEach((l, i) => {
       const b = el("div", "box");
@@ -919,7 +971,6 @@ function layoutTiles() {
   const base = Math.min(6, Math.max(n < 3 ? n : 3, Math.ceil(Math.sqrt(n))));
   // En fazla 6 sütun; daha dar ızgara ancak 6 sırayı aşmıyorsa (telefonda sığsın)
   const colOptions = [base, base + 1, base - 1].filter((c) => c >= Math.min(3, n) && c <= 6 && (c >= base || Math.ceil(n / c) <= 6));
-  G.lastRowAlign = "center";
   for (let attempt = 0; attempt < 120; attempt++) {
     const C = colOptions[attempt % colOptions.length];
     const pos = solveGapless(shuffleArr([...words]), n, C);
@@ -934,7 +985,6 @@ function layoutTiles() {
   const C = base, R = Math.ceil(n / C);
   const cells = snakeCells(n, C);
   G.cols = C; G.rows = R; G.pos = {};
-  G.lastRowAlign = cells.align;
   const order = shuffleArr([...words]);
   let i = 0;
   order.forEach((w) => w.tiles.forEach((id) => (G.pos[id] = cells[i++])));
@@ -952,8 +1002,6 @@ function snakeCells(n, C) {
       cells.push({ r, c: ltr ? k : C - 1 - k });
     }
   }
-  const lastLtr = (R - 1) % 2 === 0;
-  cells.align = n % C === 0 ? "center" : lastLtr ? "left" : "right";
   return cells;
 }
 
@@ -1131,16 +1179,12 @@ function renderTiles({ animate = false } = {}) {
   sh.addEventListener("click", shuffleTiles);
   box.append(sh);
   const glowing = G.glowId !== undefined && Date.now() < G.glowUntil ? G.glowId : -1;
-  const lastRowCount = remaining.length - (G.rows - 1) * G.cols;
-  const halfShift = G.lastRowAlign === "center" && (G.cols - lastRowCount) % 2 === 1;
   remaining.forEach((t) => {
     const b = el("button", "tile");
     b.dataset.id = t.id;
     const p = G.pos[t.id];
     if (p) {
       b.style.gridRow = p.r + 1; b.style.gridColumn = p.c + 1;
-      // Eksik son sıra tam ortalanamıyorsa (tek sayıda boş hücre) yarım karo sağa kaydır
-      if (p.r === G.rows - 1 && halfShift) b.style.marginLeft = `${(tw + gap) / 2}px`;
     }
     b.append(document.createTextNode(t.letter), el("sub", null, String(t.points)));
     if (G.selected.includes(t.id)) b.classList.add("selected");
@@ -1327,6 +1371,7 @@ function solve(w) {
   G.lastSolve = now;
   G.lastProgress = now;
   G.nextAutoHint = now + AUTO_HINT_FIRST;
+  $("btn-letter").classList.remove("attention");
 
   const base = G.selected.reduce((s, id) => s + G.tiles[id].points, 0) * 10;
   const mult = 1 + Math.min(G.combo, 4) * 0.25;
@@ -1344,6 +1389,7 @@ function solve(w) {
   });
   G.selected = [];
   w.solved = true;
+  w.asking = G.kind === "article" && ["der", "die", "das"].includes(w.article);
 
   renderCurrent("right");
   $("current").textContent = w.key;
@@ -1353,52 +1399,169 @@ function solve(w) {
   }
   // Kalan karoları boşluksuz yeniden diz ve kayarak yerlerine götür (KEL-37).
   // Her açık kelime yine komşu bir yol olarak kalır, yani sürükleyerek yazılabilir.
-  setTimeout(() => { layoutTiles(); renderTiles({ animate: true }); renderCurrent(); }, 350);
+  setTimeout(() => { layoutTiles(); renderTiles({ animate: true }); renderCurrent(); if (G.popupBusy) placePopup(); }, 350);
 
   renderSlots();
   updateScore();
   bump("g-score");
-  queuePopup(w, pts);
 
-  if (G.words.every((x) => x.solved)) {
-    G.done = true;
-    stopGame();
-    G.result = buildResult();   // hemen saklanır: pencereler açıkken uygulama kapansa da kaybolmaz (KEL-77)
-    storePending(G.result);
-  }
+  if (!G.words.every((x) => x.solved)) return queuePopup(w, pts);
+  G.done = true;
+  stopGame();
+  G.result = buildResult();   // hemen saklanır: pencereler açıkken uygulama kapansa da kaybolmaz (KEL-77)
+  storePending(G.result);
+  if (G.popupQueue.length || G.asking || w.asking) return queuePopup(w, pts);   // artikel avı: önce son artikel de seçilsin
+  hidePopup();
+  showLastWord(w, pts);
+  finishLevel();
 }
 
-// ---- Bulunan kelime penceresi ----
+// ---- Dinle ve bul (KEL-82) ----
+function sayWord(w) {
+  Speech.speak((w.article ? w.article + " " : "") + w.german);   // oyuncu dokundu: "Kelimeyi oku" kapalı olsa da çalar
+}
+// Bölüm başında ve her kelimeden sonra sıradaki kelime kendiliğinden okunur
+function sayNext() {
+  if (!soundOn || G?.kind !== "listen" || G.muted || G.done || !$("screen-game").classList.contains("active")) return;
+  const w = G.words.find((x) => !x.solved);
+  if (w) sayWord(w);
+}
+// Sesi açamayan oyuncu takılmasın: anlamlar yazılır, bölüm normal oynanır
+function readInstead() {
+  if (!G || G.done || G.muted) return;
+  G.muted = true;
+  G.words.forEach((w) => { if (!w.solved) w.clue = true; });
+  $("screen-game").classList.remove("listen");
+  renderSlots();
+  renderTiles();
+  toast("Türkçe anlamlar açıldı, okuyarak devam et 👍", 2600);
+}
+$("btn-mute").addEventListener("click", readInstead);
+
+// ---- Bulunan kelime penceresi (KEL-81) ----
+// Kelime kutularının ve başlığın üstünde açılır; karolar ve yazılan harfler hep görünür. Dokununca kapanır.
+let popupTimer = 0;
 function queuePopup(w, pts) {
   G.popupQueue.push({ w, pts });
   if (!G.popupBusy) nextPopup();
+  else if (!G.asking) closePopup();   // hızlı oyuncu: önceki pencere beklemeden yerini bıraksın
 }
+
+function hidePopup() {
+  clearTimeout(popupTimer);
+  $("word-popup").classList.add("hidden");
+}
+function closePopup() {
+  if (!G?.popupBusy || G.asking) return;
+  hidePopup();
+  nextPopup();
+}
+$("word-popup").addEventListener("click", closePopup);
 
 function nextPopup() {
   const item = G.popupQueue.shift();
   if (!item) {
     G.popupBusy = false;
     if (G.done && !G.finishing) finishLevel();
+    else sayNext();
     return;
   }
   G.popupBusy = true;
-  const { w, pts } = item;
-  const p = $("word-popup");
   $("toast").classList.add("hidden");   // KEL-19: bölüm başı ipucu bulunan kelimenin üstünü kapatmasın
-  p.className = "word-popup " + (w.article || w.type);
-  $("wp-cefr").textContent = w.cefr + (w.isHard ? " · zorlandığın kelime 💪" : w.isReview ? " · tekrar" : " · yeni kelime");
-  const art = $("wp-article");
+  if (item.w.asking) askArticle(item);
+  else openPopup(item);
+}
+
+function fillWord({ w, pts }, ids) {
+  $(ids.cefr).textContent = w.cefr + (w.isHard ? " · zorlandığın kelime 💪" : w.isReview ? " · tekrar" : " · yeni kelime");
+  const art = $(ids.article);
   art.className = "art " + articleClass(w);
   art.textContent = w.article || (w.type === "V" ? "(fiil)" : w.type === "A" ? "(sıfat/zarf)" : "");
-  $("wp-word").textContent = w.german;
-  $("wp-turkish").textContent = w.turkish;
-  $("wp-recall").textContent = w.recalled ? "Hatırladın! 💪" + (RECALL_BONUS ? ` +${RECALL_BONUS}` : "") : "";
-  $("wp-points").textContent = `+${pts} puan`;
+  $(ids.word).textContent = w.german;
+  $(ids.turkish).textContent = w.turkish;
+  $(ids.recall).textContent = [
+    w.articlePick ? (w.articlePick === w.article ? "🎨 Artikel doğru, puan ×2" : "") : "",
+    w.recalled ? "Hatırladın! 💪" + (RECALL_BONUS ? ` +${RECALL_BONUS}` : "") : "",
+  ].filter(Boolean).join(" · ");
+  $(ids.points).textContent = `+${pts} puan`;
+}
+const POPUP_IDS = { cefr: "wp-cefr", article: "wp-article", word: "wp-word", turkish: "wp-turkish", recall: "wp-recall", points: "wp-points" };
+
+function openPopup(item) {
+  const { w } = item, p = $("word-popup");
+  p.className = "word-popup " + (w.article || w.type);
+  fillWord(item, POPUP_IDS);
+  const wrong = w.articlePick && w.articlePick !== w.article;
+  $("wp-wrong").textContent = wrong ? `✗ ${w.articlePick} değil, ${w.article} · tekrar gelecek` : "";
+  $("wp-ask").classList.add("hidden");
+  placePopup();
   speak(w);
-  setTimeout(() => {
-    p.classList.add("hidden");
-    setTimeout(nextPopup, 350);
-  }, POPUP_MS);
+  popupTimer = setTimeout(closePopup, POPUP_MS);
+}
+
+// Yazılan harflerin üstünde kalan alana ortalar; sığmazsa küçültür
+function placePopup() {
+  const p = $("word-popup");
+  p.classList.remove("compact");
+  p.style.removeProperty("--ps");
+  const side = LANDSCAPE.matches;
+  const slots = $("slots").getBoundingClientRect();
+  const top = 6, bottom = side ? window.innerHeight - 6 : document.querySelector(".current-wrap").getBoundingClientRect().top - 2;
+  const room = Math.max(110, bottom - top);
+  if (p.offsetHeight > room) p.classList.add("compact");
+  if (p.offsetHeight > room) p.style.setProperty("--ps", (room / p.offsetHeight).toFixed(3));
+  p.style.top = top + room / 2 + "px";
+  if (!side) { p.style.left = "50%"; return; }
+  // Yatay ekran: sol sütunda kalsın, sağdaki karolara taşmasın
+  const right = (G.done ? window.innerWidth : $("tiles").getBoundingClientRect().left) - 6;   // son kelimede karo kalmaz
+  const scale = Math.min(Number(p.style.getPropertyValue("--ps")) || 1, (right - 6) / p.offsetWidth);
+  p.style.setProperty("--ps", scale.toFixed(3));
+  p.style.left = Math.min(slots.left + slots.width / 2, right - (p.offsetWidth * scale) / 2) + "px";
+}
+
+// ---- Artikel avı (KEL-82) ----
+function askArticle(item) {
+  const { w } = item;
+  G.asking = item;
+  const p = $("word-popup");
+  p.className = "word-popup ask O";
+  fillWord(item, POPUP_IDS);
+  $("wp-article").className = "art";
+  $("wp-article").textContent = "___";
+  $("wp-recall").textContent = $("wp-points").textContent = $("wp-wrong").textContent = "";
+  $("wp-ask").classList.remove("hidden");
+  placePopup();
+}
+$("wp-ask").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-a]");
+  if (!b || !G?.asking) return;
+  e.stopPropagation();   // aynı dokunuş pencereyi kapatmasın
+  const item = G.asking, { w } = item;
+  G.asking = null;
+  w.asking = false;
+  w.articlePick = b.dataset.a;
+  if (w.articlePick === w.article) { G.wordPoints += item.pts; item.pts *= 2; Sfx.coin(); } else Sfx.wrong();
+  const now = Date.now();
+  G.lastProgress = now;
+  G.nextAutoHint = now + AUTO_HINT_FIRST;
+  if (G.done && G.result) {
+    G.result.body.results = resultWords();
+    storePending(G.result);
+  }
+  renderSlots();
+  updateScore();
+  openPopup(item);
+});
+
+// Bölümün son kelimesi: ayrı pencere yerine sonuç kartının ilk hali. Kayıt bitince aynı kart sonuca dönüşür.
+const LAST_WORD_MS = 1300;
+function showLastWord(w, pts) {
+  fillWord({ w, pts }, { cefr: "dl-cefr", article: "dl-article", word: "dl-word", turkish: "dl-turkish", recall: "dl-recall", points: "dl-points" });
+  document.querySelector("#level-done .done-card").classList.add("intro");
+  $("toast").classList.add("hidden");
+  $("level-done").classList.remove("hidden");
+  G.introUntil = Date.now() + LAST_WORD_MS;
+  speak(w);
 }
 
 // ---- İpuçları ----
@@ -1411,7 +1574,7 @@ async function spend(amount, sessionId) {
     const r = await api("/players/me/spend", { method: "POST", body: { amount, sessionId } });
     player.coins = r.coins;
     Sfx.coin();
-    $("g-coins").textContent = player.coins;
+    setPill("g-coins", player.coins);
     bump("g-coins");
     return true;
   } catch (err) {
@@ -1487,7 +1650,7 @@ function resetIdle() {
 
 // Oyuncu uzun süre ilerleme kaydedemezse ücretsiz otomatik ipucu
 function tick() {
-  if (!G || G.done || G.pausedAt) return;
+  if (!G || G.done || G.pausedAt || G.asking) return;
   const now = Date.now();
   const idle = now - G.lastProgress;
   if (idle > 15000) $("btn-letter").classList.add("attention");
@@ -1518,9 +1681,12 @@ function buildResult() {
     playerId: player.id, level: G.level,
     body: { sessionId: G.sessionId, hintsUsed: G.hintsUsed, seconds: Math.round((Date.now() - G.start) / 1000),
             shufflesUsed: G.shuffles, wrongGuesses: [...G.wrongGuesses],
-            results: G.words.map((w) => ({ wordId: w.id, hinted: w.hinted, seconds: w.seconds, solvedAtMs: w.solvedAtMs,
-                                           hintLetters: w.hintLetters || 0, wrongBefore: w.wrongBefore || 0 })) },
+            muted: !!G.muted, results: resultWords() },
   };
+}
+function resultWords() {
+  return G.words.map((w) => ({ wordId: w.id, hinted: w.hinted, seconds: w.seconds, solvedAtMs: w.solvedAtMs,
+                               hintLetters: w.hintLetters || 0, wrongBefore: w.wrongBefore || 0, article: w.articlePick }));
 }
 
 // Döner: { r } kaydedildi · { saved } daha önce kaydedilmiş · { rejected } sunucu kabul etmedi · { offline } sonra denenecek
@@ -1561,7 +1727,7 @@ async function flushPending() {
     if (res.rejected) { toast(`Bölüm ${entry.level} kaydedilemedi: ${res.rejected}`, 4000); continue; }
     toast(`✅ Bölüm ${entry.level} kaydedildi` + (res.r ? `: +${res.r.score} puan` : ""), 3000);
     if ($("screen-map").classList.contains("active")) openMap();
-    else if ($("screen-game").classList.contains("active")) { $("g-coins").textContent = player.coins; updateScore(); }
+    else if ($("screen-game").classList.contains("active")) { setPill("g-coins", player.coins); updateScore(); }
   }
 }
 addEventListener("online", () => flushPending());
@@ -1572,8 +1738,12 @@ async function finishLevel() {
   const g = G;
   g.finishing = true;
   const res = await sendResult(g.result);
+  const wait = (g.introUntil || 0) - Date.now();
+  if (wait > 0) await new Promise((ok) => setTimeout(ok, wait));   // son kelime okunabilsin
+  if (!player) $("level-done").classList.add("hidden");   // oturum kapandı, giriş ekranı açık
   if (G !== g || !player) return;   // oyuncu bu arada başka bölüme geçti ya da oturum kapandı
   if (res.rejected) {
+    $("level-done").classList.add("hidden");
     openMap();
     toast("Sonuç kaydedilemedi: " + res.rejected, 4000);
     return;
@@ -1593,7 +1763,9 @@ $("btn-retry").addEventListener("click", async (e) => {
 });
 
 function showLevelDone(res) {
-  const firstShow = $("level-done").classList.contains("hidden");
+  const firstShow = !G.celebrated;
+  G.celebrated = true;
+  document.querySelector("#level-done .done-card").classList.remove("intro");
   const offline = !!res.offline;
   // Daha önce kaydedilmiş sonuçta ayrıntı yok, sadece yıldız ve toplam puan bilinir
   const r = res.r || { stars: res.stars || 0, score: res.score };
@@ -1602,8 +1774,8 @@ function showLevelDone(res) {
   $("done-score").classList.toggle("hidden", offline || r.score == null);
   $("done-score").classList.toggle("only-total", !res.r);
   if (!offline) {
-    $("g-score").textContent = player.score;
-    $("g-coins").textContent = player.coins;
+    setPill("g-score", player.score);
+    setPill("g-coins", player.coins);
   }
 
   const stars = $("done-stars");
@@ -1616,6 +1788,9 @@ function showLevelDone(res) {
     $("d-bonus").textContent = r.levelBonus + r.stars * 20;
     $("d-speed").textContent = r.speedBonus;
     $("d-coins").textContent = "+" + r.coinsEarned + " 🪙";
+    $("d-kind-row").classList.toggle("hidden", !r.kindReward);
+    $("d-kind-label").textContent = r.kind === "exam" ? "👑 Sınav sandığı" : `${KINDS[r.kind]?.icon || ""} Özel bölüm ödülü`;
+    $("d-kind").textContent = "+" + r.kindReward + " 🪙";
   }
   $("d-total").textContent = r.score ?? "";
   renderDoneDaily(r.daily);
@@ -1631,7 +1806,7 @@ function showLevelDone(res) {
     if (w.article) de.append(el("b", "art " + w.article, w.article + " "));
     de.append(el("b", null, w.german));
     const tr = el("span", "tr", w.turkish);
-    if (w.hinted || w.seconds > 45) tr.append(el("small", "again", " 🔁 tekrar gelecek"));
+    if (w.hinted || w.seconds > 45 || (w.articlePick && w.articlePick !== w.article)) tr.append(el("small", "again", " 🔁 tekrar gelecek"));
     li.append(de, tr);
     li.addEventListener("click", () => speak(w));
     ul.append(li);

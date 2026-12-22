@@ -230,6 +230,7 @@ public static class DbUpgrader
         Col("Platform", "TEXT NULL");
         Col("IsPwa", "INTEGER NOT NULL DEFAULT 0");
         Col("AppVersion", "TEXT NULL");
+        Col("Kind", "TEXT NULL");   // KEL-82
         foreach (var sql in adds) await db.Database.ExecuteSqlRawAsync(sql);
 
         await db.Database.ExecuteSqlRawAsync("""

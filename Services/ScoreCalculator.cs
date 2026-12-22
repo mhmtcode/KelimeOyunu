@@ -6,13 +6,13 @@ namespace KelimeOyunu.Services;
 /// KEL-22: bölüm puanı sunucuda hesaplanır. İstemciden sadece kelimelerin bulunma anları
 /// (combo için) ve toplam süre gelir; bunlar sunucunun ölçtüğü süreyle sınırlanır.
 ///  • Kelime puanı = harf puanları × 10 × combo çarpanı (oyundaki hesapla aynı).
-///  • Combo: bir önceki kelimeden 12 sn içinde bulunan kelime, en fazla ×2.
+///  • Combo: bir önceki kelimenin penceresi kapandıktan sonra 12 sn içinde bulunan kelime, en fazla ×2.
 ///  • Süre, sunucunun gördüğü süreden uzun olamaz ve harf başına 0,15 sn'den kısa olamaz.
 ///  • Yıldız, sunucunun saydığı ipuçlarıyla (istemcinin söylediğinden az olamaz) belirlenir.
 /// </summary>
 public static class ScoreCalculator
 {
-    public const int ComboWindowMs = 12_000;
+    public const int ComboWindowMs = 14_600;   // 12 sn + bulunan kelimenin penceresi (2,6 sn) süresi: pencere açıkken kombo süresi işlemez (KEL-81)
     const int MinMsPerLetter = 80;        // bundan hızlı bulunan kelimeye combo verilmez
     const int MinTotalMsPerLetter = 150;  // bölümün en kısa makul süresi
     const int ClockToleranceMs = 5_000;   // istemci ile sunucu saati arasındaki pay
@@ -22,7 +22,7 @@ public static class ScoreCalculator
 
     public static Result Calculate(int level, IReadOnlyList<int> sessionIds, IReadOnlyDictionary<int, Word> words,
                                    IReadOnlyList<WordResultInput>? results, int clientSeconds, int hintsUsed, TimeSpan serverElapsed,
-                                   ScoreRules? rules = null, int recalledWords = 0)
+                                   ScoreRules? rules = null, int recalledWords = 0, IReadOnlySet<int>? doubled = null)
     {
         static Result Fail(string e) => new(0, 0, 0, 0, 0, 0, e);
         var elapsedMs = (long)serverElapsed.TotalMilliseconds;
@@ -53,7 +53,8 @@ public static class ScoreCalculator
             }
             else combo = 0;
             if (at is not null) last = at;
-            wordPoints += (int)Math.Round(basePts * (1 + Math.Min(combo, 4) * 0.25));
+            var pts = (int)Math.Round(basePts * (1 + Math.Min(combo, 4) * 0.25));
+            wordPoints += doubled?.Contains(id) == true ? pts * 2 : pts;   // KEL-82: artikel avında doğru artikel
         }
 
         var totalLetters = solved.Sum(x => words[x.Id].German.Length);

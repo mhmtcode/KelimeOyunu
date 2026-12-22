@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-82 Özel bölümler: 🎧 Dinle ve bul, 🎨 Artikel avı (doğru artikel puanı ikiye katlar), 👑 Sınav (son bölümlerde zorlanılan kelimeler ve sandık); haritada simge, sıklık ve ödül panelden, tür bazında istatistik
 - Denetim kaydı tablosunda IP sütunu
 - KEL-93 Claude için dar yetkili API (`/api/agent`): mesajları oyuncu bilgisi olmadan okur, öneri yazar, onaylı işin durumunu ilerletir; onay veremez. Panelde aç/kapat ayarı (varsayılan kapalı), her çağrı denetim kaydında
 - KEL-92 Panelde 💡 İyileştirmeler: oyuncu mesajları (MSJ) ve onlardan çıkan öneriler (IY), Onayla / Ertele / Reddet düğmeleri, durum takibi, notlar ve geçmiş; onaylanan metin değişirse onay düşer
@@ -27,6 +28,8 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 - KEL-45 Kelime listesi 1622'den 3627'ye çıktı (A1 709, A2 1382, B1 884, B2 652); yeni kelimelerde DTZ konusu ve isimlerde çoğul hali var
 
 ### Düzeltildi
+- KEL-81 Kelime penceresi karoların üstünü kapatmıyor, dokununca kapanıyor; hızlı oynayanı bekletmiyor, son kelime sonuç kartında görünüyor
+- KEL-89 Harf düğmesi yeni bölümde sarı kalmıyor, son sıradaki karolar yarım karo kaymıyor, büyük puanlar üst çubukta kısaltılıyor (11,4 B)
 - KEL-103 Bölüm açılışı hızlandı: aktif kelimeler bellekte tutuluyor, kelime değişince liste hemen yenileniyor
 - KEL-104 Seviye karışımı artık ayardaki yüzdelere uyuyor; 71–85. bölümlerde B2 kelimesi hiç gelmiyordu
 - KEL-90 Kayıt sınırı artık gerçek ziyaretçi adresiyle sayılıyor (önceden aynı Cloudflare sunucusundan gelen herkes tek kişi sayılabiliyordu) ve dakikada 10 yerine 60; admin giriş kilidi de gerçek adresi kullanıyor

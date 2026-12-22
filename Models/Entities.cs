@@ -90,6 +90,7 @@ public class LevelSession
     public string? Platform { get; set; }           // android / ios / desktop (kaba bilgi)
     public bool IsPwa { get; set; }
     public string? AppVersion { get; set; }
+    public string? Kind { get; set; }               // KEL-82: bölüm türü (LevelKinds); eski oturumlarda boş = normal
 }
 
 /// <summary>KEL-56: bir oturumdaki her kelimenin sonucu (hangi kelime zorlanıyor?).</summary>

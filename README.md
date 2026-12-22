@@ -28,7 +28,7 @@ Tarayıcıda: http://localhost:5080
 
 ## Puan sistemi
 - Her karonun puanı vardır (sık harf az, Ä/Ö/Ü/ß çok puan). Kelime puanı = karo puanları × 10.
-- 12 sn içinde art arda bulunan kelimeler **kombo** çarpanı alır (x1.25 … x2).
+- 12 sn içinde art arda bulunan kelimeler **kombo** çarpanı alır (x1.25 … x2). Kelime penceresinin açık kaldığı 2,6 sn süreye eklenir (toplam 14,6 sn).
 - Bölüm sonu: bölüm bonusu (50 + 10×bölüm), hız bonusu, yıldız bonusu.
 - ⭐⭐⭐ ipucu kullanmadan, ⭐⭐ en fazla 2 ipucuyla, ⭐ daha fazlasıyla.
 - Altın (🪙) bölüm bitirerek kazanılır, ipuçlarına harcanır.
@@ -47,6 +47,17 @@ Tarayıcıda: http://localhost:5080
 - Her bölümde zamanı gelmiş 1 tekrar kelimesi (3+ zor kelime varsa 2) seçilir; seviye karışımından bağımsızdır, yani B1 bölümünde zorlandığın bir A1 kelimesi de gelebilir.
 - Kelime penceresinde "zorlandığın kelime 💪", bölüm sonunda "🔁 tekrar gelecek" yazar. Sözlükte **🔁 Zorlandıklarım** filtresi var.
 - Mantık: `Services/SpacedRepetition.cs`. Eski bir `kelimeoyunu.db` varsa yeni sütunlar açılışta `Data/DbUpgrader.cs` ile eklenir, ilerleme kaybolmaz.
+
+## Özel bölümler (KEL-82)
+4. bölümden sonra bazı bölümler farklı oynanır. Haritada simgesi görünür, türü sunucu belirler (`Services/LevelKinds.cs`). Çakışırsa sıra: sınav, artikel avı, dinle.
+
+| Tür | Varsayılan | Kural |
+|---|---|---|
+| 🎧 Dinle ve bul | her 4 bölümde bir | Anlam yazmaz, 🔊 ile kelimeyi duyarsın. Ses açamıyorsan **Okuyarak oyna** anlamları ücretsiz açar (hatırlama bonusu verilmez). |
+| 🎨 Artikel avı | her 7 bölümde bir | Sadece isimler. Kelimeyi bulunca der / die / das seçersin: doğruysa kelimenin puanı iki kat, yanlışsa kelime tekrar listesine girer. |
+| 👑 Sınav | her 10 bölümde bir | Son 10 bölümdeki kelimelerden en çok zorlandıkların gelir, bitince sandık açılır. |
+
+İlk bitirişte dinle ve artikel avı 10, sınav 60 🪙 verir. Sıklıklar ve ödüller panelden değişir (Oyun ayarları → Özel bölümler, 0 = kapalı). Tür bazında oynanma ve yarım bırakma: panel → İstatistik → **Bölüm türleri**.
 
 ## Artikel bonus turu (KEL-17)
 - Her **5 bölümde bir** (5, 10, 15 …) bölüm sonunda **🎁 Bonus tur** düğmesi çıkar: o ana kadar bulduğun isimlerden 5 tanesi için **der / die / das** seçersin.

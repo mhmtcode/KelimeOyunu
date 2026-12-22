@@ -43,6 +43,12 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         new("level.wordLengthStart", "Bölüm", "İlk bölümlerde en uzun kelime (harf)", Kind.Int, "4", 3, 10,
             "En uzun kelime = bu değer + (zorluk bölümü+1)/2, en fazla 15. Zorluk bölümü: A1/A2 aşamalarında bölüm numarasının yarısı gibi yavaş artar."),
         new("level.totalLettersMax", "Bölüm", "Bölümdeki en fazla harf", Kind.Int, "30", 12, 40, "Ekrandaki karo sayısının üst sınırı. 30'un altında 6 kelimelik bölümler eksik kalabilir, üstünde küçük telefonlarda karolar ekrana sığmayabilir."),
+        // KEL-82: özel bölümler (4. bölümden sonra; çakışırsa önce sınav, sonra artikel avı)
+        new("kind.listenEvery", "Özel bölümler", "🎧 Dinle ve bul sıklığı", Kind.Int, "4", 0, 50, "Her N bölümde bir: kelime sesli okunur, anlamı yazmaz. 0 = kapalı."),
+        new("kind.articleEvery", "Özel bölümler", "🎨 Artikel avı sıklığı", Kind.Int, "7", 0, 50, "Her N bölümde bir: bulunan ismin artikeli de seçilir, doğruysa kelime puanı iki kat. 0 = kapalı."),
+        new("kind.examEvery", "Özel bölümler", "👑 Sınav sıklığı", Kind.Int, "10", 0, 50, "Her N bölümde bir: son 10 bölümde zorlanılan kelimeler. 0 = kapalı."),
+        new("kind.bonusCoins", "Özel bölümler", "Özel bölüm ödülü (altın)", Kind.Int, "10", 0, 1000, "Dinleme ve artikel bölümü ilk kez bitirilince."),
+        new("kind.examChest", "Özel bölümler", "Sınav sandığı (altın)", Kind.Int, "60", 0, 5000, "Sınav bölümü ilk kez bitirilince."),
         new("daily.levels", "Günlük hedef", "Günlük hedef: bölüm", Kind.Int, "3", 1, 20, "Günlük ödül: bu kadar bölüm bitirmek ya da aşağıdaki kadar kelime bulmak (hangisi önce olursa)."),
         new("daily.words", "Günlük hedef", "Günlük hedef: kelime", Kind.Int, "15", 1, 200, "Günlük ödül için bir günde bulunacak kelime sayısı (bölüm hedefinin alternatifi)."),
         new("daily.reward", "Günlük hedef", "Günlük ödül (altın)", Kind.Int, "30", 0, 1000),
@@ -174,6 +180,15 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
     public int WordCountFor(int level) => Pick(ParseCounts(Get("level.wordCount"), 2, 8), level);
     public int MaxWordLength(int level) => Math.Min(Int("level.wordLengthStart") + (LevelGenerator.DifficultyLevel(level) + 1) / 2, 15);
     public int MaxTotalLetters(int level) => LevelGenerator.LetterBudget(level, WordCountFor(level), Int("level.totalLettersMax"));
+
+    /// <summary>KEL-82: bölümün türü (<see cref="LevelKinds"/>).</summary>
+    public string KindOf(int level) => LevelKinds.Of(level, Int("kind.listenEvery"), Int("kind.articleEvery"), Int("kind.examEvery"));
+    public int KindReward(string kind) => kind switch
+    {
+        LevelKinds.Exam => Int("kind.examChest"),
+        LevelKinds.Listen or LevelKinds.Article => Int("kind.bonusCoins"),
+        _ => 0,
+    };
 
     /// <summary>KEL-79: bu bölümde kelimenin Türkçesi baştan görünür mü? Yeni kelimede ayara göre, tekrar kelimesinde hayır.</summary>
     public bool ShowsMeaning(int level, bool isNew) => Get("hint.showNewMeaning") switch

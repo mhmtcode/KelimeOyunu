@@ -152,6 +152,7 @@ const Speech = (() => {
   }
 
   return {
+    get available() { return supported; },
     get rate() { return rate; },
     setRate(r) { rate = r; localStorage.setItem("ko-rate", String(r)); },
     /** Dokunuş içinde neredeyse sessiz bir cümle konuşturarak iOS kilidini açar. */

@@ -170,6 +170,7 @@ api.MapGet("/config", (GameSettings s) => Results.Ok(new
     hintMeaningCost = s.Int("hint.meaningCost"), hintLetterCost = s.Int("hint.letterCost"),
     autoHintSeconds = s.Int("hint.autoSeconds"), autoHintRepeatSeconds = s.Int("hint.autoRepeatSeconds"),
     recallBonus = s.Int("score.recallBonus"),   // KEL-79
+    kinds = new { listen = s.Int("kind.listenEvery"), article = s.Int("kind.articleEvery"), exam = s.Int("kind.examEvery"), from = LevelKinds.FirstSpecialLevel },   // KEL-82
     announcement = s.Get("announcement"),
     // KEL-65: reklam ayarları (ads.txt içeriği gönderilmez)
     ads = new
@@ -383,7 +384,7 @@ api.MapGet("/levels/{level:int}", async (int level, string? pwa, string? plat, H
         // KEL-56: istatistik. Eski oturumlar artık silinmez; StatsService 180 gün sonra temizler.
         WordsTotal = dto.Words.Count, Cefr = StatsService.CefrMix(dto.Words.Select(w => w.Cefr)),
         Platform = StatsService.Platform(plat, ctx.Request.Headers.UserAgent.ToString()),
-        IsPwa = pwa == "1", AppVersion = AppInfo.Version,
+        IsPwa = pwa == "1", AppVersion = AppInfo.Version, Kind = dto.Kind,
     };
     db.LevelSessions.Add(session);
     await db.SaveChangesAsync();
@@ -410,11 +411,16 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     // KEL-79: anlamı gizli gelen tekrar kelimesi ipucusuz bulunduysa "Hatırladın!" bonusu
     var known = settings.ShowsMeaning(level, isNew: false) ? []
         : await db.LearnedWords.Where(l => l.PlayerId == p.Id && sessionIds.Contains(l.WordId)).Select(l => l.WordId).ToListAsync();
+    if (session.Kind == LevelKinds.Listen && req.Muted) known = [];   // "Dinleyemiyorum": anlamlar açıldı (KEL-82)
+    // KEL-82: artikel avında seçilen artikel
+    var articleHunt = session.Kind == LevelKinds.Article;
+    bool ArticleRight(WordResult r) => words.TryGetValue(r.WordId, out var w) && w.Article is not null && r.Article == w.Article;
+    var doubled = articleHunt ? (req.Results ?? []).Where(ArticleRight).Select(r => r.WordId).ToHashSet() : null;
     var recalled = (req.Results ?? []).Where(r => !r.Hinted && r.SolvedAtMs is not null).Select(r => r.WordId).Distinct().Count(known.Contains);
     var calc = ScoreCalculator.Calculate(level, sessionIds, words,
                                          req.Results?.Select(r => new WordResultInput(r.WordId, r.SolvedAtMs)).ToList(), req.Seconds,
                                          Math.Max(session.HintsUsed, req.HintsUsed),
-                                         DateTime.UtcNow - session.StartedAt, settings.ScoreRules, recalled);
+                                         DateTime.UtcNow - session.StartedAt, settings.ScoreRules, recalled, doubled);
     if (calc.Error is not null) return Results.BadRequest(calc.Error);
     // Aynı sonuç aynı anda iki kez gelirse sadece ilki işlenir (KEL-77)
     await using var tx = await db.Database.BeginTransactionAsync();
@@ -441,7 +447,8 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     var gained = firstTime ? score : score / 4;   // tekrar oynamak da biraz puan verir
     p.Score += gained;
     db.ScoreEvents.Add(new ScoreEvent { PlayerId = p.Id, Points = gained, At = DateTime.UtcNow });
-    p.Coins += coinsEarned;
+    var kindReward = firstTime ? settings.KindReward(session.Kind ?? LevelKinds.Normal) : 0;   // KEL-82
+    p.Coins += coinsEarned + kindReward;
     if (level >= p.UnlockedLevel) p.UnlockedLevel = level + 1;
 
     // Aralıklı tekrar: her kelime için kolay/zor sonucunu işle
@@ -450,7 +457,7 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     foreach (var wid in sessionIds.Distinct())
     {
         results.TryGetValue(wid, out var wr);
-        var hard = wr is not null && SpacedRepetition.IsHard(wr.Hinted, wr.Seconds);
+        var hard = wr is not null && (SpacedRepetition.IsHard(wr.Hinted, wr.Seconds) || (articleHunt && wr.Article is not null && !ArticleRight(wr)));
         var lw = await db.LearnedWords.FindAsync(p.Id, wid);
         if (lw is null)
         {
@@ -467,7 +474,7 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     cache.Remove("lb:all"); cache.Remove("lb:week");   // skor tablosu yeni puanı hemen göstersin
     var quiz = await quizzes.IsAvailableAsync(db, p.Id, level);   // KEL-17
 
-    return Results.Ok(new { score, stars, coinsEarned, levelBonus, speedBonus, wordPoints, calc.RecallBonus, daily = day, quiz, player = await PlayerView(db, p) });
+    return Results.Ok(new { score, stars, coinsEarned, levelBonus, speedBonus, wordPoints, calc.RecallBonus, kind = session.Kind, kindReward, daily = day, quiz, player = await PlayerView(db, p) });
 });
 
 api.MapFeedback(AppInfo.Version);   // KEL-75
@@ -559,11 +566,11 @@ record QuizStartRequest(int Level);
 record QuizAnswerRequest(int WordId, string? Article);
 /// <param name="SolvedAtMs">Bölüm başından (duraklatmalar hariç) kelimenin bulunduğu ana kadar geçen süre.</param>
 // HintLetters: bu kelimede açılan harf sayısı; WrongBefore: bu kelimeyi bulmadan önceki yanlış deneme sayısı (KEL-56).
-record WordResult(int WordId, bool Hinted, int Seconds, int? SolvedAtMs = null, int HintLetters = 0, int WrongBefore = 0);
+record WordResult(int WordId, bool Hinted, int Seconds, int? SolvedAtMs = null, int HintLetters = 0, int WrongBefore = 0, string? Article = null);
 /// <summary>WordPoints ve WordIds eski istemciler için duruyor, sunucu bunları kullanmaz (KEL-22).</summary>
 record CompleteRequest(string? SessionId, int HintsUsed, int Seconds, List<WordResult>? Results,
                        int WordPoints = 0, List<int>? WordIds = null,
-                       int ShufflesUsed = 0, List<string>? WrongGuesses = null);
+                       int ShufflesUsed = 0, List<string>? WrongGuesses = null, bool Muted = false);
 
 class DatabaseHealthCheck(GameDbContext db) : IHealthCheck
 {

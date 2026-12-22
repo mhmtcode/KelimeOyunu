@@ -37,11 +37,11 @@ public static class AdminStatsApi
     }
 
     sealed record S(string Id, int PlayerId, int LevelNo, DateTime StartedAt, DateTime? CompletedAt, int? DurationSec, int? Stars,
-                    int HintsUsed, int WordsFound, int WordsTotal, string? Platform, bool IsPwa);
+                    int HintsUsed, int WordsFound, int WordsTotal, string? Platform, bool IsPwa, string? Kind);
 
     static Task<List<S>> SessionsAsync(GameDbContext db, DateTime from, DateTime to) =>
         db.LevelSessions.AsNoTracking().Where(s => s.StartedAt >= from && s.StartedAt < to)
-            .Select(s => new S(s.Id, s.PlayerId, s.LevelNo, s.StartedAt, s.CompletedAt, s.DurationSec, s.Stars, s.HintsUsed, s.WordsFound, s.WordsTotal, s.Platform, s.IsPwa))
+            .Select(s => new S(s.Id, s.PlayerId, s.LevelNo, s.StartedAt, s.CompletedAt, s.DurationSec, s.Stars, s.HintsUsed, s.WordsFound, s.WordsTotal, s.Platform, s.IsPwa, s.Kind))
             .ToListAsync();
 
     static async Task<T> Cached<T>(IMemoryCache cache, string key, Func<Task<T>> f) =>
@@ -152,6 +152,26 @@ public static class AdminStatsApi
                 (await SessionsAsync(db, r.FromUtc, r.ToUtc)).GroupBy(s => new { Platform = s.Platform ?? "bilinmiyor", s.IsPwa })
                     .Select(g => new { g.Key.Platform, g.Key.IsPwa, sessions = g.Count(), players = g.Select(s => s.PlayerId).Distinct().Count() })
                     .OrderByDescending(x => x.sessions).ToList()));
+        });
+
+        // KEL-82: bölüm türleri. Özel bölümler oyuncuyu tutuyor mu, yoksa yarıda mı bırakılıyor?
+        api.MapGet("/stats/kinds", async (string? from, string? to, GameDbContext db, IMemoryCache cache, IConfiguration cfg) =>
+        {
+            var r = ParseRange(from, to, Zone(cfg), 90);
+            return Results.Ok(await Cached(cache, $"kinds:{r.From}:{r.To}", async () =>
+                (await SessionsAsync(db, r.FromUtc, r.ToUtc)).Where(s => s.LevelNo >= LevelKinds.FirstSpecialLevel)
+                    .GroupBy(s => s.Kind ?? LevelKinds.Normal).Select(g =>
+                    {
+                        var done = g.Where(s => s.CompletedAt != null).ToList();
+                        return new
+                        {
+                            kind = g.Key, plays = g.Count(), players = g.Select(s => s.PlayerId).Distinct().Count(),
+                            completionRate = Math.Round(100.0 * done.Count / g.Count(), 1),
+                            abandonRate = Math.Round(100.0 * g.Count(Abandoned) / g.Count(), 1),
+                            avgDuration = Math.Round(done.Select(s => (double)(s.DurationSec ?? 0)).DefaultIfEmpty(0).Average(), 1),
+                            avgHints = Math.Round(done.Select(s => (double)s.HintsUsed).DefaultIfEmpty(0).Average(), 2),
+                        };
+                    }).OrderByDescending(x => x.plays).ToList()));
         });
 
         // Oyuncuların ulaştığı bölüm ve seviye dağılımı

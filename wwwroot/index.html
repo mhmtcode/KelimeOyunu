@@ -158,6 +158,7 @@
 
     <div class="actions">
       <button class="action" id="btn-meaning" title="Bir kelimenin Türkçesini göster"><span class="ico">🇹🇷</span><span>Anlam <small>🪙10</small></span></button>
+      <button class="action" id="btn-mute" title="Ses yerine Türkçe anlamları göster"><span class="ico">🔇</span><span>Okuyarak oyna</span></button>
       <button class="action" id="btn-letter" title="Bir harf aç"><span class="ico">💡</span><span>Harf <small>🪙25</small></span></button>
     </div>
   </section>
@@ -256,12 +257,26 @@
   <div class="wp-german"><span id="wp-article" class="art"></span> <span id="wp-word"></span></div>
   <div class="wp-turkish" id="wp-turkish"></div>
   <div class="wp-recall" id="wp-recall"></div>
+  <div class="wp-wrong" id="wp-wrong"></div>
   <div class="wp-points" id="wp-points"></div>
+  <!-- Artikel avı (KEL-82) -->
+  <div class="wp-ask hidden" id="wp-ask" role="group" aria-label="Artikeli seç">
+    <button type="button" data-a="der">der</button><button type="button" data-a="die">die</button><button type="button" data-a="das">das</button>
+  </div>
 </div>
 
 <!-- Bölüm sonu -->
 <div id="level-done" class="overlay hidden">
   <div class="card done-card">
+    <!-- KEL-81: kaydedilirken bölümün son kelimesi görünür -->
+    <div class="done-last" id="done-last" aria-live="polite">
+      <div class="wp-cefr" id="dl-cefr"></div>
+      <div class="wp-german"><span id="dl-article" class="art"></span> <span id="dl-word"></span></div>
+      <div class="wp-turkish" id="dl-turkish"></div>
+      <div class="wp-recall" id="dl-recall"></div>
+      <div class="wp-points" id="dl-points"></div>
+      <div class="done-wait">Kaydediliyor…</div>
+    </div>
     <h2>Harika! 🎉</h2>
     <!-- KEL-77: sonuç gönderilemediyse -->
     <div id="done-offline" class="done-offline hidden" role="alert">
@@ -277,6 +292,7 @@
       <div><span>Hız bonusu</span><b id="d-speed">0</b></div>
       <div class="total"><span>Toplam</span><b id="d-total">0</b></div>
       <div><span>Kazanılan altın</span><b id="d-coins">0</b></div>
+      <div id="d-kind-row" class="hidden"><span id="d-kind-label"></span><b id="d-kind">0</b></div>
     </div>
     <div id="done-daily" class="done-daily hidden"></div>
     <h3>Bu bölümde öğrendiklerin</h3>

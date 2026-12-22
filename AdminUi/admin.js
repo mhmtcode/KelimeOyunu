@@ -592,8 +592,8 @@ async function pageStats(view) {
   view.replaceChildren(...setTitle("Oyun istatistikleri", "Bölüm zorluğu, oyuncuların nerede bıraktığı ve geri dönüş."), rangePicker(() => pageStats(view)), body);
   try {
     const q = rangeQuery();
-    const [levels, heat, reached, funnel, retention, learning] = await Promise.all([
-      api("/stats/levels?" + q), api("/stats/heatmap?" + q), api("/stats/reached"), api("/stats/funnel"), api("/stats/retention"), api("/stats/learning")]);
+    const [levels, heat, reached, funnel, retention, learning, kinds] = await Promise.all([
+      api("/stats/levels?" + q), api("/stats/heatmap?" + q), api("/stats/reached"), api("/stats/funnel"), api("/stats/retention"), api("/stats/learning"), api("/stats/kinds?" + q)]);
     const levelCols = [
       { label: "Bölüm", key: "level", num: true },
       { label: "Oynanma", num: true, key: "plays", render: (r) => num(r.plays) },
@@ -617,6 +617,17 @@ async function pageStats(view) {
       el("div", { class: "card" }, el("div", { class: "toolbar" }, el("h3", { class: "grow" }, "Bölümler"), csvButton("bolum-istatistikleri", levelCols.filter((c) => c.label), levels)),
         el("p", { class: "muted small" }, "Kırmızı işaretli bölümler tıkanma noktası olabilir: Oyun ayarlarından kelime sayısını veya seviye karışımını değiştirebilirsiniz."),
         table(levelCols, levels, { rowClass: (x) => (x.flagged ? "row-error" : ""), empty: "Bu dönemde oynanan bölüm yok." })),
+      el("div", { class: "card" }, el("h3", {}, "Bölüm türleri"),
+        el("p", { class: "muted small" }, "4. bölümden sonrası. Bir türün yarım bırakma oranı normal bölümden belirgin yüksekse Oyun ayarları → Özel bölümler'den seyrekleştirin."),
+        table([
+          { label: "Tür", render: (x) => ({ normal: "Normal", listen: "🎧 Dinle ve bul", article: "🎨 Artikel avı", exam: "👑 Sınav" })[x.kind] || x.kind },
+          { label: "Oynanma", num: true, render: (x) => num(x.plays) },
+          { label: "Oyuncu", num: true, render: (x) => num(x.players) },
+          { label: "Bitirme %", num: true, key: "completionRate" },
+          { label: "Yarım bırakma %", num: true, key: "abandonRate" },
+          { label: "Ort. süre (sn)", num: true, key: "avgDuration" },
+          { label: "Ort. ipucu", num: true, key: "avgHints" },
+        ], kinds, { empty: "Bu dönemde kayıt yok." })),
       el("div", { class: "card" }, el("h3", {}, "Hangi gün ve saatte oynanıyor (Almanya saati)"), heatTable),
       el("div", { class: "chart-grid" }, r.box, f.box),
       el("div", { class: "card" }, el("h3", {}, "Geri dönüş (kayıt haftasına göre)"),

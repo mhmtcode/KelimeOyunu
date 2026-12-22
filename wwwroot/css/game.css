@@ -228,14 +228,14 @@ body.theme-7 { --bg1: #30cfd0; --bg2: #330867; }
 
 /* ---------- Kelime penceresi ---------- */
 .word-popup {
-  position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%) scale(1);
+  position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%) scale(var(--ps, 1)); max-width: calc(100vw - 16px);
   background: #fff; color: var(--ink); border-radius: 26px; padding: 22px 34px 18px;
   text-align: center; min-width: 270px; z-index: 50;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4); border: 6px solid var(--verb);
-  transition: opacity 0.35s, transform 0.35s;
-  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  cursor: pointer;
 }
-.word-popup.hidden { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+.word-popup.hidden { opacity: 0; transform: translate(-50%, -50%) scale(0.6); pointer-events: none; }
 .word-popup.der { border-color: var(--der); }
 .word-popup.die { border-color: var(--die); }
 .word-popup.das { border-color: var(--das); }
@@ -583,3 +583,35 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
 .tile.guide { box-shadow: 0 5px 0 var(--tile-edge), 0 0 0 4px #ffd200; }
 .stars.hidden { display: none; }
 .done-score.only-total > div:not(.total) { display: none; }
+
+/* ---------- Kelime penceresi karoları kapatmaz (KEL-81), özel bölümler (KEL-82) ---------- */
+.word-popup.compact { padding: 8px 22px; border-width: 4px; border-radius: 20px; }
+.word-popup.compact .wp-german { font-size: 28px; line-height: 1.15; }
+.word-popup.compact .wp-turkish { font-size: 18px; margin-top: 2px; padding-top: 3px; }
+.word-popup.compact .wp-cefr { margin-bottom: 2px; }
+.word-popup.compact .wp-points { margin-top: 0; }
+.wp-wrong { font-weight: 800; color: #b3123f; }
+.wp-wrong:empty, .wp-points:empty { display: none; }
+.wp-ask { display: flex; gap: 10px; justify-content: center; margin-top: 10px; }
+.wp-ask.hidden { display: none; }
+.wp-ask button { border: 0; border-radius: 14px; min-width: 76px; min-height: 48px; font: inherit; font-size: 22px; font-weight: 900; color: #fff; cursor: pointer; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25); }
+.wp-ask [data-a="der"] { background: var(--der); } .wp-ask [data-a="die"] { background: var(--die); } .wp-ask [data-a="das"] { background: var(--das); }
+.word-popup.ask { cursor: default; }
+.word-popup.ask .wp-german .art { color: #a99bbd; }
+
+.done-last { display: none; }
+.done-card.intro > * { display: none; }
+.done-card.intro > .done-last { display: block; padding: 14px 0; }
+.done-wait { font-size: 14px; font-weight: 700; color: #6b5d80; margin-top: 8px; animation: wait-in 0.3s 1.6s both; }
+@keyframes wait-in { from { opacity: 0; } }
+
+.lvl { position: relative; }
+.lvl-kind { position: absolute; top: -7px; right: -5px; font-size: 20px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+.lvl.locked.lvl-special { font-size: 24px; opacity: 0.85; }
+
+.slot-say { position: relative; border: 0; background: rgba(255, 255, 255, 0.95); border-radius: 50%; width: 32px; height: 32px; font-size: 16px; line-height: 1; padding: 0; cursor: pointer; vertical-align: middle; }
+.slot-say::after { content: ""; position: absolute; inset: -4px -8px; }
+.slots.tiny .slot-say, .slots.micro .slot-say { width: 27px; height: 27px; font-size: 14px; }
+#btn-mute { display: none; }
+#screen-game.listen #btn-mute { display: flex; font-size: 14px; }
+#screen-game.listen #btn-meaning { display: none; }
