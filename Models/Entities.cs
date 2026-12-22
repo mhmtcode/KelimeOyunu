@@ -283,3 +283,46 @@ public static class FeedbackStatus
     public const string Processed = "processed";
     public const string Junk = "junk";
 }
+
+/// <summary>KEL-92: bir ya da daha çok mesajdan çıkan iyileştirme önerisi. Kodu (IY-n) hiç değişmez ve yeniden kullanılmaz.</summary>
+public class Improvement
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public string Rationale { get; set; } = "";      // neden yapılmalı
+    public string Idea { get; set; } = "";           // Claude'un kendi fikri
+    public string Plan { get; set; } = "";           // yapılacaklar
+    public string Risks { get; set; } = "";
+    public string Notes { get; set; } = "";          // yöneticinin notları (onayı etkilemez)
+    public string Priority { get; set; } = "medium"; // urgent / high / medium / low
+    public string Kind { get; set; } = "gameplay";   // bug / word / gameplay / look / tech
+    public string Size { get; set; } = "medium";     // small / medium / large
+    public string Timing { get; set; } = "later";    // week / month / later
+    public string Status { get; set; } = ImprovementStatus.Proposed;
+    public DateOnly? DeferUntil { get; set; }
+    public string? JiraKey { get; set; }
+    public string? ReleasedVersion { get; set; }
+    public DateTime? ReleasedAt { get; set; }
+    /// <summary>Onaylanan metnin özeti; metin sonradan değişirse onay geçersizdir.</summary>
+    public string? ApprovedHash { get; set; }
+    public DateTime? ApprovedAt { get; set; }
+    public string? ApprovedBy { get; set; }
+    public string CreatedBy { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Eşzamanlılık anahtarı, her kayıtta artar.</summary>
+    public int Rev { get; set; }
+
+    public string Code => $"IY-{Id}";
+}
+
+public static class ImprovementStatus
+{
+    public const string Proposed = "proposed";
+    public const string Approved = "approved";
+    public const string InProgress = "in_progress";
+    public const string AwaitingPush = "awaiting_push";
+    public const string Released = "released";
+    public const string Deferred = "deferred";
+    public const string Rejected = "rejected";
+}

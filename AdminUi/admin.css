@@ -158,3 +158,15 @@ tr.row-error td { background: #fef2f2; }
 dialog#modal { border: 0; border-radius: 16px; padding: 22px; width: min(94vw, 760px); max-height: 90vh; overflow: auto; }
 dialog#modal::backdrop { background: rgba(17, 24, 39, .45); }
 .chart-grid > .card { margin-top: 0; }
+
+/* KEL-92: iyileştirmeler ve mesajlar */
+.nav-count { background: var(--accent-2); color: #fff; border-radius: 99px; padding: 1px 8px; font-size: .75rem; float: right; }
+.nav-count:empty { display: none; }
+.pre, .msg-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+blockquote.msg-text { border-left: 4px solid var(--soft); padding: 6px 12px; margin: 0 0 12px; max-height: 160px; overflow: auto; }
+.msg { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.msg:last-child { border-bottom: 0; }
+.msg-head { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+.msg .toolbar { margin: 8px 0 0; }
+.card textarea { width: 100%; }
+dialog textarea { width: 100%; }

@@ -57,6 +57,7 @@ public static class AdminStatsApi
             version = AppInfo.Version,
             words = await db.Words.CountAsync(w => w.IsActive),
             players = await db.Players.CountAsync(p => p.Status != PlayerStatus.System),
+            newMessages = await db.Feedbacks.CountAsync(f => f.Status == FeedbackStatus.New),
         }));
 
         api.MapGet("/stats/overview", async (string? from, string? to, GameDbContext db, IMemoryCache cache, IConfiguration cfg) =>

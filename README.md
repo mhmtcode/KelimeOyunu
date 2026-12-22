@@ -173,7 +173,7 @@ Bölüm sonucu önce cihaza (`localStorage: ko-pending`), sonra sunucuya yazıl�
 
 ## Geri bildirim (KEL-75)
 
-Haritadaki 💬 **Fikrini yaz** ya da Ayarlar'daki düğme: tek metin kutusu. Misafirler de yazabilir. Mesaj `Feedbacks` tablosuna `MSJ-<no>` koduyla, bulunulan ekran, bölüm, uygulama sürümü ve platformla kaydedilir; IP saklanmaz, 12 ay sonra ya da oyuncu silinince silinir. Panelde görüntüleme KEL-92'de gelecek.
+Haritadaki 💬 **Fikrini yaz** ya da Ayarlar'daki düğme: tek metin kutusu. Misafirler de yazabilir. Mesaj `Feedbacks` tablosuna `MSJ-<no>` koduyla, bulunulan ekran, bölüm, uygulama sürümü ve platformla kaydedilir; IP saklanmaz, 12 ay sonra ya da oyuncu silinince silinir. Panelde 💡 İyileştirmeler → **Gelen mesajlar** sekmesinde görünür.
 
 ## İstatistik (KEL-56)
 
@@ -318,10 +318,19 @@ Ayar yoksa admin girişi kapalıdır (giriş 503 döner, log'a uyarı yazılır)
 | 📥 İçe aktar | CSV / Excel / `kelimeler.txt` → önizleme → yükle; yükleme geçmişi ve **geri al** |
 | 📤 Dışa aktar ve yedek | Excel, CSV, `kelimeler.txt` indir; veritabanı yedeği al ve indir |
 | 👥 Oyuncular | Ara, ayrıntı, isim düzelt, puan/altın düzelt (sebep zorunlu), askıya al, skor tablosundan gizle, cihazlardan çıkış, yeni kurtarma kodu, sil (DSGVO), eski hesap temizliği |
+| 💡 İyileştirmeler | Oyuncu mesajlarından çıkan öneriler, onay düğmeleri ve gelen mesajlar (aşağıda) |
 | 📈 Oyun istatistikleri | Bölüm tablosu (tıkanma noktaları kırmızı), gün/saat ısı haritası, huni, geri dönüş, tekrar kutuları |
 | 🔤 Kelime istatistikleri | En zor / en çok ipucu / en kolay / hiç çıkmayan / seviyesi şüpheli kelimeler; oyuncuların denediği ama listede olmayan kelimeler |
 | 🗒️ Denetim kaydı | Panelde yapılan her değişiklik: kim, ne zaman, önce → sonra (1 yıl saklanır) |
 | ⚙️ Oyun ayarları | Aşağıdaki ayarlar; kaydedince hemen geçerli, yeniden başlatma gerekmez |
+
+### İyileştirmeler ve onay (KEL-92)
+
+- `MSJ-12` bir oyuncunun mesajı, `IY-7` bir ya da daha çok mesajdan çıkan öneridir. Kodlar değişmez ve yeniden kullanılmaz.
+- Durumlar: Önerildi → Onaylandı → Yapılıyor → Push bekliyor → Yayında (sürüm yazılır). Yan yollar: Ertelendi (tarihi gelince yeniden "karar bekleyen" olur), Reddedildi.
+- **Onay dondurulur:** başlık, gerekçe, yapılacaklar, fikir ve risklerin özeti saklanır. Bu metin sonradan değişirse onay düşer. Öncelik, zaman, not ve Jira kodu onayı etkilemez. Onay, ekranda görülen metne verilir; metin arada değiştiyse sunucu 409 döner.
+- Mesajlar: arama, öneriye bağlama, "gereksiz" işareti, silme. Menüde yeni mesaj sayısı görünür. Silinen mesajın metni denetim kaydında da kalmaz.
+- Kurallar `Services/Improvements.cs`, uçlar `Admin/AdminImprovementsApi.cs` (`/api/admin/improvements`, `/api/admin/feedback`).
 
 ### İçe aktarma şablonu
 

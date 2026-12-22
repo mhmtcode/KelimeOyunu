@@ -35,6 +35,7 @@ public static class DbUpgrader
         await UpgradeAdminAsync(db, conn);
         await UpgradeDailyAsync(db, conn);
         await UpgradeGuestsAndFeedbackAsync(db, conn);
+        await UpgradeImprovementsAsync(db);
         await UpgradePlayersAsync(db, conn);
         await UpgradeScoresAsync(db, conn);
         await UpgradeWordsAsync(db, conn);
@@ -127,6 +128,42 @@ public static class DbUpgrader
             """,
             """CREATE INDEX IF NOT EXISTS "IX_Feedbacks_PlayerId_CreatedAt" ON "Feedbacks" ("PlayerId", "CreatedAt");""",
             """CREATE INDEX IF NOT EXISTS "IX_Feedbacks_Status" ON "Feedbacks" ("Status");""",
+        ];
+        foreach (var s in sql) await db.Database.ExecuteSqlRawAsync(s);
+    }
+
+    /// <summary>KEL-92: iyileştirme önerileri tablosu.</summary>
+    private static async Task UpgradeImprovementsAsync(GameDbContext db)
+    {
+        string[] sql =
+        [
+            """
+            CREATE TABLE IF NOT EXISTS "Improvements" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_Improvements" PRIMARY KEY AUTOINCREMENT,
+                "Title" TEXT NOT NULL,
+                "Rationale" TEXT NOT NULL,
+                "Idea" TEXT NOT NULL,
+                "Plan" TEXT NOT NULL,
+                "Risks" TEXT NOT NULL,
+                "Notes" TEXT NOT NULL,
+                "Priority" TEXT NOT NULL,
+                "Kind" TEXT NOT NULL,
+                "Size" TEXT NOT NULL,
+                "Timing" TEXT NOT NULL,
+                "Status" TEXT NOT NULL,
+                "DeferUntil" TEXT NULL,
+                "JiraKey" TEXT NULL,
+                "ReleasedVersion" TEXT NULL,
+                "ReleasedAt" TEXT NULL,
+                "ApprovedHash" TEXT NULL,
+                "ApprovedAt" TEXT NULL,
+                "ApprovedBy" TEXT NULL,
+                "CreatedBy" TEXT NOT NULL,
+                "CreatedAt" TEXT NOT NULL,
+                "UpdatedAt" TEXT NOT NULL,
+                "Rev" INTEGER NOT NULL);
+            """,
+            """CREATE INDEX IF NOT EXISTS "IX_Feedbacks_ImprovementId" ON "Feedbacks" ("ImprovementId");""",
         ];
         foreach (var s in sql) await db.Database.ExecuteSqlRawAsync(s);
     }

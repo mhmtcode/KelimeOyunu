@@ -22,6 +22,7 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
     public DbSet<DailyProgress> DailyProgress => Set<DailyProgress>();
     public DbSet<ArticleQuiz> ArticleQuizzes => Set<ArticleQuiz>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
+    public DbSet<Improvement> Improvements => Set<Improvement>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -70,5 +71,8 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
         b.Entity<Feedback>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Feedback>().HasIndex(x => new { x.PlayerId, x.CreatedAt });
         b.Entity<Feedback>().HasIndex(x => x.Status);
+        b.Entity<Feedback>().HasIndex(x => x.ImprovementId);
+        b.Entity<Improvement>().Ignore(x => x.Code);
+        b.Entity<Improvement>().Property(x => x.Rev).IsConcurrencyToken();
     }
 }

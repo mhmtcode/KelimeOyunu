@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-92 Panelde 💡 İyileştirmeler: oyuncu mesajları (MSJ) ve onlardan çıkan öneriler (IY), Onayla / Ertele / Reddet düğmeleri, durum takibi, notlar ve geçmiş; onaylanan metin değişirse onay düşer
 - KEL-75 Geri bildirim: haritada ve Ayarlar'da 💬 "Fikrini yaz", tek metin kutusu; her mesaj `MSJ-12` gibi bir kod alır, günde 5 mesaj, 12 ay sonra silinir; Datenschutz'a "Feedback" bölümü eklendi
 - KEL-78 "Hemen oyna": isim sormadan tek dokunuşla başlama, 1. bölümde parmakla gösteren öğretici, isim 3. bölümden sonra; dolu isimde üç öneri; misafirler skor tablosunda görünmez
 - KEL-79 Yeni kelimelerin Türkçesi baştan görünür (1–70. bölümler, panelden değişir); tekrar kelimesini ipucusuz bulana "Hatırladın! 💪" bonusu

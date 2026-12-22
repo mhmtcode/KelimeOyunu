@@ -228,6 +228,7 @@ public static class AdminAuth
         KelimeOyunu.Admin.AdminStatsApi.Map(secured);
         KelimeOyunu.Admin.AdminPlayersApi.Map(secured);
         KelimeOyunu.Admin.AdminSettingsApi.Map(secured);
+        KelimeOyunu.Admin.AdminImprovementsApi.Map(secured);
     }
 
     private static string? FirstSet(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim();

@@ -90,7 +90,7 @@ function action(fn) {
 function modal(...content) {
   const d = $("modal");
   const body = $("modal-body");
-  body.replaceChildren(...content.flat());
+  body.replaceChildren(...content.flat().filter(Boolean));
   if (!d.open) d.showModal();
   return d;
 }
@@ -868,6 +868,10 @@ const ACTION_TR = {
   "player.hide": "tablodan gizlendi", "player.show": "tabloda gösterildi", "player.revoke-tokens": "cihazlardan çıkış", "player.recovery": "yeni kurtarma kodu",
   "player.adjust": "puan/altın düzeltildi", "player.delete": "oyuncu silindi", "player.cleanup": "eski hesaplar silindi",
   "setting.update": "ayar değişti", "guess.ignore": "deneme yok sayıldı",
+  "improvement.create": "iyileştirme eklendi", "improvement.update": "iyileştirme düzenlendi", "improvement.approval-dropped": "metin değişti, onay düştü",
+  "improvement.proposed": "yeniden değerlendirmeye alındı", "improvement.approved": "iyileştirme onaylandı", "improvement.in_progress": "yapılıyor", "improvement.awaiting_push": "push bekliyor",
+  "improvement.released": "yayında", "improvement.deferred": "iyileştirme ertelendi", "improvement.rejected": "iyileştirme reddedildi",
+  "feedback.link": "mesaj bağlandı", "feedback.status": "mesaj durumu değişti", "feedback.delete": "mesaj silindi",
 };
 function parseJson(s) { if (!s) return null; try { return JSON.parse(s); } catch { return s; } }
 function diffView(before, after) {
@@ -895,7 +899,7 @@ async function pageAudit(view) {
   const results = el("div", {}, loader());
   const actionSel = el("select", {}, el("option", { value: "" }, "Tüm işlemler"));
   actionSel.addEventListener("change", () => { auditState.action = actionSel.value; auditState.page = 1; load(); });
-  const entity = select([["", "Tümü"], ["word", "kelime"], ["player", "oyuncu"], ["import", "içe aktarma"], ["setting", "ayar"], ["backup", "yedek"]], auditState.entity);
+  const entity = select([["", "Tümü"], ["word", "kelime"], ["player", "oyuncu"], ["import", "içe aktarma"], ["setting", "ayar"], ["backup", "yedek"], ["improvement", "iyileştirme"], ["feedback", "mesaj"]], auditState.entity);
   entity.addEventListener("change", () => { auditState.entity = entity.value; auditState.page = 1; load(); });
   const from = el("input", { type: "date", value: auditState.from }), to = el("input", { type: "date", value: auditState.to });
   const dates = () => { auditState.from = from.value; auditState.to = to.value; auditState.page = 1; load(); };
@@ -911,6 +915,8 @@ async function pageAudit(view) {
       if (actionSel.options.length === 1) for (const a of d.actions) actionSel.append(el("option", { value: a, selected: a === auditState.action }, ACTION_TR[a] || a));
       const link = (a) => a.entityType === "word" && a.entityId ? el("button", { class: "link", onclick: () => wordForm(+a.entityId) }, "kelime #" + a.entityId)
         : a.entityType === "player" && a.entityId ? el("a", { href: `#/players/${a.entityId}` }, "oyuncu #" + a.entityId)
+        : a.entityType === "improvement" && a.entityId ? el("a", { href: `#/improvements/${a.entityId}` }, "IY-" + a.entityId)
+        : a.entityType === "feedback" && a.entityId ? "MSJ-" + a.entityId
         : a.entityType === "import" && a.entityId ? el("a", { href: `#/words?batch=${a.entityId}` }, "yükleme #" + a.entityId)
         : [a.entityType, a.entityId].filter(Boolean).join(" ");
       results.replaceChildren(table([
@@ -964,10 +970,220 @@ async function pageSettings(view) {
       el("p", { class: "muted small" }, "Varsayılan: ", el("code", {}, s.kind === "bool" ? (s.default === "1" ? "Açık" : "Kapalı") : s.kind === "choice" ? s.options.find((o) => o.value === s.default)?.label : s.default || "(boş)")), err);
   }
 }
+// ---------------- KEL-92: İyileştirmeler ve gelen mesajlar ----------------
+const IMP = {
+  status: { proposed: ["Önerildi", ""], approved: ["Onaylandı", "green"], in_progress: ["Yapılıyor", "yellow"], awaiting_push: ["Push bekliyor", "orange"], released: ["Yayında", "green"], deferred: ["Ertelendi", "gray"], rejected: ["Reddedildi", "red"] },
+  priority: { urgent: ["Acil", "red"], high: ["Yüksek", "orange"], medium: ["Orta", "yellow"], low: ["Düşük", "gray"] },
+  kind: { bug: "Hata", word: "Kelime", gameplay: "Oynanış", look: "Görünüm", tech: "Teknik" },
+  size: { small: "Küçük", medium: "Orta", large: "Büyük" },
+  timing: { week: "Bu hafta", month: "Bu ay", later: "Sonra" },
+};
+const SCREEN_TR = { map: "harita", game: "oyun", account: "hesabım", dict: "sözlük", lb: "skorlar" };
+const impBadge = (group, v) => el("span", { class: "badge " + (IMP[group][v]?.[1] || "") }, IMP[group][v]?.[0] || v);
+const impOptions = (group) => Object.entries(IMP[group]).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]);
+const dateOnly = (s) => (s ? s.split("-").reverse().join(".") : "–");
+const improvementsState = { filter: "waiting" };
+const messagesState = { status: "new", q: "", page: 1 };
+
+function improvementTabs(active, waiting, newMessages) {
+  const tab = (key, href, label) => el("button", { class: key === active ? "on" : "", onclick: () => (location.hash = href) }, label);
+  return el("div", { class: "tabs" },
+    tab("list", "#/improvements", waiting ? `İyileştirmeler (${waiting} karar bekliyor)` : "İyileştirmeler"),
+    tab("messages", "#/improvements/messages", newMessages ? `Gelen mesajlar (${newMessages} yeni)` : "Gelen mesajlar"));
+}
+
+async function pageImprovements(view) {
+  view.replaceChildren(loader());
+  const d = await api("/improvements");
+  const order = Object.keys(IMP.priority);
+  const filters = {
+    waiting: ["Karar bekleyen", (x) => x.waiting],
+    active: ["Onaylanan ve yapılan", (x) => ["approved", "in_progress", "awaiting_push"].includes(x.status)],
+    released: ["Yayında", (x) => x.status === "released"],
+    deferred: ["Ertelenen", (x) => x.status === "deferred"],
+    rejected: ["Reddedilen", (x) => x.status === "rejected"],
+    all: ["Tümü", () => true],
+  };
+  const results = el("div");
+  const chips = el("div", { class: "toolbar chips" });
+  const draw = () => {
+    chips.replaceChildren(...Object.entries(filters).map(([k, [label, test]]) =>
+      el("button", { class: "chip" + (improvementsState.filter === k ? " on" : ""), onclick: () => { improvementsState.filter = k; draw(); } }, `${label} (${d.items.filter(test).length})`)));
+    const rows = d.items.filter(filters[improvementsState.filter][1]).sort((a, b) => order.indexOf(a.priority) - order.indexOf(b.priority) || b.players - a.players || b.id - a.id);
+    results.replaceChildren(table([
+      { label: "Kod", render: (x) => el("a", { href: "#/improvements/" + x.id }, x.code) },
+      { label: "Başlık", render: (x) => el("a", { href: "#/improvements/" + x.id }, x.title) },
+      { label: "Öncelik", render: (x) => impBadge("priority", x.priority) },
+      { label: "Tür", render: (x) => IMP.kind[x.kind] },
+      { label: "Oyuncu", num: true, key: "players" },
+      { label: "Büyüklük", render: (x) => IMP.size[x.size] },
+      { label: "Zaman", render: (x) => IMP.timing[x.timing] },
+      { label: "Durum", render: (x) => [impBadge("status", x.status), x.status === "deferred" ? el("span", { class: "muted small" }, " " + dateOnly(x.deferUntil)) : null, x.releasedVersion ? el("span", { class: "muted small" }, " v" + x.releasedVersion) : null] },
+    ], rows, { empty: "Bu listede iyileştirme yok." }));
+  };
+  view.replaceChildren(
+    ...setTitle("İyileştirmeler", "Oyuncu mesajlarından çıkan öneriler. Her önerinin kodu (IY-7) değişmez. Sen onaylamadan hiçbiri yapılmaz."),
+    improvementTabs("list", d.items.filter((x) => x.waiting).length, d.newMessages),
+    el("div", { class: "toolbar" }, chips, el("span", { class: "grow" }), el("button", { onclick: () => improvementForm(null) }, "＋ Yeni iyileştirme")),
+    results);
+  draw();
+}
+
+/** Yeni öneri ya da metni düzenleme. feedback verilirse mesaj öneriye bağlanır. */
+function improvementForm(item, { feedback, approved, onSaved } = {}) {
+  const x = item || { title: "", rationale: "", idea: "", plan: "", risks: "", priority: "medium", kind: "gameplay", size: "medium", timing: "later", jiraKey: "" };
+  const f = {
+    title: el("input", { value: x.title, maxlength: 120 }),
+    priority: select(impOptions("priority"), x.priority), kind: select(impOptions("kind"), x.kind),
+    size: select(impOptions("size"), x.size), timing: select(impOptions("timing"), x.timing),
+    rationale: el("textarea", { rows: 3, maxlength: 4000 }, x.rationale), plan: el("textarea", { rows: 4, maxlength: 4000 }, x.plan),
+    idea: el("textarea", { rows: 3, maxlength: 4000 }, x.idea), risks: el("textarea", { rows: 2, maxlength: 4000 }, x.risks),
+    jiraKey: el("input", { value: x.jiraKey || "", placeholder: "KEL-92", maxlength: 20 }),
+  };
+  const err = el("p", { class: "error", hidden: true });
+  const save = action(async () => {
+    err.hidden = true;
+    const fields = Object.fromEntries(Object.entries(f).map(([k, n]) => [k, n.value]));
+    try {
+      if (item) {
+        const r = await api("/improvements/" + item.id, { method: "PUT", body: { fields, rev: item.rev } });
+        closeModal(); toast(r.approvalDropped ? "Metin değişti, onay düştü. Yeniden onaylaman gerekiyor." : "Kaydedildi.", "ok"); onSaved?.();
+      } else {
+        const r = await api("/improvements", { method: "POST", body: { fields, feedbackIds: feedback ? [feedback.id] : [] } });
+        closeModal(); toast(`${r.code} eklendi.`, "ok"); location.hash = "#/improvements/" + r.id;
+      }
+      refreshSummary();
+    } catch (e) { err.textContent = e.message; err.hidden = false; }
+  });
+  modal(el("h2", {}, item ? `${item.code} düzenle` : "Yeni iyileştirme"),
+    approved ? el("p", { class: "badge yellow" }, "Metin alanlarını değiştirirsen onay düşer.") : null,
+    feedback ? el("blockquote", { class: "msg-text" }, feedback.text) : null,
+    el("div", { class: "form-grid" }, el("label", { class: "full" }, "Başlık *", f.title),
+      el("label", {}, "Öncelik", f.priority), el("label", {}, "Tür", f.kind), el("label", {}, "Büyüklük", f.size), el("label", {}, "Önerilen zaman", f.timing),
+      el("label", { class: "full" }, "Gerekçe", f.rationale), el("label", { class: "full" }, "Yapılacaklar", f.plan),
+      el("label", { class: "full" }, "Claude'un fikri", f.idea), el("label", { class: "full" }, "Riskler", f.risks), el("label", {}, "Jira kodu", f.jiraKey)),
+    err, el("div", { class: "actions" }, el("button", { class: "secondary", onclick: closeModal }, "Vazgeç"), el("button", { onclick: save }, "Kaydet")));
+  f.title.focus();
+}
+
+async function pageImprovement(view, id) {
+  view.replaceChildren(loader());
+  let d;
+  try { d = await api("/improvements/" + id); }
+  catch (e) { return view.replaceChildren(el("p", { class: "error" }, e.status === 404 ? "İyileştirme bulunamadı." : e.message), el("a", { href: "#/improvements" }, "← İyileştirmeler")); }
+  const x = d.item;
+  const reload = () => { refreshSummary(); return pageImprovement(view, id); };
+  const move = (status, extra, msg) => async () => {
+    await api(`/improvements/${id}/status`, { method: "POST", body: { status, rev: x.rev, textHash: d.textHash, ...extra } });
+    closeModal(); toast(msg, "ok"); await reload();
+  };
+  /** Not (ve gerekirse tarih/sürüm) soran küçük pencere */
+  const ask = (title, status, msg, { field, label, type, value, danger, ok } = {}) => () => {
+    const input = field ? el("input", { type, value }) : null, note = el("textarea", { rows: 2, maxlength: 1000 });
+    const err = el("p", { class: "error", hidden: true });
+    const go = action(async () => {
+      try { await move(status, { note: note.value, ...(field ? { [field]: input.value || null } : {}) }, msg)(); }
+      catch (e) { err.textContent = e.message; err.hidden = false; }
+    });
+    modal(el("h2", {}, title), input ? el("label", {}, label, input) : null, el("label", {}, "Not (isteğe bağlı)", note), err,
+      el("div", { class: "actions" }, el("button", { class: "secondary", onclick: closeModal }, "Vazgeç"), el("button", { class: danger ? "danger" : "", onclick: go }, ok)));
+    (input || note).focus();
+  };
+  const inDays = (n) => iso(new Date(Date.now() + n * 864e5));
+  const buttons = {
+    approved: () => (x.status === "in_progress" ? el("button", { class: "secondary", onclick: action(move("approved", {}, "Onaylandı durumuna döndü.")) }, "↩ Başlamadı")
+      : el("button", { class: "ok", onclick: action(move("approved", {}, `${x.code} onaylandı.`)) }, "✓ Onayla")),
+    in_progress: () => el("button", { class: "secondary", onclick: action(move("in_progress", {}, "Yapılıyor.")) }, x.status === "awaiting_push" ? "↩ Yapılıyor'a döndür" : "Yapılıyor"),
+    awaiting_push: () => el("button", { class: "secondary", onclick: action(move("awaiting_push", {}, "Push bekliyor.")) }, "Push bekliyor"),
+    released: () => el("button", { onclick: ask("Yayında", "released", "Yayında olarak işaretlendi.", { field: "version", label: "Yayınlandığı sürüm", type: "text", value: "", ok: "Kaydet" }) }, "🚀 Yayında"),
+    proposed: () => el("button", { class: "secondary", onclick: action(move("proposed", {}, "Yeniden karar bekliyor.")) }, x.status === "approved" ? "Onayı geri al" : "Yeniden değerlendir"),
+    deferred: () => el("button", { class: "secondary", onclick: ask("Ertele", "deferred", "Ertelendi.", { field: "until", label: "Ne zaman yeniden sorulsun?", type: "date", value: inDays(30), ok: "Ertele" }) }, "⏳ Ertele"),
+    rejected: () => el("button", { class: "danger", onclick: ask("Reddet", "rejected", "Reddedildi.", { danger: true, ok: "Reddet" }) }, "✕ Reddet"),
+  };
+  const priority = select(impOptions("priority"), x.priority);
+  priority.addEventListener("change", async () => {
+    try { await api("/improvements/" + id, { method: "PUT", body: { fields: { priority: priority.value }, rev: x.rev } }); toast("Öncelik değişti.", "ok"); reload(); }
+    catch (e) { fail(e); priority.value = x.priority; }
+  });
+  const note = el("textarea", { rows: 2, maxlength: 1000, placeholder: "Notun…" });
+  const addNote = action(async () => {
+    if (!note.value.trim()) return;
+    await api("/improvements/" + id, { method: "PUT", body: { addNote: note.value, rev: x.rev } }); toast("Not eklendi.", "ok"); reload();
+  });
+  const section = (title, text) => [el("h3", {}, title), el("p", { class: "pre" + (text ? "" : " muted") }, text || "–")];
+  view.replaceChildren(
+    el("p", {}, el("a", { href: "#/improvements" }, "← İyileştirmeler")),
+    ...setTitle(`${x.code} · ${x.title}`, `${IMP.kind[x.kind]} · ${IMP.size[x.size]} iş · ${IMP.timing[x.timing]} · ekleyen ${x.createdBy}, ${dt(x.createdAt)}`),
+    el("div", { class: "toolbar card" }, impBadge("status", x.status),
+      x.status === "deferred" ? el("span", { class: "muted small" }, dateOnly(x.deferUntil) + " tarihine kadar") : null,
+      x.approvedAt ? el("span", { class: "muted small" }, `Onay: ${x.approvedBy}, ${dt(x.approvedAt)}`) : null,
+      x.releasedVersion ? el("span", { class: "muted small" }, "Sürüm " + x.releasedVersion) : null,
+      x.jiraKey ? el("a", { href: "https://mehmetkarahuyuk.atlassian.net/browse/" + x.jiraKey, target: "_blank", rel: "noopener noreferrer" }, x.jiraKey) : null,
+      el("span", { class: "grow" }), el("label", {}, "Öncelik", priority),
+      d.next.map((s) => buttons[s]()),
+      x.status === "released" ? null : el("button", { class: "secondary", onclick: () => improvementForm(x, { approved: !!x.approvedHash, onSaved: reload }) }, "✏ Düzenle")),
+    el("div", { class: "card" }, section("Gerekçe", x.rationale), section("Yapılacaklar", x.plan), section("Claude'un fikri", x.idea), section("Riskler", x.risks)),
+    el("div", { class: "card" }, el("h3", {}, "Notlar"), x.notes ? el("p", { class: "pre" }, x.notes) : null,
+      el("div", { class: "toolbar" }, el("label", { class: "grow" }, note), el("button", { class: "secondary", onclick: addNote }, "Not ekle"))),
+    el("div", { class: "card" }, el("h3", {}, `Bağlı mesajlar (${d.messages.length})`), d.messages.length ? d.messages.map((m) => messageCard(m, reload)) : el("p", { class: "muted" }, "Bu öneriye bağlı mesaj yok.")),
+    el("div", { class: "card" }, el("h3", {}, "Geçmiş"), auditList(d.history)));
+}
+
+function messageCard(m, reload) {
+  const act = (fn, msg) => action(async () => { await fn(); toast(msg, "ok"); refreshSummary(); await reload(); });
+  const post = (path, body) => () => api(`/feedback/${m.id}/${path}`, { method: "POST", body });
+  const link = async () => {
+    const list = (await api("/improvements")).items.filter((x) => !["released", "rejected"].includes(x.status));
+    if (!list.length) return toast("Bağlanacak açık iyileştirme yok. Önce yeni bir tane ekle.", "err");
+    const sel = select(list.map((x) => [x.id, `${x.code} · ${x.title}`]), list[0].id);
+    modal(el("h2", {}, `${m.code} hangi iyileştirmeye ait?`), el("label", {}, "İyileştirme", sel),
+      el("div", { class: "actions" }, el("button", { class: "secondary", onclick: closeModal }, "Vazgeç"),
+        el("button", { onclick: act(async () => { await post("link", { improvementId: +sel.value })(); closeModal(); }, "Bağlandı.") }, "Bağla")));
+  };
+  const del = action(async () => {
+    if (!(await confirmBox("Mesajı sil", `${m.code} kalıcı olarak silinir, geri alınamaz.`, { ok: "Sil", danger: true }))) return;
+    await api("/feedback/" + m.id, { method: "DELETE" }); toast("Mesaj silindi.", "ok"); refreshSummary(); await reload();
+  });
+  return el("div", { class: "msg" },
+    el("div", { class: "msg-head small muted" }, el("strong", {}, m.code), dt(m.createdAt), el("a", { href: "#/players/" + m.playerId }, m.playerName),
+      [`bölüm ${m.levelNo}`, m.screen && (SCREEN_TR[m.screen] || m.screen), PLATFORM_NAMES[m.platform] || m.platform, "v" + m.appVersion].filter(Boolean).join(" · "),
+      m.status === "new" ? el("span", { class: "badge yellow" }, "yeni") : m.status === "junk" ? el("span", { class: "badge gray" }, "gereksiz") : null,
+      m.improvementId ? el("a", { class: "badge", href: "#/improvements/" + m.improvementId }, "IY-" + m.improvementId) : null),
+    el("p", { class: "msg-text" }, m.text),
+    el("div", { class: "toolbar" },
+      m.improvementId ? el("button", { class: "secondary", onclick: act(post("link", { improvementId: null }), "Bağ kaldırıldı.") }, "Bağı kaldır")
+        : [el("button", { class: "secondary", onclick: () => improvementForm(null, { feedback: m }) }, "＋ Yeni iyileştirme"), el("button", { class: "secondary", onclick: action(link) }, "🔗 Var olana bağla")],
+      m.status === "junk" ? el("button", { class: "secondary", onclick: act(post("status", { status: "new" }), "Yeniler arasına alındı.") }, "Geri al")
+        : el("button", { class: "secondary", onclick: act(post("status", { status: "junk" }), "Gereksiz olarak işaretlendi.") }, "Gereksiz"),
+      el("button", { class: "danger", onclick: del }, "🗑 Sil")));
+}
+
+async function pageMessages(view) {
+  const results = el("div", {}, loader()), tabs = el("div");
+  const search = el("input", { type: "search", placeholder: "Mesajlarda ara", value: messagesState.q, class: "grow" });
+  let t;
+  search.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { messagesState.q = search.value.trim(); messagesState.page = 1; load(); }, 250); });
+  const status = select([["new", "Yeni"], ["processed", "İşlendi"], ["junk", "Gereksiz"], ["", "Tümü"]], messagesState.status);
+  status.addEventListener("change", () => { messagesState.status = status.value; messagesState.page = 1; load(); });
+  view.replaceChildren(...setTitle("İyileştirmeler", "Oyuncuların 💬 Fikrini yaz kutusundan gönderdiği mesajlar. 12 ay sonra kendiliğinden silinir."), tabs,
+    el("div", { class: "toolbar" }, search, el("label", {}, "Durum", status)), results);
+  async function load() {
+    try {
+      const p = new URLSearchParams({ status: messagesState.status, q: messagesState.q, page: messagesState.page });
+      const d = await api("/feedback?" + p);
+      if (!d.items.length && d.page > 1) { messagesState.page--; return load(); }   // sayfadaki son mesaj silindi
+      tabs.replaceChildren(improvementTabs("messages", 0, d.newMessages));
+      results.replaceChildren(d.items.length ? el("div", { class: "card" }, d.items.map((m) => messageCard(m, load))) : el("p", { class: "muted" }, messagesState.q ? "Aramaya uyan mesaj yok." : "Bu durumda mesaj yok."),
+        pager(d.total, d.page, 50, (pg) => { messagesState.page = pg; load(); }));
+    } catch (e) { results.replaceChildren(el("p", { class: "error" }, e.message)); }
+  }
+  await load();
+}
+
 // ---------------- KEL-51: Menü, yönlendirme ve giriş ----------------
 const ROUTES = {
   dashboard: pageDashboard, words: pageWords, import: pageImport, export: pageExport, players: pagePlayers,
-  stats: pageStats, "word-stats": pageWordStats, audit: pageAudit, settings: pageSettings,
+  stats: pageStats, "word-stats": pageWordStats, audit: pageAudit, settings: pageSettings, improvements: pageImprovements,
 };
 let routeSeq = 0;
 async function route() {
@@ -984,6 +1200,7 @@ async function route() {
   view.replaceChildren(fresh);
   try {
     if (parts[0] === "players" && parts[1]) await pagePlayer(fresh, +parts[1]);
+    else if (parts[0] === "improvements" && parts[1]) await (parts[1] === "messages" ? pageMessages(fresh) : pageImprovement(fresh, +parts[1]));
     else if (ROUTES[parts[0]]) await ROUTES[parts[0]](fresh, params);
     else { location.hash = "#/dashboard"; return; }
   } catch (e) { if (seq === routeSeq) fresh.replaceChildren(el("p", { class: "error" }, e.message)); }
@@ -995,6 +1212,7 @@ async function refreshSummary() {
     const s = await api("/summary");
     $("top-version").textContent = "v" + s.version;
     $("top-words").textContent = num(s.words) + " aktif kelime";
+    $("nav-messages").textContent = s.newMessages || "";
     $("top-players").textContent = num(s.players) + " oyuncu";
   } catch { /* üst bilgi zorunlu değil */ }
 }
