@@ -126,7 +126,7 @@ Kelimeler 2–15 harf, boşluksuz ve tiresiz olmalı (daha uzunları atlanır).
 - İsimler benzersizdir (büyük/küçük harf ve boşluk fark etmez). Başkasının adını yazmak o hesaba **girmez**: "Bu isim kullanılıyor" der.
 - Kayıtta bir **kurtarma kodu** (`KELI-XXXX-XXXX-XXXX`) gösterilir. Başka cihazda veya tarayıcı verisi silinince giriş ekranındaki "🔑 Hesabım var" ile bu kodla girilir. Kod 👤 Hesabım sayfasında da görünür, istenirse yenisi üretilir (eskisi geçersiz olur).
 - 👤 Hesabım: ad değiştirme, puan/altın/bölüm/yıldız, seviyeye göre öğrenilen kelimeler, katılma ve son oynama tarihi, sözlük, kurtarma kodu, çıkış (onaylı; sadece o cihazdan çıkar).
-- Sunucuda anahtarların ve kurtarma kodlarının sadece SHA-256 özeti durur. Kayıt / kurtarma denemeleri IP başına dakikada 10 ile sınırlıdır.
+- Sunucuda anahtarların ve kurtarma kodlarının sadece SHA-256 özeti durur. Kayıt / kurtarma denemeleri ziyaretçi IP'si başına dakikada 60 ile sınırlıdır (`RateLimit__AuthPerMinute`).
 - Eski sürümden gelen oyuncu (cihazda sadece oyuncu numarası kayıtlı) ilk açılışta bir kez otomatik anahtar ve kurtarma kodu alır. Aynı isimli eski kayıtlar ("Mehmet" / "mehmet") sonuna sayı eklenerek ayrılır.
 
 ## API
@@ -267,6 +267,8 @@ server {
     return 301 https://wordfinde.de$request_uri;
 }
 ```
+
+**Gerçek ziyaretçi adresi (KEL-90):** Site Cloudflare arkasında. Uygulama `X-Forwarded-For` içinden Cloudflare adresini atlayıp ziyaretçinin adresini alır (`Services/ClientIp.cs`), Nginx'te ek ayar gerekmez; yukarıdaki `X-Forwarded-For` satırı yeterlidir. Kayıt sınırı ve admin giriş kilidi bu adresle sayılır. Kontrol: panelde Denetim kaydı → bir giriş kaydındaki IP kendi adresin olmalı. 104.16–31.x, 162.158.x ya da 172.64–71.x görünüyorsa Cloudflare listesi güncellenmeli; `127.0.0.1` görünüyorsa Nginx'te `X-Forwarded-For` satırı eksiktir.
 
 [Google Search Console](https://search.google.com/search-console) adımları yukarıda (4).
 

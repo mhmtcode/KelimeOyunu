@@ -178,8 +178,7 @@ public static class AdminAuth
         api.MapPost("/login", async (AdminLogin body, HttpContext ctx, IMemoryCache cache, KelimeOyunu.Data.GameDbContext db) =>
         {
             if (!configured) return Results.Json(new { error = "Admin girişi sunucuda ayarlanmamış." }, statusCode: 503);
-            var ip = ctx.Connection.RemoteIpAddress?.ToString() ?? "?";
-            var key = "adminfail:" + ip;
+            var key = "adminfail:" + ClientIp.LimitKey(ctx);
             if (cache.TryGetValue(key, out Failures? f) && f!.Count >= MaxFailures)
             {
                 var wait = (int)Math.Ceiling((f.Until - DateTime.UtcNow).TotalMinutes);

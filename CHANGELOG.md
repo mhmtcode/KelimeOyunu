@@ -26,6 +26,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 - KEL-45 Kelime listesi 1622'den 3627'ye çıktı (A1 709, A2 1382, B1 884, B2 652); yeni kelimelerde DTZ konusu ve isimlerde çoğul hali var
 
 ### Düzeltildi
+- KEL-90 Kayıt sınırı artık gerçek ziyaretçi adresiyle sayılıyor (önceden aynı Cloudflare sunucusundan gelen herkes tek kişi sayılabiliyordu) ve dakikada 10 yerine 60; admin giriş kilidi de gerçek adresi kullanıyor
 - KEL-77 İnternet kesilince biten bölümün puanı ve yıldızı kaybolmuyor: sonuç cihazda saklanır, "Tekrar dene" ya da bağlantı gelince gönderilir, iki kez sayılmaz
 - KEL-80 Harf sınırı yüzünden eksik kelimeyle gelen bölümler: artık denemelerin en az %95'inde ayardaki kelime sayısı geliyor; 4–6. bölümler 3 yerine 4 kelime. Kısa telefon ekranlarında 6 kelimelik bölümler kaydırmadan sığıyor; üst çubuktaki yazılar çakışmıyor
 

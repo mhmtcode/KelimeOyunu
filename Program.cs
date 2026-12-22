@@ -33,28 +33,28 @@ builder.Services.AddResponseCompression(o =>
     o.MimeTypes = Microsoft.AspNetCore.ResponseCompression.ResponseCompressionDefaults.MimeTypes
         .Concat(["application/manifest+json", "image/svg+xml"]);
 });
-// Kayıt / kurtarma kodu denemelerine sınır (IP başına dakikada 10; testler RateLimit:AuthPerMinute ile yükseltir)
-var authPerMinute = Math.Max(1, builder.Configuration.GetValue("RateLimit:AuthPerMinute", 10));
+// Kayıt, kurtarma kodu ve geri bildirime sınır: IP başına dakikada 60 (aynı Wi-Fi'daki bir kurs sınıfı sığsın, KEL-90).
+// RateLimit:AuthPerMinute ile değişir.
+var authPerMinute = Math.Max(1, builder.Configuration.GetValue("RateLimit:AuthPerMinute", 60));
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy("auth", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
-        ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
+        ClientIp.LimitKey(ctx),
         _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = authPerMinute, Window = TimeSpan.FromMinutes(1) }));
     // KEL-93: geçerli anahtarın kendi kotası var, yanlış anahtar deneyenler onu tüketemez
     o.AddPolicy(AgentApi.RatePolicy, ctx =>
     {
         var valid = AgentApi.KeyValid(ctx, ctx.RequestServices.GetRequiredService<IConfiguration>());
         return System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
-            valid ? "agent" : "ip:" + ctx.Connection.RemoteIpAddress,
+            valid ? "agent" : "ip:" + ClientIp.LimitKey(ctx),
             _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = valid ? 120 : 10, Window = TimeSpan.FromMinutes(1) });
     });
 });
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
-// Nginx arkasında gerçek istemci IP'si ve https bilgisi (127.0.0.1'den gelen başlıklara güvenilir)
-builder.Services.Configure<ForwardedHeadersOptions>(o =>
-    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
+// Cloudflare ve Nginx arkasında gerçek istemci IP'si ve https bilgisi (KEL-90)
+builder.Services.Configure<ForwardedHeadersOptions>(ClientIp.Configure);
 
 var app = builder.Build();
 
