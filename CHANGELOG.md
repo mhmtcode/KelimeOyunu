@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-86 Günün bulmacası: herkese aynı 5 kelime, tek deneme, günün sıralaması, WhatsApp'ta paylaşılabilen sonuç ve doğrudan bulmacayı açan `/gunluk` bağlantısı; panelde günlük sayılar
 - KEL-82 Özel bölümler: 🎧 Dinle ve bul, 🎨 Artikel avı (doğru artikel puanı ikiye katlar), 👑 Sınav (son bölümlerde zorlanılan kelimeler ve sandık); haritada simge, sıklık ve ödül panelden, tür bazında istatistik
 - Denetim kaydı tablosunda IP sütunu
 - KEL-93 Claude için dar yetkili API (`/api/agent`): mesajları oyuncu bilgisi olmadan okur, öneri yazar, onaylı işin durumunu ilerletir; onay veremez. Panelde aç/kapat ayarı (varsayılan kapalı), her çağrı denetim kaydında

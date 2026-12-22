@@ -32,6 +32,7 @@ const LAST_STAGE_LEVEL = STAGES[STAGES.length - 1].to;
 const KINDS = {
   listen: { icon: "🎧", short: "Dinle", name: "Dinle ve bul", intro: "🎧 Dinle ve bul: 🔊 işaretine dokun, duyduğun kelimeyi yaz." },
   article: { icon: "🎨", short: "Artikel", name: "Artikel avı", intro: "🎨 Artikel avı: kelimeyi bul, sonra der, die ya da das seç. Doğruysa puan iki kat!" },
+  puzzle: { icon: "📅", short: "Günün bulmacası", name: "Günün bulmacası", intro: "📅 Bugün herkese aynı 5 kelime. Tek deneme, süre işliyor!" },   // KEL-86
   exam: { icon: "👑", short: "Sınav", name: "Sınav", intro: "👑 Sınav: son bölümlerde zorlandığın kelimeler. Bitirince sandık senin!" },
 };
 let KIND_EVERY = { listen: 0, article: 0, exam: 0, from: 4 };
@@ -258,7 +259,7 @@ $("btn-guest").addEventListener("click", async (e) => {
     localStorage.removeItem(CODE_KEY);
     localStorage.removeItem(NAME_ASKED_KEY);
     saveSession(r);
-    if (!(await startLevel(1))) openMap();
+    await enterGame(async () => { if (!(await startLevel(1))) openMap(); });
   } catch (err) { toast(err.message || "Oyun başlatılamadı", 3500); }
   finally { btn.disabled = false; }
 });
@@ -324,8 +325,8 @@ $("login-form").addEventListener("submit", async (e) => {
   try {
     const r = await api("/players", { method: "POST", body: { name: $("name").value } });
     saveSession(r);
-    openMap();
-    showCodeDialog(r.recoveryCode);
+    if (fromPuzzleLink) showCodeDialog(r.recoveryCode, () => enterGame(openMap));   // süre, kod kapatılınca başlasın
+    else { openMap(); showCodeDialog(r.recoveryCode); }
   } catch (err) {
     toast(err.message || "Giriş yapılamadı", 3500);
     if (err.status === 409) $("name").select();
@@ -341,7 +342,7 @@ $("recover-form").addEventListener("submit", async (e) => {
     const r = await api("/players/recover", { method: "POST", body: { code } });
     r.recoveryCode = code;
     saveSession(r);
-    openMap();
+    await enterGame(openMap);
     toast("👋 Tekrar hoş geldin, " + player.name + "!");
   } catch (err) {
     toast(err.message || "Kod kabul edilmedi", 3500);
@@ -349,9 +350,9 @@ $("recover-form").addEventListener("submit", async (e) => {
 });
 
 // ---------------- Kurtarma kodu penceresi ----------------
-async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); toast("📋 Kopyalandı"); }
-  catch { toast("Kodu seçip kopyala: " + text, 4000); }
+async function copyText(text, done = "📋 Kopyalandı") {
+  try { await navigator.clipboard.writeText(text); toast(done); }
+  catch { toast("Seçip kopyala: " + text, 6000); }
 }
 let afterCode = null;
 function showCodeDialog(code, next = null) {
@@ -464,6 +465,7 @@ function openMap() {
   const nextKind = KINDS[kindOf(player.unlockedLevel)];
   $("btn-continue").textContent = `${nextKind ? nextKind.icon + " " : ""}Bölüm ${player.unlockedLevel} ▶`;
   loadDaily();
+  loadPuzzle();
   flushPending();
 
   const map = $("level-map");
@@ -543,6 +545,171 @@ function renderDoneDaily(d) {
     box.append(el("div", "muted", `Günlük hedefe ${d.goalLevels - d.levels} bölüm ya da ${d.goalWords - d.words} kelime kaldı (ödül ${d.reward} 🪙)`));
   }
   box.classList.toggle("hidden", !box.childElementCount);
+}
+
+// ---------------- Günün bulmacası (KEL-86) ----------------
+// Herkese aynı 5 kelime, günde tek deneme. Süre başlayınca durmaz: yarıda çıkan aynı bulmacaya geçen süreyle döner.
+const PUZZLE_PATH = "/gunluk", PUZZLE_KEY = "ko-puzzle-pending";
+let puzzle = null;   // /api/daily-puzzle cevabı
+
+const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+const ARTICLE_SQUARES = { der: "🟦", die: "🟥", das: "🟩" };
+// Kelimeleri açık etmez: sadece kaçını ipucusuz bulduğun, süre ve artikel renkleri
+function puzzleText() {
+  const r = puzzle.result;
+  return `Wordfinde #${puzzle.no} · ${r.unaided}/${r.total} · ${clock(r.durationMs)}\n${r.articles.map((a) => ARTICLE_SQUARES[a] || "⬜").join("")}\n${location.origin}${PUZZLE_PATH}`;
+}
+async function sharePuzzle() {
+  if (!puzzle?.result) return;
+  const text = puzzleText();
+  let ok = false;
+  if (navigator.share) {
+    try { await navigator.share({ text }); ok = true; }
+    catch (err) { if (err.name === "AbortError") return; }   // oyuncu menüyü kapattı
+  }
+  if (!ok) await copyText(text, "Sonuç kopyalandı, grubuna yapıştır 📋");
+  api("/daily-puzzle/share", { method: "POST" }).catch(() => {});
+}
+
+const readPuzzlePending = () => { try { return JSON.parse(localStorage.getItem(PUZZLE_KEY)); } catch { return null; } };
+async function sendPuzzle() {
+  const entry = readPuzzlePending();
+  if (!entry || entry.playerId !== player?.id) return {};
+  try {
+    const r = await api("/daily-puzzle/complete", { method: "POST", body: entry.body });
+    localStorage.removeItem(PUZZLE_KEY);
+    player = r.player;
+    return { r };
+  } catch (err) {
+    if (err.status === 400 || err.status === 409) { localStorage.removeItem(PUZZLE_KEY); return { rejected: err.message }; }
+    return { offline: true };
+  }
+}
+
+async function loadPuzzle() {
+  const card = $("puzzle-card");
+  try {
+    const late = await sendPuzzle();   // bağlantı koptuğu için bekleyen sonuç
+    if (late.r) { toast("✅ Günün bulmacası kaydedildi", 2600); setPill("map-score", player.score); setPill("map-coins", player.coins); }
+    puzzle = await api("/daily-puzzle");
+  } catch { card.classList.add("hidden"); return; }
+  const { state, result: r } = puzzle;
+  $("puzzle-title").textContent = `📅 Günün bulmacası #${puzzle.no}`;
+  const h = Math.floor(puzzle.secondsLeft / 3600), m = Math.floor(puzzle.secondsLeft / 60) % 60;
+  $("puzzle-text").textContent = state === "done"
+    ? `${r.unaided}/${r.total} · ${clock(r.durationMs)} · Yenisi ${h ? h + " sa " : ""}${m} dk sonra`
+    : state === "started" ? "Başladın, süre işliyor. Bitir!"
+    : "Bugün herkese aynı 5 kelime" + (puzzle.finishers ? ` · ${puzzle.finishers} kişi çözdü` : "");
+  $("btn-puzzle").textContent = state === "done" ? "Sonuç" : state === "started" ? "Devam ▶" : "Oyna ▶";
+  card.classList.toggle("done", state === "done");
+  card.classList.remove("hidden");
+}
+$("btn-puzzle").addEventListener("click", () => (puzzle?.state === "done" ? showPuzzleDone() : startPuzzle()));
+
+async function startPuzzle() {
+  let data;
+  try {
+    await sendPuzzle();
+    data = await api("/daily-puzzle/start", { method: "POST" });
+  } catch (err) {
+    if (err.data?.done) {   // bugün zaten çözülmüş (başka cihaz ya da bağlantıya ikinci kez dokunma)
+      puzzle = await api("/daily-puzzle").catch(() => null);
+      openMap();
+      if (puzzle?.result) showPuzzleDone();
+      return true;
+    }
+    toast(err.message || "Bulmaca açılamadı", 3000);
+    return false;
+  }
+  data.sessionId = "puzzle";   // ipucu alınca sunucu bulmacaya yazar
+  beginGame(data, 0);
+  G.puzzleStart = Date.now() - data.elapsedMs;
+  $("g-stage").textContent = "⏱️ " + clock(data.elapsedMs);
+  return true;
+}
+
+async function finishPuzzle() {
+  const g = G;
+  localStorage.setItem(PUZZLE_KEY, JSON.stringify({
+    playerId: player.id,
+    body: { date: g.data.date, durationMs: Date.now() - g.puzzleStart,
+            results: g.words.map((w) => ({ wordId: w.id, hinted: w.hinted, seconds: w.seconds })) },
+  }));
+  const res = await sendPuzzle();
+  const wait = (g.introUntil || 0) - Date.now();
+  if (wait > 0) await new Promise((ok) => setTimeout(ok, wait));
+  $("level-done").classList.add("hidden");
+  if (G !== g || !player) return;
+  if (res.r) {
+    puzzle = await api("/daily-puzzle").catch(() => null);
+    if (!puzzle?.result) puzzle = { no: g.data.no, result: res.r.result };
+    showPuzzleDone(res.r);
+    confetti();
+    Sfx.levelUp();
+    return;
+  }
+  openMap();
+  toast(res.rejected ? "Bulmaca kaydedilemedi: " + res.rejected : "📡 Bağlantı yok. Sonucun saklandı, internet gelince kaydedilir.", 5000);
+}
+
+// r: az önce biten bulmacanın ödülleri; haritadan açılınca yok
+async function showPuzzleDone(r) {
+  const res = puzzle.result;
+  $("pz-title").textContent = `Günün bulmacası #${puzzle.no}`;
+  $("pz-big").textContent = `${res.unaided}/${res.total} · ${clock(res.durationMs)}`;
+  $("pz-note").textContent = res.unaided === res.total ? "Hepsini ipucusuz buldun! 💪" : `${res.unaided} kelimeyi ipucusuz buldun`;
+  $("pz-squares").replaceChildren(...res.articles.map((a) => el("span", a || "O")));
+  const gain = $("pz-gain");
+  gain.replaceChildren();
+  if (r?.coins || r?.points) gain.append(el("div", null, `+${r.points} ⭐  +${r.coins} 🪙`));
+  if (r?.daily?.streakUp) gain.append(el("div", "streak-up", `🔥 Seri: ${r.daily.streak} gün`));
+  if (r?.daily?.rewardGranted) gain.append(el("div", "goal-hit", `🎯 Günlük hedef tamam! +${r.daily.rewardGranted} 🪙`));
+  gain.classList.toggle("hidden", !gain.childElementCount);
+  $("pz-words").replaceChildren(...res.words.map((w) => {
+    const li = el("li"), de = el("span");
+    if (w.article) de.append(el("b", "art " + w.article, w.article + " "));
+    de.append(el("b", null, w.german));
+    li.append(de, el("span", "tr", w.turkish));
+    li.addEventListener("click", () => speak(w));
+    return li;
+  }));
+  $("btn-pz-level").textContent = `Bölüm ${player.unlockedLevel} ▶`;
+  $("puzzle-done").classList.remove("hidden");
+  document.querySelector("#puzzle-done .card").scrollTop = 0;
+
+  const list = $("pz-ranking");
+  list.replaceChildren(el("li", "muted", "Yükleniyor…"));
+  try {
+    const rows = await api("/daily-puzzle/ranking");
+    list.replaceChildren(...rows.map((x) => pzRow(x.rank, x.name, x.unaided, x.durationMs, x.me)));
+    if (!rows.some((x) => x.me)) {
+      if (player.isGuest) list.append(el("li", "muted", "Sıralamada görünmek için 👤 Hesabım'da adını seç."));
+      else if (rows.length) list.append(pzRow(res.rank, player.name, res.unaided, res.durationMs, true));
+    }
+  } catch { list.replaceChildren(el("li", "muted", "Sıralama yüklenemedi.")); }
+}
+function pzRow(rank, name, unaided, ms, mine) {
+  const li = el("li", mine ? "mine" : "");
+  li.append(el("span", "pz-rank", MEDALS[rank - 1] || String(rank)), el("span", "pz-name", name), el("b", null, `${unaided}/5 · ${clock(ms)}`));
+  return li;
+}
+$("btn-pz-share").addEventListener("click", sharePuzzle);
+$("btn-pz-map").addEventListener("click", () => { $("puzzle-done").classList.add("hidden"); openMap(); });
+$("btn-pz-level").addEventListener("click", () => { $("puzzle-done").classList.add("hidden"); askName(() => goLevel(player.unlockedLevel)); });
+
+// Paylaşılan bağlantı (/gunluk): oturum varsa bulmaca hemen açılır, yoksa giriş ekranındaki düğme misafir olarak başlatır
+let fromPuzzleLink = location.pathname === PUZZLE_PATH;
+if (fromPuzzleLink) {
+  $("btn-guest").textContent = "📅 Günün bulmacasını oyna ▶";
+  document.querySelector("#start-card .login-hint").textContent = "Kayıt gerekmez. Bugün herkese aynı 5 kelime.";
+}
+// Oturum açıldıktan sonra gidilecek yer; bağlantı bir kez kullanılır
+async function enterGame(otherwise) {
+  if (!fromPuzzleLink) return otherwise();
+  fromPuzzleLink = false;
+  history.replaceState(null, "", "/");
+  $("btn-guest").textContent = "Hemen oyna ▶";
+  if (!(await startPuzzle())) otherwise();
 }
 
 // ---------------- Artikel bonus turu (KEL-17) ----------------
@@ -811,6 +978,12 @@ async function startLevel(n) {
     toast(err.message || "Bölüm yüklenemedi", 3000);
     return false;
   }
+  beginGame(data, n);
+  return true;
+}
+
+// Bölüm ve günün bulmacası aynı ekranda oynanır; n = 0: bulmaca
+function beginGame(data, n) {
   stopGame();
   hidePopup();
   $("level-done").classList.add("hidden");
@@ -841,7 +1014,8 @@ async function startLevel(n) {
     guide: n === 1 && !player.stars[1],   // ilk kelimenin üzerinden geçen parmak (KEL-78)
   };
   setTheme(data.themeIndex);
-  $("g-level").textContent = n;
+  document.querySelector("#screen-game .lvl-word").textContent = n ? "Bölüm " : "Günlük ";
+  $("g-level").textContent = n || "#" + data.no;
   $("current").dataset.hint = n <= 5 ? "1" : "0"; // yönlendirme yazısı sadece ilk bölümlerde
   const kind = KINDS[G.kind];
   $("g-stage").textContent = kind ? `${kind.icon} ${kind.short}` : data.stage;
@@ -860,7 +1034,6 @@ async function startLevel(n) {
     if (!Speech.available) readInstead();
     else setTimeout(() => { if (G?.data === data) sayNext(); }, 700);
   }
-  return true;
 }
 
 // ---- 1. bölümde hareketli öğretici (KEL-78) ----
@@ -971,6 +1144,8 @@ function layoutTiles() {
   const base = Math.min(6, Math.max(n < 3 ? n : 3, Math.ceil(Math.sqrt(n))));
   // En fazla 6 sütun; daha dar ızgara ancak 6 sırayı aşmıyorsa (telefonda sığsın)
   const colOptions = [base, base + 1, base - 1].filter((c) => c >= Math.min(3, n) && c <= 6 && (c >= base || Math.ceil(n / c) <= 6));
+  // Kısa ekranda (iPhone SE) daha az sıra: düğmeler ekranın altında kalmasın
+  if (window.innerHeight <= 680 && !LANDSCAPE.matches) colOptions.sort((a, b) => Math.ceil(n / a) - Math.ceil(n / b));
   for (let attempt = 0; attempt < 120; attempt++) {
     const C = colOptions[attempt % colOptions.length];
     const pos = solveGapless(shuffleArr([...words]), n, C);
@@ -1408,6 +1583,12 @@ function solve(w) {
   if (!G.words.every((x) => x.solved)) return queuePopup(w, pts);
   G.done = true;
   stopGame();
+  if (G.kind === "puzzle") {   // KEL-86
+    hidePopup();
+    showLastWord(w, pts);
+    finishPuzzle();
+    return;
+  }
   G.result = buildResult();   // hemen saklanır: pencereler açıkken uygulama kapansa da kaybolmaz (KEL-77)
   storePending(G.result);
   if (G.popupQueue.length || G.asking || w.asking) return queuePopup(w, pts);   // artikel avı: önce son artikel de seçilsin
@@ -1652,6 +1833,7 @@ function resetIdle() {
 function tick() {
   if (!G || G.done || G.pausedAt || G.asking) return;
   const now = Date.now();
+  if (G.puzzleStart) $("g-stage").textContent = "⏱️ " + clock(now - G.puzzleStart);
   const idle = now - G.lastProgress;
   if (idle > 15000) $("btn-letter").classList.add("attention");
   if (now >= G.nextAutoHint) {
@@ -2013,7 +2195,7 @@ document.addEventListener("keydown", (e) => {
   try {
     if (token) {
       player = await api("/players/me");
-      openMap();
+      await enterGame(openMap);
       return;
     }
     if (legacyId) {

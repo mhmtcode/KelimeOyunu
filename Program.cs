@@ -81,12 +81,13 @@ using (var scope = app.Services.CreateScope())
 var assets = new AssetVersion(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"));
 // {{base}} = sitenin adresi (panelde "Sitenin adresi", KEL-62): alan adı koda gömülmez.
 // robots.txt, sitemap.xml ve ads.txt de aynı ayarlardan üretilir.
+const string DailyPuzzlePath = "/gunluk";   // günün bulmacasının paylaşılan adresi (KEL-86)
 app.Use(async (ctx, next) =>
 {
     var path = ctx.Request.Path.Value;
     var file = path switch
     {
-        "/" or "/index.html" => "index.html", "/sw.js" => "sw.js",
+        "/" or "/index.html" or DailyPuzzlePath => "index.html", "/sw.js" => "sw.js",
         "/robots.txt" => "robots", "/sitemap.xml" => "sitemap", "/ads.txt" => "ads",
         "/impressum" => "impressum", "/datenschutz" => "datenschutz", _ => null,
     };
@@ -122,7 +123,10 @@ app.Use(async (ctx, next) =>
     // AdSense site doğrulaması için hesap etiketi (yayıncı kimliği girilince)
     var client = s.Get("ads.client");
     var adsMeta = client.Length > 0 ? $"<meta name=\"google-adsense-account\" content=\"{System.Net.WebUtility.HtmlEncode(client)}\">" : "";
-    await ctx.Response.WriteAsync(assets.Render(file).Replace("{{base}}", baseUrl).Replace("{{adsmeta}}", adsMeta));
+    var html = assets.Render(file).Replace("{{base}}", baseUrl).Replace("{{adsmeta}}", adsMeta);
+    if (path == DailyPuzzlePath)   // KEL-86: paylaşılan bağlantının WhatsApp önizlemesi
+        html = SiteFiles.WithOpenGraph(html, "Wordfinde – Günün bulmacası", "Bugün herkese aynı 5 Almanca kelime. Kaç dakikada bulursun? Kayıt gerekmez.");
+    await ctx.Response.WriteAsync(html);
 });
 
 var contentTypes = new FileExtensionContentTypeProvider();
@@ -321,7 +325,7 @@ me.MapGet("/words", async (HttpContext ctx, GameDbContext db) =>
 });
 
 // İpucu: altın harcar (sunucu tarafında kontrol edilir)
-me.MapPost("/spend", async (SpendRequest req, HttpContext ctx, GameDbContext db, GameSettings settings) =>
+me.MapPost("/spend", async (SpendRequest req, HttpContext ctx, GameDbContext db, GameSettings settings, DailyGoals daily) =>
 {
     if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
     // Sadece ipucu fiyatları harcanabilir (KEL-60: fiyatlar panelden değişebilir)
@@ -329,7 +333,13 @@ me.MapPost("/spend", async (SpendRequest req, HttpContext ctx, GameDbContext db,
         return Results.BadRequest("İpucu fiyatı değişti. Sayfayı yenile.");
     if (req.Amount <= 0 || p.Coins < req.Amount) return Results.BadRequest("Yeterli altın yok.");
     p.Coins -= req.Amount;
-    if (!string.IsNullOrEmpty(req.SessionId))   // bölüm içinde alınan ipucu: yıldız hesabı için sunucu sayar (KEL-22)
+    if (req.SessionId == "puzzle")   // günün bulmacasında alınan ipucu (KEL-86)
+    {
+        var day = daily.Today();
+        await db.DailyPuzzleResults.Where(x => x.PlayerId == p.Id && x.Date == day && x.CompletedAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.HintsUsed, x => x.HintsUsed + 1));
+    }
+    else if (!string.IsNullOrEmpty(req.SessionId))   // bölüm içinde alınan ipucu: yıldız hesabı için sunucu sayar (KEL-22)
     {
         var s = await db.LevelSessions.FirstOrDefaultAsync(x => x.Id == req.SessionId && x.PlayerId == p.Id && x.CompletedAt == null);
         if (s is not null) s.HintsUsed++;
@@ -478,6 +488,7 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
 });
 
 api.MapFeedback(AppInfo.Version);   // KEL-75
+api.MapDailyPuzzle(PlayerView);     // KEL-86
 
 // ---- Skor tablosu (KEL-46) ----
 // Sadece ad, puan, bölüm, seviye ve istatistik döner: oyuncu id'si, anahtar, kurtarma kodu ve altın asla.
@@ -632,6 +643,14 @@ static class AppInfo
 /// <summary>robots.txt ve sitemap.xml: adres panel ayarından gelir (KEL-62).</summary>
 static class SiteFiles
 {
+    /// <summary>Paylaşım kartının başlığını ve açıklamasını değiştirir (og:title, og:description).</summary>
+    public static string WithOpenGraph(string html, string title, string description)
+    {
+        string Set(string text, string property, string value) => System.Text.RegularExpressions.Regex.Replace(text,
+            $"(<meta property=\"{property}\" content=\")[^\"]*", m => m.Groups[1].Value + System.Net.WebUtility.HtmlEncode(value));
+        return Set(Set(html, "og:title", title), "og:description", description);
+    }
+
     public static string Robots(string baseUrl) =>
         "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nDisallow: /health\n\n" + $"Sitemap: {baseUrl}/sitemap.xml\n";
 

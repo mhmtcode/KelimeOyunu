@@ -592,8 +592,8 @@ async function pageStats(view) {
   view.replaceChildren(...setTitle("Oyun istatistikleri", "Bölüm zorluğu, oyuncuların nerede bıraktığı ve geri dönüş."), rangePicker(() => pageStats(view)), body);
   try {
     const q = rangeQuery();
-    const [levels, heat, reached, funnel, retention, learning, kinds] = await Promise.all([
-      api("/stats/levels?" + q), api("/stats/heatmap?" + q), api("/stats/reached"), api("/stats/funnel"), api("/stats/retention"), api("/stats/learning"), api("/stats/kinds?" + q)]);
+    const [levels, heat, reached, funnel, retention, learning, kinds, puzzle] = await Promise.all([
+      api("/stats/levels?" + q), api("/stats/heatmap?" + q), api("/stats/reached"), api("/stats/funnel"), api("/stats/retention"), api("/stats/learning"), api("/stats/kinds?" + q), api("/stats/puzzle?" + q)]);
     const levelCols = [
       { label: "Bölüm", key: "level", num: true },
       { label: "Oynanma", num: true, key: "plays", render: (r) => num(r.plays) },
@@ -628,6 +628,17 @@ async function pageStats(view) {
           { label: "Ort. süre (sn)", num: true, key: "avgDuration" },
           { label: "Ort. ipucu", num: true, key: "avgHints" },
         ], kinds, { empty: "Bu dönemde kayıt yok." })),
+      el("div", { class: "card" }, el("h3", {}, "Günün bulmacası"),
+        el("p", { class: "muted small" }, "Paylaşım: Paylaş düğmesine basan oyuncu sayısı."),
+        table([
+          { label: "Gün", render: (x) => x.date.split("-").reverse().join(".") },
+          { label: "No", num: true, render: (x) => "#" + x.no },
+          { label: "Başlayan", num: true, render: (x) => num(x.started) },
+          { label: "Bitiren", num: true, render: (x) => num(x.finished) },
+          { label: "Paylaşım", num: true, render: (x) => num(x.shared) },
+          { label: "Ort. süre (sn)", num: true, key: "avgSeconds" },
+          { label: "Ort. ipucusuz", num: true, key: "avgUnaided" },
+        ], puzzle, { empty: "Bu dönemde kayıt yok." })),
       el("div", { class: "card" }, el("h3", {}, "Hangi gün ve saatte oynanıyor (Almanya saati)"), heatTable),
       el("div", { class: "chart-grid" }, r.box, f.box),
       el("div", { class: "card" }, el("h3", {}, "Geri dönüş (kayıt haftasına göre)"),

@@ -73,6 +73,14 @@ Tarayıcıda: http://localhost:5080
 - Haritada seri ve hedef kartı, bölüm sonunda "🔥 Seri: 4 gün!" ve "🎯 Günlük hedef tamam!" yazar. Hesabım sayfasında seri, en uzun seri ve oynanan bonus tur sayısı görünür.
 - Sayılar admin panelindeki **Ayarlar**'dan değiştirilebilir (aşağıdaki tabloya bak).
 
+## Günün bulmacası (KEL-86)
+- Her gün herkese aynı **5 isim** (2 A1, 2 A2, 1 B1), Türkçe anlamlarıyla. Almanya saatiyle gece yarısı değişir; bir kelime 60 gün boyunca tekrar gelmez. Kelimeler günün ilk isteğinde seçilip `DailyPuzzles` tablosuna yazılır.
+- **Tek deneme:** süre başlayınca durmaz. Yarıda çıkan aynı bulmacaya geçen süreyle döner. Bağlantı koparsa sonuç cihazda saklanır ve sonra gönderilir.
+- Sonuç: ipucusuz bulunan kelime sayısı ve süre. Günün sıralaması da bu sırayla; misafirler sıralamada görünmez.
+- Ödül: 25 🪙 ve ipucusuz kelime başına 50 puan (panel → Oyun ayarları → Günün bulmacası). Seri ve günlük hedef için bir bölüm sayılır.
+- **Paylaş:** `Wordfinde #42 · 5/5 · 1:38` ve artikel renkleri (🟦 der, 🟥 die, 🟩 das). Telefonun paylaşım menüsü açılır, yoksa metin kopyalanır. Bağlantı `/gunluk`: oturumu olmayan kişi tek dokunuşla misafir olarak aynı bulmacayı oynar.
+- Panelde İstatistik → **Günün bulmacası**: başlayan, bitiren, paylaşan, ortalama süre.
+
 ## Zorluk artışı
 | Bölüm | Aşama | Kelime karışımı | Kelime sayısı |
 |---|---|---|---|
@@ -162,6 +170,11 @@ Oyuncuya ait uçlar `Authorization: Bearer <token>` ister, yoksa `401` döner.
 | POST | /api/players/me/quiz | `{level}` artikel bonus turunu başlat → `{quizId, words:[{id, german, turkish}]}` (artikel dönmez) |
 | POST | /api/players/me/quiz/{id}/answer | `{wordId, article}` → `{ok, article, finished, correct, total, coins, points}` |
 | GET | /api/levels/{n} | bölüm üret (kilitli bölüm → `400`) |
+| GET | /api/daily-puzzle | günün bulmacasının durumu ve oyuncunun sonucu (KEL-86) |
+| POST | /api/daily-puzzle/start | bulmacayı başlat ya da kaldığın yerden sürdür; bitirildiyse `409` |
+| POST | /api/daily-puzzle/complete | `{date, durationMs, results}` sonucu kaydet |
+| GET | /api/daily-puzzle/ranking | günün ilk 20 oyuncusu |
+| POST | /api/daily-puzzle/share | Paylaş düğmesi sayacı |
 | POST | /api/levels/{n}/complete | bölüm sonucu kaydet; cevapta `daily` (seri ve hedef) ve `quiz` (bonus tur var mı). Aynı sonuç ikinci kez gelirse `409` + `{saved, stars, score}`, puan bir kez yazılır (KEL-77) |
 | POST | /api/feedback | `{text, screen, platform}` geri bildirim (5–1000 karakter, oyuncu başına günde 5) → `{code: "MSJ-12"}` (KEL-75) |
 | GET | /api/leaderboard?period=all\|week&take=50 | skor tablosu (**sadece giriş yapmış oyuncuya**, oturumsuz 401; KEL-74): `{rank, name, score, level, cefr, learnedCount, stars}`; id, anahtar ve altın dönmez |

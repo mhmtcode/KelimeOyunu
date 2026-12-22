@@ -114,6 +114,11 @@
       <button class="btn" id="btn-feedback" type="button">💬 Fikrini yaz</button>
       <button class="btn install-btn hidden" type="button">📲 Yükle</button>
     </div>
+    <!-- Günün bulmacası (KEL-86) -->
+    <div id="puzzle-card" class="puzzle-card hidden">
+      <div><b id="puzzle-title">📅 Günün bulmacası</b><span id="puzzle-text"></span></div>
+      <button class="btn primary" id="btn-puzzle" type="button">Oyna ▶</button>
+    </div>
     <!-- Günlük seri ve hedef (KEL-18) -->
     <div id="daily-card" class="daily-card hidden" aria-live="polite">
       <div class="daily-streak" id="daily-streak" title="Art arda oynadığın gün sayısı"></div>
@@ -301,6 +306,26 @@
       <button class="btn" id="btn-done-map">Harita</button>
       <button class="btn primary big" id="btn-next">Sonraki bölüm ▶</button>
       <button class="btn primary big quiz-btn hidden" id="btn-quiz">🎁 Bonus tur ▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- Günün bulmacasının sonucu (KEL-86) -->
+<div id="puzzle-done" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pz-title">
+  <div class="card done-card">
+    <h2 id="pz-title">Günün bulmacası</h2>
+    <div class="pz-big" id="pz-big"></div>
+    <div class="pz-squares" id="pz-squares" aria-hidden="true"></div>
+    <div class="muted" id="pz-note"></div>
+    <div class="done-daily hidden" id="pz-gain"></div>
+    <button class="btn primary big pz-share" id="btn-pz-share" type="button">📤 Sonucu paylaş</button>
+    <h3>Bugünün sıralaması</h3>
+    <ol class="pz-ranking" id="pz-ranking"></ol>
+    <h3>Günün kelimeleri</h3>
+    <ul class="done-words" id="pz-words"></ul>
+    <div class="done-actions">
+      <button class="btn" id="btn-pz-map" type="button">Harita</button>
+      <button class="btn primary big" id="btn-pz-level" type="button">Bölüm ▶</button>
     </div>
   </div>
 </div>

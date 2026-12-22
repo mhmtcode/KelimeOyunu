@@ -21,6 +21,8 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
     public DbSet<IgnoredGuess> IgnoredGuesses => Set<IgnoredGuess>();
     public DbSet<DailyProgress> DailyProgress => Set<DailyProgress>();
     public DbSet<ArticleQuiz> ArticleQuizzes => Set<ArticleQuiz>();
+    public DbSet<DailyPuzzle> DailyPuzzles => Set<DailyPuzzle>();
+    public DbSet<DailyPuzzleResult> DailyPuzzleResults => Set<DailyPuzzleResult>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<Improvement> Improvements => Set<Improvement>();
 
@@ -66,6 +68,11 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
         b.Entity<ArticleQuiz>().HasKey(x => x.Id);
         b.Entity<ArticleQuiz>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ArticleQuiz>().HasIndex(x => new { x.PlayerId, x.LevelNo }).IsUnique();
+        // Günün bulmacası (KEL-86)
+        b.Entity<DailyPuzzle>().HasKey(x => x.Date);
+        b.Entity<DailyPuzzleResult>().HasKey(x => new { x.PlayerId, x.Date });
+        b.Entity<DailyPuzzleResult>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<DailyPuzzleResult>().HasIndex(x => x.Date);
         // Geri bildirim (KEL-75)
         b.Entity<Feedback>().Ignore(x => x.Code);
         b.Entity<Feedback>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);

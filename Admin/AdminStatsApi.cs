@@ -174,6 +174,25 @@ public static class AdminStatsApi
                     }).OrderByDescending(x => x.plays).ToList()));
         });
 
+        // KEL-86: günün bulmacası, gün gün
+        api.MapGet("/stats/puzzle", async (string? from, string? to, GameDbContext db, IMemoryCache cache, IConfiguration cfg) =>
+        {
+            var r = ParseRange(from, to, Zone(cfg), 30);
+            return Results.Ok(await Cached(cache, $"puzzle:{r.From}:{r.To}", async () =>
+                (await db.DailyPuzzleResults.AsNoTracking().Where(x => x.Date >= r.From && x.Date <= r.To).ToListAsync())
+                    .GroupBy(x => x.Date).OrderByDescending(g => g.Key).Select(g =>
+                    {
+                        var done = g.Where(x => x.CompletedAt != null).ToList();
+                        return new
+                        {
+                            date = g.Key, no = DailyPuzzles.NumberOf(g.Key), started = g.Count(), finished = done.Count,
+                            shared = g.Count(x => x.SharedAt != null),
+                            avgSeconds = Math.Round(done.Select(x => x.DurationMs / 1000.0).DefaultIfEmpty(0).Average()),
+                            avgUnaided = Math.Round(done.Select(x => (double)x.Unaided).DefaultIfEmpty(0).Average(), 1),
+                        };
+                    }).ToList()));
+        });
+
         // Oyuncuların ulaştığı bölüm ve seviye dağılımı
         api.MapGet("/stats/reached", async (GameDbContext db, IMemoryCache cache) => Results.Ok(await Cached(cache, "reached", async () =>
         {

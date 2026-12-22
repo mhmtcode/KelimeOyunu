@@ -192,6 +192,25 @@ public static class DbUpgrader
                 CONSTRAINT "FK_DailyProgress_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
             """,
             """
+            CREATE TABLE IF NOT EXISTS "DailyPuzzles" (
+                "Date" TEXT NOT NULL CONSTRAINT "PK_DailyPuzzles" PRIMARY KEY,
+                "WordIds" TEXT NOT NULL);
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS "DailyPuzzleResults" (
+                "PlayerId" INTEGER NOT NULL,
+                "Date" TEXT NOT NULL,
+                "StartedAt" TEXT NOT NULL,
+                "CompletedAt" TEXT NULL,
+                "DurationMs" INTEGER NOT NULL,
+                "Unaided" INTEGER NOT NULL,
+                "HintsUsed" INTEGER NOT NULL,
+                "SharedAt" TEXT NULL,
+                CONSTRAINT "PK_DailyPuzzleResults" PRIMARY KEY ("PlayerId", "Date"),
+                CONSTRAINT "FK_DailyPuzzleResults_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
+            """,
+            """CREATE INDEX IF NOT EXISTS "IX_DailyPuzzleResults_Date" ON "DailyPuzzleResults" ("Date");""",
+            """
             CREATE TABLE IF NOT EXISTS "ArticleQuizzes" (
                 "Id" TEXT NOT NULL CONSTRAINT "PK_ArticleQuizzes" PRIMARY KEY,
                 "PlayerId" INTEGER NOT NULL,

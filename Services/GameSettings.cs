@@ -58,6 +58,9 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         new("quiz.coinsPerCorrect", "Artikel turu", "Doğru cevap başına altın", Kind.Int, "5", 0, 100),
         new("quiz.pointsPerCorrect", "Artikel turu", "Doğru cevap başına puan", Kind.Int, "10", 0, 200),
         new("quiz.perfectBonus", "Artikel turu", "Hepsi doğru bonusu (altın)", Kind.Int, "10", 0, 200),
+        // KEL-86: günün bulmacası
+        new("puzzle.coins", "Günün bulmacası", "Bitirme ödülü (altın)", Kind.Int, "25", 0, 500),
+        new("puzzle.wordPoints", "Günün bulmacası", "İpucusuz bulunan kelime başına puan", Kind.Int, "50", 0, 500),
         new("agent.enabled", "Claude", "Claude erişimi", Kind.Bool, "0",
             Help: "Açıkken Claude oyuncu mesajlarını (oyuncu adı olmadan) okuyup İyileştirmeler sayfasına öneri yazabilir. Onay veremez, oyunculara, kelimelere ve ayarlara dokunamaz. Kapatınca erişim hemen kesilir."),
         // KEL-62: alan adı koda gömülmez; yeni adrese geçerken sadece bu ayar değişir

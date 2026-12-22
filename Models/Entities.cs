@@ -327,3 +327,24 @@ public static class ImprovementStatus
     public const string Deferred = "deferred";
     public const string Rejected = "rejected";
 }
+
+/// <summary>KEL-86: bir günün bulmacası (herkese aynı kelimeler).</summary>
+public class DailyPuzzle
+{
+    public DateOnly Date { get; set; }
+    public string WordIds { get; set; } = "";       // "12,57,301"
+}
+
+/// <summary>KEL-86: oyuncunun o günkü tek denemesi. CompletedAt boşsa başladı ama bitirmedi.</summary>
+public class DailyPuzzleResult
+{
+    public int PlayerId { get; set; }
+    public DateOnly Date { get; set; }
+    public DateTime StartedAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+    public int DurationMs { get; set; }
+    /// <summary>İpucu almadan bulunan kelime sayısı ("4/5").</summary>
+    public int Unaided { get; set; }
+    public int HintsUsed { get; set; }              // altınla alınan ipuçları (sunucu sayar)
+    public DateTime? SharedAt { get; set; }         // Paylaş düğmesine ilk basış
+}

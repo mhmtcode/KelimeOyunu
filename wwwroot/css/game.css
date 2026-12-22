@@ -615,3 +615,28 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
 #btn-mute { display: none; }
 #screen-game.listen #btn-mute { display: flex; font-size: 14px; }
 #screen-game.listen #btn-meaning { display: none; }
+
+/* ---------- Günün bulmacası (KEL-86) ---------- */
+.puzzle-card { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 0 0 14px; padding: 10px 12px 12px; border-radius: 18px; background: #fff; color: var(--ink); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18); }
+.puzzle-card.hidden { display: none; }
+.puzzle-card > div { min-width: 0; display: grid; gap: 2px; }
+.puzzle-card b { font-size: 16px; font-weight: 900; }
+.puzzle-card span { font-size: 13px; font-weight: 700; color: #6b5d80; }
+.puzzle-card .btn { flex: none; }
+.pz-big { font-size: 40px; font-weight: 900; line-height: 1.2; }
+.pz-squares { display: flex; gap: 6px; justify-content: center; margin: 6px 0; }
+.pz-squares span { width: 30px; height: 30px; border-radius: 8px; background: #b8acc9; }
+.pz-squares .der { background: var(--der); } .pz-squares .die { background: var(--die); } .pz-squares .das { background: var(--das); }
+.pz-share { width: 100%; margin-top: 12px; }
+.pz-ranking { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; text-align: left; }
+.pz-ranking li { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 10px; background: #f6f2fc; font-weight: 700; }
+.pz-ranking li.mine { background: #fff59d; }
+.pz-ranking li.muted { justify-content: center; text-align: center; }
+.pz-rank { min-width: 26px; text-align: center; }
+.pz-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Kısa ekranda 5 kelimenin de anlamı açıkken karolar ve düğmeler ekrana sığsın */
+@media (max-height: 680px) and (orientation: portrait) {
+  #screen-game .slots.tiny { gap: 3px; }
+  #screen-game .slots.tiny .slot-clue { font-size: 11px; line-height: 1.15; margin-top: 0; padding: 0 8px; }
+  #screen-game .slots.tiny .box { height: 27px; }
+}
