@@ -75,6 +75,7 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         .. Shop.Items.Select(i => new Def(i.PriceKey, "Dükkân", $"{i.Icon} {i.Name} (altın)", Kind.Int, i.Price.ToString(CultureInfo.InvariantCulture), 0, 100_000)),
         new("chest.starPercent", "Dükkân", "Yıldız sandığı: gereken yıldız (%)", Kind.Int, "80", 10, 100, "Haritadaki her dünyanın yıldızlarının bu kadarı toplanınca sandık açılır."),
         new("chest.coins", "Dükkân", "Yıldız sandığındaki altın", Kind.Int, "200", 0, 10_000),
+        new("badge.coins", "Rozetler", "Rozet başına altın", Kind.Int, "25", 0, 10_000, "Hesabım sayfasındaki rozetler (KEL-87)."),
         new("agent.enabled", "Claude", "Claude erişimi", Kind.Bool, "0",
             Help: "Açıkken Claude oyuncu mesajlarını (oyuncu adı olmadan) okuyup İyileştirmeler sayfasına öneri yazabilir. Onay veremez, oyunculara, kelimelere ve ayarlara dokunamaz. Kapatınca erişim hemen kesilir."),
         // KEL-62: alan adı koda gömülmez; yeni adrese geçerken sadece bu ayar değişir

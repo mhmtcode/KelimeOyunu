@@ -415,6 +415,7 @@ async function openAccount() {
     box.append(row);
   });
   api("/players/me/worlds").then((d) => renderDtz(d.dtz)).catch(() => {});
+  loadBadges();
   $("acc-dates").textContent = `Katılma: ${fmtDate(a.createdAt)} · Son oynama: ${fmtDate(a.lastPlayedAt)}` +
     (a.devices > 1 ? ` · ${a.devices} cihazda açık` : "");
   const code = localStorage.getItem(CODE_KEY);
@@ -563,7 +564,7 @@ function openMap() {
   Push.sync();
   loadPuzzle();
   loadWorlds();
-  flushPending();
+  flushPending().finally(loadBadges);   // bekleyen bölüm sonucu da rozete sayılsın
 
   renderWorlds();
   show("map");
@@ -802,6 +803,66 @@ function chestButton(no, after) {
   });
   return b;
 }
+
+// ---------------- Rozetler (KEL-87) ----------------
+let newBadges = [], newBadgeCoins = 0;   // kutlanmayı bekleyenler
+let badgeTimer = 0;
+function badgeTile(b) {
+  const t = el("button", "badge" + (b.earned ? "" : " off"));
+  t.type = "button";
+  t.setAttribute("aria-label", `${b.name}: ${b.text}${b.earned ? ", kazanıldı" : `, ${b.have} / ${b.need}`}`);
+  t.append(el("span", "badge-ico", b.icon), el("small", null, b.name));
+  return t;
+}
+async function loadBadges() {
+  let d;
+  try { d = await api("/players/me/badges", { method: "POST" }); } catch { return; }   // rozet yüklenmese de oyun sürer
+  if (!player) return;
+  if (d.fresh.length) {
+    newBadges.push(...d.badges.filter((b) => d.fresh.includes(b.id)));
+    newBadgeCoins += d.coins;
+    player.coins = d.total;
+    setPill("map-coins", player.coins);
+    $("acc-coins").textContent = player.coins;
+  }
+  const done = d.badges.filter((b) => b.earned).length;
+  $("acc-badges-count").textContent = `${done} / ${d.badges.length}`;
+  $("acc-badges").replaceChildren(...d.badges.map((b) => {
+    const t = badgeTile(b);
+    t.addEventListener("click", () => ($("badge-info").textContent = `${b.icon} ${b.text} ${b.earned ? "✅" : `(${b.have} / ${b.need})`}`));
+    return t;
+  }));
+  const next = d.badges.filter((b) => !b.earned).sort((a, b) => b.have / b.need - a.have / a.need)[0];
+  $("badge-next").classList.toggle("hidden", !next);
+  if (next) {
+    const bar = el("div", "bar"), fill = el("i");
+    fill.style.width = (100 * next.have) / next.need + "%";
+    bar.append(fill);
+    $("badge-next").replaceChildren(el("b", null, `Sıradaki: ${next.icon} ${next.name}`), el("span", null, `${next.have} / ${next.need}`), bar, el("small", null, next.text));
+  }
+  $("acc-badges-box").classList.remove("hidden");
+  showNewBadges();
+}
+// Başka bir pencere açıksa bekler; oyun sırasında araya girmez
+function showNewBadges() {
+  clearTimeout(badgeTimer);
+  if (!newBadges.length) return;
+  const calm = ["map", "account"].some((s) => $("screen-" + s).classList.contains("active"));
+  if (!calm) return;   // haritaya dönünce yeniden denenir
+  if (celebrating() || document.querySelector(".overlay:not(.hidden)")) { badgeTimer = setTimeout(showNewBadges, 800); return; }
+  $("install-prompt").classList.add("hidden");
+  $("badge-title").textContent = newBadges.length > 1 ? `${newBadges.length} yeni rozet kazandın!` : "Yeni rozet kazandın!";
+  $("badge-new").replaceChildren(...newBadges.map((b) => { const t = badgeTile(b); t.append(el("small", "badge-text", b.text)); t.tabIndex = -1; return t; }));
+  $("badge-coins").textContent = `+${newBadgeCoins} 🪙`;
+  $("badge-coins").classList.toggle("hidden", !newBadgeCoins);
+  $("btn-badge-list").classList.toggle("hidden", $("screen-account").classList.contains("active"));
+  newBadges = []; newBadgeCoins = 0;
+  $("badge-dialog").classList.remove("hidden");
+  confetti();
+  Sfx.levelUp();
+}
+$("btn-badge-ok").addEventListener("click", () => $("badge-dialog").classList.add("hidden"));
+$("btn-badge-list").addEventListener("click", () => { $("badge-dialog").classList.add("hidden"); openAccount().then(() => $("acc-badges-box").scrollIntoView({ block: "center" })); });
 
 // Dünya bitti (son bölümü ilk kez bitirilince): özet ve sandık
 let worldDone = null;

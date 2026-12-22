@@ -502,6 +502,7 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
                             hintsUsed = Math.Max(session.HintsUsed, req.HintsUsed), wrongTries, daily = day, quiz, player = await PlayerView(db, p) });
 });
 
+me.MapBadges();                    // rozetler (KEL-87)
 me.MapReviewRounds(PlayerView);     // sözlükten tekrar turu (KEL-88)
 me.MapWorlds(PlayerView);           // konu dünyaları, sandıklar ve DTZ ilerlemesi (KEL-83)
 api.MapFeedback(AppInfo.Version);   // KEL-75

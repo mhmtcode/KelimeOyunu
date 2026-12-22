@@ -388,7 +388,7 @@ public class DailyPuzzleResult
     public DateTime? SharedAt { get; set; }         // Paylaş düğmesine ilk basış
 }
 
-/// <summary>KEL-84: oyuncunun dükkândan aldıkları ve açtığı yıldız sandıkları ("chest-1").</summary>
+/// <summary>KEL-84: oyuncunun dükkândan aldıkları ve açtığı yıldız sandıkları ("world-1", eski "chest-1") ve rozetleri ("badge-…").</summary>
 public class PlayerItem
 {
     public int PlayerId { get; set; }

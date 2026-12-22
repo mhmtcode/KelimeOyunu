@@ -198,6 +198,13 @@
         <div><b id="acc-hard">0</b><span>🔁 tekrar</span></div>
       </div>
 
+      <div id="acc-badges-box" class="hidden">
+        <h3>🏅 Rozetlerin: <span id="acc-badges-count"></span></h3>
+        <div class="badge-next hidden" id="badge-next"></div>
+        <div class="badges" id="acc-badges"></div>
+        <p class="badge-info" id="badge-info" aria-live="polite">Nasıl kazanıldığını görmek için bir rozete dokun.</p>
+      </div>
+
       <h3>Öğrendiğin kelimeler: <span id="acc-learned">0</span></h3>
       <div class="dtz hidden"></div>
       <div class="acc-cefr" id="acc-cefr"></div>
@@ -509,6 +516,17 @@
     <p id="streak-ask" class="muted hidden">Serin biteceği akşam sana haber verelim mi? Günde en fazla bir bildirim, Ayarlar'dan kapatabilirsin.</p>
     <button class="btn primary hidden" id="btn-streak-push" type="button">🔔 Evet, hatırlat</button>
     <button class="btn" id="btn-streak-ok" type="button">Devam</button>
+  </div>
+</div>
+
+<!-- Yeni rozet (KEL-87) -->
+<div id="badge-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="badge-title">
+  <div class="card ios-card streak-card">
+    <h2 id="badge-title"></h2>
+    <div class="badges big" id="badge-new"></div>
+    <p class="streak-gift hidden" id="badge-coins"></p>
+    <button class="btn" id="btn-badge-list" type="button">Bütün rozetler</button>
+    <button class="btn primary" id="btn-badge-ok" type="button">Devam ▶</button>
   </div>
 </div>
 

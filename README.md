@@ -92,6 +92,12 @@ Tarayıcıda: http://localhost:5080
 - Cevaplar sunucuda kontrol edilir (`Services/ReviewRounds.cs`, `ReviewRounds` tablosu). Dinleme sorusunda kelime, telefon seslendirebilsin diye istemciye gönderilir.
 - Sözlükte arama (umlaut ve Türkçe harf farkı önemsiz) ve konu filtresi vardır.
 
+## Rozetler (KEL-87)
+- 13 rozet: kelime sayısı (50, 250, 1000), en uzun seri (7, 30 gün), 5 kusursuz artikel turu, bitirilen konu dünyası (1, 6), zorlanıp sonra öğrenilen 20 kelime, 7 günün bulmacası, 30 bölümde 3 yıldız, zorlanmadan bulunan A1–B1 kelimesi (500, 1500).
+- İlerleme var olan kayıtlardan hesaplanır (`Services/Badges.cs`), kazanılan rozet `PlayerItems` tablosunda `badge-…` olarak durur ve geri alınmaz. Rozet başına 25 🪙 (`badge.coins`), bir kez.
+- Harita ve Hesabım açılınca kontrol edilir; yeni rozet varsa kutlama penceresi çıkar, oyun sırasında araya girmez. Hesabım'da sıradaki rozetin ilerlemesi yazar.
+- Haftalık lig henüz yok: haftada en az 100 etkin oyuncu olunca yapılacak.
+
 ## Günün bulmacası (KEL-86)
 - Her gün herkese aynı **5 isim** (2 A1, 2 A2, 1 B1), Türkçe anlamlarıyla. Almanya saatiyle gece yarısı değişir; bir kelime 60 gün boyunca tekrar gelmez. Kelimeler günün ilk isteğinde seçilip `DailyPuzzles` tablosuna yazılır.
 - **Tek deneme:** süre başlayınca durmaz. Yarıda çıkan aynı bulmacaya geçen süreyle döner. Bağlantı koparsa sonuç cihazda saklanır ve sonra gönderilir.
@@ -204,6 +210,7 @@ Oyuncuya ait uçlar `Authorization: Bearer <token>` ister, yoksa `401` döner.
 | POST | /api/players/me/spend | ipucu için altın harca |
 | GET | /api/players/me/daily | günlük seri ve hedef: `{streak, bestStreak, levels, words, goalLevels, goalWords, reached, claimed, reward}` |
 | POST | /api/players/me/quiz | `{level}` artikel bonus turunu başlat → `{quizId, words:[{id, german, turkish}]}` (artikel dönmez) |
+| POST | /api/players/me/badges | yeni kazanılan rozetleri kaydet, hepsini ilerlemesiyle döner → `{fresh, coins, badges}` |
 | POST | /api/players/me/review | `{listen}` tekrar turu başlat → `{roundId, questions:[{wordId, kind, german, options}]}` |
 | POST | /api/players/me/review/{id}/answer | `{wordId, answer}` → `{ok, right, box, finished, correct, total, coins}` |
 | POST | /api/players/me/quiz/{id}/answer | `{wordId, article}` → `{ok, article, finished, correct, total, coins, points}` |

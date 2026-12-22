@@ -785,3 +785,22 @@ body[data-tiles="tiles-neon"] .tile:not(.selected):not(.sample), .shop-pic[data-
   .rv-options:not(.three) { grid-template-columns: repeat(4, 1fr); }
   .rv-opt, #review-dialog .qa { min-height: 56px; padding: 6px; }
 }
+
+/* ---------- Rozetler (KEL-87) ---------- */
+#acc-badges-box.hidden, .badge-next.hidden { display: none; }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; }
+.badge { border: 0; font: inherit; color: var(--ink); background: linear-gradient(180deg, #fff6d6, #ffe08a); border-radius: 14px; padding: 8px 4px; min-width: 0; display: grid; gap: 2px; justify-items: center; align-content: start; cursor: pointer; }
+.badge-ico { font-size: 28px; line-height: 1.2; }
+.badge small { font-size: 11px; font-weight: 800; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.badge.off { background: #f0eaf8; }
+.badge.off .badge-ico { filter: grayscale(1); opacity: 0.4; }
+.badge.off small { opacity: 0.65; }
+.badge-info { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: #6b5d80; text-align: center; min-height: 1.4em; }
+.badge-next { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; background: #f4edff; border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; font-size: 14px; }
+.badge-next .bar { grid-column: 1 / -1; height: 10px; border-radius: 99px; background: #e2d6f2; overflow: hidden; }
+.badge-next .bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ffd200, #ff9f1c); }
+.badge-next small { grid-column: 1 / -1; color: #6b5d80; font-weight: 600; }
+.badges.big { display: flex; flex-wrap: wrap; justify-content: center; margin: 12px 0; }
+.badges.big .badge { width: 118px; cursor: default; }
+.badges.big .badge-ico { font-size: 40px; }
+.badge .badge-text { font-weight: 600; opacity: 0.8; }
