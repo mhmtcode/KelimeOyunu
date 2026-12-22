@@ -63,6 +63,7 @@ function setPill(id, n) {
 
 let player = null;
 let soundOn = localStorage.getItem("ko-sound") !== "off";
+let popupOn = localStorage.getItem("ko-popup") !== "off";   // bulunan kelime penceresi (KEL-81), Ayarlar'dan kapanır
 let G = null; // aktif bölüm durumu
 
 // ---------------- API ----------------
@@ -196,11 +197,18 @@ function applyLook() {
 // ---------------- Skor tablosu (KEL-46) ----------------
 let lbPeriod = "all";
 const MEDALS = ["🥇", "🥈", "🥉"];
+// Sıralamalarda profil simgesi: seçmeyen oyuncuda haritadaki gibi 👋
+function nameWithAvatar(cls, avatar, name) {
+  const box = el("span", cls), icon = el("span", "row-avatar", avatar || "👋");
+  icon.setAttribute("aria-hidden", "true");
+  box.append(icon, el("span", "row-name", name));
+  return box;
+}
 function lbRow(r, mine) {
   const li = el("li", "lb-row" + (mine ? " mine" : ""));
   li.append(
     el("span", "lb-rank", r.rank == null ? "–" : r.rank <= 3 ? MEDALS[r.rank - 1] : String(r.rank)),
-    el("span", "lb-name", (r.avatar ? r.avatar + " " : "") + r.name),
+    nameWithAvatar("lb-name", r.avatar, r.name),
     el("span", "cefr-badge " + r.cefr.toLowerCase(), r.cefr),
     el("span", "lb-level", "Bölüm " + r.level),
     el("b", "lb-score", r.score.toLocaleString("tr-TR") + " ⭐"),
@@ -1114,16 +1122,16 @@ async function showPuzzleDone(r) {
   list.replaceChildren(el("li", "muted", "Yükleniyor…"));
   try {
     const rows = await api("/daily-puzzle/ranking");
-    list.replaceChildren(...rows.map((x) => pzRow(x.rank, (x.avatar ? x.avatar + " " : "") + x.name, x.unaided, x.durationMs, x.me)));
+    list.replaceChildren(...rows.map((x) => pzRow(x.rank, x.avatar, x.name, x.unaided, x.durationMs, x.me)));
     if (!rows.some((x) => x.me)) {
       if (player.isGuest) list.append(el("li", "muted", "Sıralamada görünmek için 👤 Hesabım'da adını seç."));
-      else if (rows.length) list.append(pzRow(res.rank, player.name, res.unaided, res.durationMs, true));
+      else if (rows.length) list.append(pzRow(res.rank, player.avatar, player.name, res.unaided, res.durationMs, true));
     }
   } catch { list.replaceChildren(el("li", "muted", "Sıralama yüklenemedi.")); }
 }
-function pzRow(rank, name, unaided, ms, mine) {
+function pzRow(rank, avatar, name, unaided, ms, mine) {
   const li = el("li", mine ? "mine" : "");
-  li.append(el("span", "pz-rank", MEDALS[rank - 1] || String(rank)), el("span", "pz-name", name), el("b", null, `${unaided}/5 · ${clock(ms)}`));
+  li.append(el("span", "pz-rank", MEDALS[rank - 1] || String(rank)), nameWithAvatar("pz-name", avatar, name), el("b", null, `${unaided}/5 · ${clock(ms)}`));
   return li;
 }
 $("btn-pz-share").addEventListener("click", sharePuzzle);
@@ -1459,6 +1467,7 @@ function openSettings() {
   $("toast").classList.add("hidden"); // bölüm başı ipucu pencerenin üstünü kapatmasın
   $("set-sound").checked = soundOn;
   $("set-sfx").checked = Sfx.enabled;
+  $("set-popup").checked = popupOn;
   document.querySelectorAll("#set-rate button").forEach((b) => {
     const on = Math.abs(+b.dataset.rate - Speech.rate) < 0.01;
     b.classList.toggle("active", on);
@@ -1539,6 +1548,10 @@ $("settings-dialog").addEventListener("click", (e) => { if (e.target === e.curre
 $("set-sound").addEventListener("change", (e) => {
   soundOn = e.target.checked;
   localStorage.setItem("ko-sound", soundOn ? "on" : "off");
+});
+$("set-popup").addEventListener("change", (e) => {
+  popupOn = e.target.checked;
+  localStorage.setItem("ko-popup", popupOn ? "on" : "off");
 });
 $("set-sfx").addEventListener("change", (e) => {
   Sfx.setEnabled(e.target.checked);
@@ -2282,6 +2295,13 @@ function openPopup(item) {
   const wrong = w.articlePick && w.articlePick !== w.article;
   $("wp-wrong").textContent = wrong ? `✗ ${w.articlePick} değil, ${w.article} · tekrar gelecek` : "";
   $("wp-ask").classList.add("hidden");
+  // Pencere kapalıysa kelime sadece okunur. Artikel avında yanlış cevabın doğrusu yine gösterilir.
+  if (!popupOn && !wrong) {
+    hidePopup();
+    speak(w);
+    popupTimer = setTimeout(closePopup, G.kind === "listen" ? 1500 : 0);   // dinlemede sıradaki kelime bunun üstüne okunmasın
+    return;
+  }
   placePopup();
   speak(w);
   popupTimer = setTimeout(closePopup, POPUP_MS);
@@ -2338,7 +2358,7 @@ function showLastWord(w, pts) {
   document.querySelector("#level-done .done-card").classList.add("intro");
   $("toast").classList.add("hidden");
   $("level-done").classList.remove("hidden");
-  G.introUntil = Date.now() + LAST_WORD_MS;
+  G.introUntil = Date.now() + (popupOn ? LAST_WORD_MS : 0);
   speak(w);
 }
 

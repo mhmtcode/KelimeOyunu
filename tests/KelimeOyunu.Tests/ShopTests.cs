@@ -46,6 +46,22 @@ public class ShopTests(TestApp app)
     }
 
     [Fact]
+    public async Task Leaderboard_shows_the_chosen_avatar_at_once()
+    {
+        var (c, id) = await PlayerWith(1000);
+        await app.WithDbAsync(db => db.Players.Where(p => p.Id == id).ExecuteUpdateAsync(u => u.SetProperty(p => p.Score, 5_000_000).SetProperty(p => p.IsGuest, false)));
+        var name = Load(id).Name;
+        async Task<string?> Icon() => (await c.GetFromJsonAsync<JsonElement>("/api/leaderboard?take=100")).EnumerateArray()
+            .Where(r => r.GetProperty("name").GetString() == name).Select(r => r.GetProperty("avatar").GetString()).FirstOrDefault();
+        await Icon();   // liste önbelleğe girer
+        await Json(await Buy(c, "avatar-wolf"));
+        Assert.Equal("🐺", await Icon());
+        await Json(await Use(c, null, "avatar"));
+        Assert.Null(await Icon());
+        await app.WithDbAsync(db => db.Players.Where(p => p.Id == id).ExecuteUpdateAsync(u => u.SetProperty(p => p.Score, 0)));
+    }
+
+    [Fact]
     public async Task Parallel_purchases_never_overspend()
     {
         var (c, id) = await PlayerWith(700);

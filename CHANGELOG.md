@@ -7,6 +7,8 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-43 Ayarlar: "Kelime penceresi" anahtarı, bulunan kelimenin ortada çıkan penceresini kapatır (varsayılan açık)
+- KEL-46 Skor tablosunda ve günün bulmacası sıralamasında her oyuncunun profil simgesi görünüyor (seçmeyende 👋)
 - KEL-84 Dükkâna beş yeni profil simgesi: 🐶 Köpek, 🐱 Kedi, 🐰 Tavşan, 🐝 Arı, 🐺 Kurt
 - KEL-123 Kelime paketi 1: günlük hayatta sık kullanılan ve DTZ'de geçen 484 yeni kelime (toplam 4111: A1 736, A2 1694, B1 1028, B2 653)
 - KEL-105 ⏱️ Hız bölümü (her 9 bölümde bir): kısa kelimeler ve başlıkta geri sayım; süre bitince ceza yok, ödül sonradan da kazanılabilir

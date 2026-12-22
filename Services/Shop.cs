@@ -1,6 +1,7 @@
 using KelimeOyunu.Data;
 using KelimeOyunu.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace KelimeOyunu.Services;
 
@@ -67,6 +68,9 @@ public static class Shop
         }
     }
 
+    /// <summary>Yeni profil simgesi skor tablosunda hemen görünsün.</summary>
+    static void ForgetRanking(IMemoryCache cache) { cache.Remove("lb:all"); cache.Remove("lb:week"); }
+
     public static void MapShop(this RouteGroupBuilder me, Func<GameDbContext, Player, Task<object>> playerView)
     {
         me.MapGet("/shop", async (HttpContext ctx, GameDbContext db, GameSettings settings) =>
@@ -85,7 +89,7 @@ public static class Shop
         });
 
         // Satın al; görünümler alınınca hemen kullanılır
-        me.MapPost("/shop/buy", async (ShopRequest req, HttpContext ctx, GameDbContext db, GameSettings settings) =>
+        me.MapPost("/shop/buy", async (ShopRequest req, HttpContext ctx, GameDbContext db, GameSettings settings, IMemoryCache cache) =>
         {
             if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
             if (Find(req.ItemId) is not { } item) return Results.BadRequest("Ürün bulunamadı.");
@@ -103,11 +107,12 @@ public static class Shop
             Wear(p, item.Type, item.Id);
             await db.SaveChangesAsync();
             await tx.CommitAsync();
+            if (item.Type == Avatar) ForgetRanking(cache);
             return Results.Ok(await playerView(db, p));
         });
 
         // Sahip olunan görünümü seç; itemId boşsa o türün varsayılanı
-        me.MapPost("/shop/use", async (ShopRequest req, HttpContext ctx, GameDbContext db) =>
+        me.MapPost("/shop/use", async (ShopRequest req, HttpContext ctx, GameDbContext db, IMemoryCache cache) =>
         {
             if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
             var type = req.Type;
@@ -119,6 +124,7 @@ public static class Shop
             if (type is not (Tiles or Background or Avatar)) return Results.BadRequest("Ürün bulunamadı.");
             Wear(p, type, string.IsNullOrEmpty(req.ItemId) ? null : req.ItemId);
             await db.SaveChangesAsync();
+            if (type == Avatar) ForgetRanking(cache);
             return Results.Ok(await playerView(db, p));
         });
     }

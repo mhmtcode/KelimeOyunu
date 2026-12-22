@@ -24,7 +24,7 @@ Tarayıcıda: http://localhost:5080
 
 ## Ses
 - 🔊 **Okuma**: bulunan kelime Almanca okunur (Web Speech API, cihazdaki de-DE sesi seçilir).
-- 🎵 **Efekt**: harf seçiminde "pop" sesi (sürüklerken her harfte ton yükselir), geri almada alçak ses, doğru/yanlış/bölüm sonu ve altın sesleri. Web Audio ile üretilir, dosya indirmez. İkisi de oyun ekranındaki ⚙️ **Ayarlar** penceresinden ayrı ayrı açılıp kapanır; okuma hızı (Yavaş/Normal) ve "Sesi test et" de oradadır (`localStorage`). Ayarlar açıkken süre durur. Alt çubukta sadece 🇹🇷 Anlam ve 💡 Harf ipuçları kalır.
+- 🎵 **Efekt**: harf seçiminde "pop" sesi (sürüklerken her harfte ton yükselir), geri almada alçak ses, doğru/yanlış/bölüm sonu ve altın sesleri. Web Audio ile üretilir, dosya indirmez. İkisi de oyun ekranındaki ⚙️ **Ayarlar** penceresinden ayrı ayrı açılıp kapanır; okuma hızı (Yavaş/Normal) ve "Sesi test et" de oradadır (`localStorage`). **💬 Kelime penceresi** anahtarı bulunan kelimenin ortada çıkan penceresini kapatır (varsayılan açık; artikel avındaki der/die/das sorusu ve yanlış cevabın doğrusu yine görünür). Ayarlar açıkken süre durur. Alt çubukta sadece 🇹🇷 Anlam ve 💡 Harf ipuçları kalır.
 - iPhone/iPad: Safari sesi ilk dokunuşta açılmadan çalmaz; `js/sfx.js` ilk dokunuşta ses motorlarını açar. Ses yine gelmezse telefonun sessiz modu açık olabilir, oyun bunu bir kez hatırlatır.
 
 ## Puan sistemi
@@ -276,7 +276,7 @@ Oyunun nasıl oynandığını görmek için (ileride yönetim panelinde gösteri
 
 ## Skor tablosu
 
-Haritadaki 🏆 **Skorlar** butonuyla açılır. **Giriş yapmamış biri skor tablosunu göremez (KEL-74):** giriş ekranında sadece "Skor tablosunu görmek için oyuna gir." yazar ve `/api/leaderboard` oturumsuz istekte 401 döner; yanıt `private, no-store` ile gelir. Satırlarda sıra (🥇🥈🥉), ad, puan, bölüm ve oyuncunun şu anki dil seviyesi rozeti (bölüm 1–20 A1, 21–70 A2, 71–105 B1, 106+ B2) var.
+Haritadaki 🏆 **Skorlar** butonuyla açılır. **Giriş yapmamış biri skor tablosunu göremez (KEL-74):** giriş ekranında sadece "Skor tablosunu görmek için oyuna gir." yazar ve `/api/leaderboard` oturumsuz istekte 401 döner; yanıt `private, no-store` ile gelir. Satırlarda sıra (🥇🥈🥉), profil simgesi (seçmeyende 👋), ad, puan, bölüm ve oyuncunun şu anki dil seviyesi rozeti (bölüm 1–20 A1, 21–70 A2, 71–105 B1, 106+ B2) var.
 
 - **Tüm zamanlar** toplam puana, **Bu hafta** pazartesi 00:00'dan (Almanya saati) beri kazanılan puana göre sıralar. Haftalık puan `ScoreEvents` tablosunda tutulur; tablo ilk açıldığında eski bölüm sonuçlarından doldurulur.
 - Eşitlikte: puan ↓, bölüm ↓, kayıt tarihi ↑. Hiç puanı olmayan oyuncu listelenmez.
