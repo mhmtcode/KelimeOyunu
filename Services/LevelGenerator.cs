@@ -38,18 +38,10 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
     public static string[] ToLetters(string german) =>
         german.Select(c => c == 'ß' ? "ß" : char.ToUpperInvariant(c).ToString()).ToArray();
 
-    // Bölüm aşamaları (A1 ve A2 bölümleri 2 katına çıktı). Haritadaki başlıklar wwwroot/js/game.js içindeki STAGES ile aynı olmalı.
-    public static readonly (int From, int To)[] Stages = [(1, 20), (21, 40), (41, 70), (71, 85), (86, 105), (106, 135)];
-
-    public static string StageName(int level) => level switch
-    {
-        <= 20 => "A1 · Başlangıç",
-        <= 40 => "A1–A2 · Temel",
-        <= 70 => "A2–B1 · Günlük Hayat",
-        <= 85 => "B1 · DTZ Hazırlık",
-        <= 105 => "B1–B2 · İleri",
-        _ => "B2 · Usta"
-    };
+    /// <summary>Oyun ekranının başlığı: bölümün konu dünyası (KEL-83).</summary>
+    public static string StageName(int level) => Worlds.Of(level)?.Name ?? "Sonsuz";
+    /// <summary>Renk teması: her dünyanın kendi rengi var; "Sonsuz"da sırayla değişir.</summary>
+    public static int ThemeOf(int level) => Worlds.IndexOf(level) is >= 0 and var i ? i : (level - 1) % Worlds.All.Length;
 
     /// <summary>Oyuncunun o bölümdeki dil seviyesi rozeti (skor tablosu, admin istatistikleri).</summary>
     public static string CefrOf(int level) => level <= 20 ? "A1" : level <= 70 ? "A2" : level <= 105 ? "B1" : "B2";
@@ -81,8 +73,7 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
     {
         <= 3 => 3,
         <= 24 => 4,
-        <= 60 => 5,
-        _ => 6
+        _ => 5
     };
 
     public static int MaxWordLength(int level) => Math.Min(4 + (DifficultyLevel(level) + 1) / 2, 15);
@@ -131,6 +122,8 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
         var maxTotal = settings.MaxTotalLetters(level);
 
         var kind = settings.KindOf(level);   // KEL-82
+        var topics = Worlds.Of(level)?.Topics ?? [];   // KEL-83
+        var topicPercent = settings.Int("level.topicPercent");
 
         var now = DateTime.UtcNow;
         var learned = playerId is null
@@ -191,12 +184,21 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
             var candidates = pool.Where(w => w.Cefr == cefr && Fits(w)).ToList();
             if (candidates.Count == 0) candidates = pool.Where(Fits).ToList();
             if (candidates.Count == 0) break;
+            // KEL-83: ilk kelime bütçeyi yemesin; "Bewerbung" gibi uzun konu kelimelerine her sırada yer kalsın
+            var fair = (maxTotal - totalLetters) * 3 / (2 * (wordCount - chosen.Count));
+            if (candidates.Any(w => w.German.Length <= fair)) candidates.RemoveAll(w => w.German.Length > fair);
 
             var fresh = candidates.Where(w => !learned.ContainsKey(w.Id)).ToList();
             // Yeni kelime kalmadıysa, en uzun süredir görülmeyen öğrenilmiş kelimeler
             var list = fresh.Count > 0
                 ? fresh
                 : candidates.OrderBy(w => learned[w.Id].NextReview).Take(10).ToList();
+            // KEL-83: çoğu kelime dünyanın konusundan; o seviyede konudan yeni kelime kalmadıysa diğer yeni kelimeler gelir
+            if (topics.Length > 0 && rng.Next(100) < topicPercent)
+            {
+                var onTopic = list.Where(w => w.Topic is not null && topics.Contains(w.Topic)).ToList();
+                if (onTopic.Count > 0) list = onTopic;
+            }
             // Artikel öğrenmek için isimlere öncelik (~%60)
             var nouns = list.Where(w => w.Type == "N").ToList();
             if (nouns.Count > 0 && rng.NextDouble() < 0.6) list = nouns;
@@ -214,6 +216,6 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
         var letters = words.SelectMany(w => w.Letters).OrderBy(_ => rng.Next()).ToList();
         var tiles = letters.Select((l, i) => new TileDto(i, l, PointsFor(l))).ToList();
 
-        return new LevelDto(level, StageName(level), (level - 1) % 8, words.All(w => w.ShowMeaning), mix, words, tiles, Kind: kind);
+        return new LevelDto(level, StageName(level), ThemeOf(level), words.All(w => w.ShowMeaning), mix, words, tiles, Kind: kind);
     }
 }

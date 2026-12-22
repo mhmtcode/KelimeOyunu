@@ -186,7 +186,7 @@ public static class AdminStatsApi
                 return new
                 {
                     players = coins.Count, avgCoins = Math.Round(coins.DefaultIfEmpty(0).Average()), medianCoins = coins.Count == 0 ? 0 : coins[coins.Count / 2],
-                    chests = sold.Count(x => x.ItemId.StartsWith("chest-")),
+                    chests = sold.Count(x => x.ItemId.StartsWith("chest-") || x.ItemId.StartsWith("world-")),
                     // Seri koruma tekrar tekrar alındığı için burada sayılmaz
                     items = Shop.Items.Where(i => i.Type != Shop.Shield)
                         .Select(i => new { name = $"{i.Icon} {i.Name}", sold = sold.Count(x => x.ItemId == i.Id), coins = sold.Where(x => x.ItemId == i.Id).Sum(x => x.Price) })

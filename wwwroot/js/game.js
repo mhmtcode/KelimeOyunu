@@ -18,15 +18,23 @@ let AUTO_HINT_REPEAT = 20000;   // sonra her 20 sn'de bir
 const COMBO_WINDOW = 12000 + POPUP_MS;   // pencere açıkken kombo süresi işlemez (KEL-81; sunucuda ScoreCalculator ile aynı)
 let RECALL_BONUS = 20;          // anlamı gizli gelen tekrar kelimesini ipucusuz bulma bonusu (KEL-79)
 
-const STAGES = [
-  { from: 1, to: 20, title: "🌱 A1 · Başlangıç" },
-  { from: 21, to: 40, title: "🌿 A1–A2 · Temel" },
-  { from: 41, to: 70, title: "🏙️ A2–B1 · Günlük Hayat" },
-  { from: 71, to: 85, title: "📝 B1 · DTZ Hazırlık" },
-  { from: 86, to: 105, title: "🚀 B1–B2 · İleri" },
-  { from: 106, to: 135, title: "🏆 B2 · Usta" },
+// KEL-83: konu dünyaları. Sınır ve adlar Services/Worlds.cs ile aynı olmalı (test denetler).
+const WORLDS = [
+  { from: 1, to: 10, name: "Ailem ve evim", icon: "🏡", art: "👨‍👩‍👧🏡🛋️", cefr: "A1" },
+  { from: 11, to: 20, name: "Yemek ve alışveriş", icon: "🛒", art: "🍞🛒👗", cefr: "A1" },
+  { from: 21, to: 30, name: "Zaman ve doğa", icon: "⛅", art: "⏰⛅🌳", cefr: "A1–A2" },
+  { from: 31, to: 40, name: "Okul ve boş zaman", icon: "🎒", art: "📚🎒⚽", cefr: "A1–A2" },
+  { from: 41, to: 50, name: "Şehir ve yolculuk", icon: "🚆", art: "🏙️🚆🧳", cefr: "A2–B1" },
+  { from: 51, to: 60, name: "Sağlık ve duygular", icon: "🩺", art: "💊🩺😊", cefr: "A2–B1" },
+  { from: 61, to: 70, name: "Ev ve komşular", icon: "🏘️", art: "🔑🏘️♻️", cefr: "A2–B1" },
+  { from: 71, to: 85, name: "İş hayatı", icon: "💼", art: "🧑‍🔧💼📈", cefr: "B1" },
+  { from: 86, to: 95, name: "Resmî daireler", icon: "🏛️", art: "📄🏛️🖋️", cefr: "B1–B2" },
+  { from: 96, to: 105, name: "İletişim ve medya", icon: "📰", art: "💬📰📺", cefr: "B1–B2" },
+  { from: 106, to: 120, name: "Toplum ve çevre", icon: "🌍", art: "🤝🌍🗳️", cefr: "B2" },
+  { from: 121, to: 135, name: "Kariyer ve eğitim", icon: "🎓", art: "🚀🎓🏆", cefr: "B2" },
 ];
-const LAST_STAGE_LEVEL = STAGES[STAGES.length - 1].to;
+const LAST_WORLD_LEVEL = WORLDS[WORLDS.length - 1].to;
+const worldIndex = (n) => WORLDS.findIndex((w) => n >= w.from && n <= w.to);
 
 // KEL-82: özel bölümler. Sıklıklar panelden gelir (/api/config), türü sunucu belirler; buradaki sadece harita simgesi için.
 const KINDS = {
@@ -406,6 +414,7 @@ async function openAccount() {
     row.append(el("span", null, x.cefr), bar, el("span", null, String(x.count)));
     box.append(row);
   });
+  api("/players/me/worlds").then((d) => renderDtz(d.dtz)).catch(() => {});
   $("acc-dates").textContent = `Katılma: ${fmtDate(a.createdAt)} · Son oynama: ${fmtDate(a.lastPlayedAt)}` +
     (a.devices > 1 ? ` · ${a.devices} cihazda açık` : "");
   const code = localStorage.getItem(CODE_KEY);
@@ -462,10 +471,88 @@ $("btn-logout-ok").addEventListener("click", async () => {
 });
 
 // ---------------- Harita ----------------
+function levelGrid(from, to) {
+  const grid = el("div", "stage-grid");
+  for (let n = from; n <= to; n++) {
+    const b = el("button", "lvl");
+    b.type = "button";
+    const stars = player.stars[n] || 0;
+    const kind = KINDS[kindOf(n)];
+    if (kind) { b.classList.add("lvl-special"); b.title = kind.name; }
+    if (n > player.unlockedLevel) {
+      b.classList.add("locked");
+      b.textContent = kind ? kind.icon : "🔒";
+    } else {
+      if (n === player.unlockedLevel) b.classList.add("lvl-current");
+      const wrap = el("div");
+      wrap.append(el("div", null, String(n)), el("small", null, "★".repeat(stars) + "☆".repeat(3 - stars)));
+      b.append(wrap);
+      if (kind) b.append(el("span", "lvl-kind", kind.icon));
+      b.addEventListener("click", () => startLevel(n));
+    }
+    grid.append(b);
+  }
+  return grid;
+}
+const worldStars = (w) => { let s = 0; for (let n = w.from; n <= w.to; n++) s += player.stars[n] || 0; return s; };
+
+// KEL-83: bulunulan dünya açık, bitenler tek satır (dokununca açılır), sıradaki kapalı bir resim
+function renderWorlds() {
+  const map = $("level-map");
+  const level = player.unlockedLevel;
+  const here = worldIndex(level);
+  const parts = [];
+  WORLDS.forEach((w, i) => {
+    if (w.from > level) return;
+    const block = el("details", "world" + (i === here ? " here" : ""));
+    block.open = i === here;
+    const head = el("summary");
+    head.append(el("span", "world-icon", w.icon));
+    const title = el("div");
+    title.append(el("b", null, w.name), el("small", null, `${w.cefr} · Bölüm ${w.from}–${w.to}`));
+    head.append(title, el("span", "world-state", i === here ? `${level - w.from}/${w.to - w.from + 1}` : `⭐ ${worldStars(w)}/${(w.to - w.from + 1) * 3}`));
+    const chest = el("div", "chest-row hidden");
+    chest.dataset.world = i;
+    block.append(head);
+    if (i === here) block.append(el("div", "world-art", w.art));
+    block.append(el("p", "world-words"), chest, levelGrid(w.from, w.to));
+    parts.push(block);
+  });
+  if (here < 0) {
+    const block = el("div", "world here");
+    block.append(el("h3", null, "♾️ Sonsuz"), levelGrid(LAST_WORLD_LEVEL + 1, level));
+    parts.push(block);
+  } else if (WORLDS[here + 1]) {
+    const next = WORLDS[here + 1];
+    const teaser = el("div", "world-next theme-" + (here + 1));
+    const text = el("div");
+    text.append(el("small", null, "Sıradaki dünya"), el("b", null, next.name), el("small", null, "🔒 Önce bu dünyayı bitir"));
+    teaser.append(el("div", "world-art", next.art), text);
+    parts.push(teaser);
+    const rest = WORLDS.length - here - 2;
+    if (rest > 0) parts.push(el("p", "world-rest", `… ve ${rest} dünya daha`));
+  }
+  map.replaceChildren(...parts);
+}
+
+function renderDtz(d) {
+  const pct = d.total ? (d.known / d.total) * 100 : 0;
+  const text = pct.toLocaleString("tr-TR", { maximumFractionDigits: pct < 10 ? 1 : 0 });
+  document.querySelectorAll(".dtz").forEach((box) => {
+    const bar = el("div", "bar"), fill = el("i");
+    fill.style.width = Math.max(pct, d.known ? 1.5 : 0) + "%";
+    bar.append(fill);
+    const top = el("div", "dtz-top");
+    top.append(el("b", null, "🎓 DTZ B1 kelimeleri"), el("b", null, `%${text}`));
+    box.replaceChildren(top, bar, el("small", null, `${d.total.toLocaleString("tr-TR")} kelimenin ${d.known.toLocaleString("tr-TR")} tanesini zorlanmadan buldun`));
+    box.classList.remove("hidden");
+  });
+}
 function openMap() {
-  if (milestone) setTimeout(celebrate, 400);
+  if (celebrating()) setTimeout(celebrate, 400);
   else setTimeout(() => window.offerInstall?.("map"), 1200);
-  setTheme(((player.unlockedLevel - 1) % 8 + 8) % 8);
+  const here = worldIndex(player.unlockedLevel);
+  setTheme(here >= 0 ? here : (player.unlockedLevel - 1) % WORLDS.length);
   $("map-name").textContent = (player.avatar || "👋") + " " + player.name;
   setPill("map-score", player.score);
   setPill("map-coins", player.coins);
@@ -475,43 +562,12 @@ function openMap() {
   loadDaily();
   Push.sync();
   loadPuzzle();
-  loadChests();
+  loadWorlds();
   flushPending();
 
-  const map = $("level-map");
-  map.replaceChildren();
-  const last = Math.max(LAST_STAGE_LEVEL, player.unlockedLevel);
-  const stages = STAGES.slice();
-  if (last > LAST_STAGE_LEVEL) stages.push({ from: LAST_STAGE_LEVEL + 1, to: last, title: "♾️ Sonsuz" });
-
-  stages.forEach((st, i) => {
-    const block = el("div", "stage-block");
-    block.append(el("h3", null, st.title));
-    if (i < STAGES.length) block.append(el("div", "chest-row hidden"));
-    const grid = el("div", "stage-grid");
-    for (let n = st.from; n <= st.to; n++) {
-      const b = el("button", "lvl");
-      const stars = player.stars[n] || 0;
-      const kind = KINDS[kindOf(n)];
-      if (kind) { b.classList.add("lvl-special"); b.title = kind.name; }
-      if (n > player.unlockedLevel) {
-        b.classList.add("locked");
-        b.textContent = kind ? kind.icon : "🔒";
-      } else {
-        if (n === player.unlockedLevel) b.classList.add("lvl-current");
-        const wrap = el("div");
-        wrap.append(el("div", null, String(n)), el("small", null, "★".repeat(stars) + "☆".repeat(3 - stars)));
-        b.append(wrap);
-        if (kind) b.append(el("span", "lvl-kind", kind.icon));
-        b.addEventListener("click", () => startLevel(n));
-      }
-      grid.append(b);
-    }
-    block.append(grid);
-    map.append(block);
-  });
+  renderWorlds();
   show("map");
-  const cur = map.querySelector(".lvl.lvl-current");
+  const cur = $("level-map").querySelector(".lvl.lvl-current");
   if (cur) setTimeout(() => cur.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" }), 50);
 }
 
@@ -588,6 +644,7 @@ function renderDoneDaily(d) {
 // ---------------- Seri kutlaması ve hatırlatma (KEL-85) ----------------
 let milestone = null;   // gösterilmeyi bekleyen kutlama: sonuç ekranından çıkınca açılır
 let afterMilestone = null;
+const celebrating = () => !!milestone || worldDone !== null;
 const MILESTONE_TEXT = {
   3: "Üç gün üst üste! Alışkanlık böyle başlar.",
   7: "Tam bir hafta! Kelimeler artık yerleşiyor.",
@@ -599,6 +656,7 @@ function noteMilestone(d) {
 }
 async function celebrate(next) {
   const m = milestone;
+  if (!m && worldDone !== null) { const i = worldDone; worldDone = null; return showWorldDone(i, next); }
   if (!m) return next?.();
   milestone = null;
   afterMilestone = next || null;
@@ -618,7 +676,7 @@ function closeMilestone() {
   $("streak-dialog").classList.add("hidden");
   const next = afterMilestone;
   afterMilestone = null;
-  next?.();
+  celebrate(next);   // sırada dünya özeti olabilir
 }
 $("btn-streak-ok").addEventListener("click", closeMilestone);
 $("btn-streak-push").addEventListener("click", async (e) => {
@@ -705,16 +763,15 @@ const Push = (() => {
 })();
 
 // ---------------- Yıldız sandıkları ve dükkân (KEL-84) ----------------
-async function loadChests() {
-  let chests;
-  try { chests = await api("/players/me/chests"); } catch { return; }   // satırlar gizli kalır
+async function loadWorlds() {
+  let data;
+  try { data = await api("/players/me/worlds"); } catch { return; }   // satırlar gizli kalır
   if (!player) return;
-  const rows = document.querySelectorAll("#level-map .chest-row");
-  chests.forEach((c, i) => {
-    const row = rows[i], st = STAGES[i];
-    if (!row || st.from > player.unlockedLevel) return;   // henüz ulaşılmayan dünya
-    let have = 0;
-    for (let n = st.from; n <= st.to; n++) have += player.stars[n] || 0;
+  renderDtz(data.dtz);
+  document.querySelectorAll("#level-map .chest-row").forEach((row) => {
+    const w = WORLDS[row.dataset.world], c = data.worlds[row.dataset.world];
+    const have = worldStars(w);
+    if (c.words) row.parentElement.querySelector(".world-words").textContent = `📚 Bu konularda ${c.words} kelime öğrendin`;
     const bar = el("div", "bar"), fill = el("i");
     fill.style.width = Math.min(100, Math.round((have / c.need) * 100)) + "%";
     bar.append(fill);
@@ -722,24 +779,52 @@ async function loadChests() {
     if (c.opened) row.append(el("span", null, "✅ Sandık açıldı"));
     else if (have < c.need) row.append(el("span", null, "🎁"));
     else {
-      const b = el("button", "btn small primary", "🎁 Sandığı aç");
-      b.type = "button";
-      b.addEventListener("click", async () => {
-        b.disabled = true;
-        try {
-          const r = await api(`/players/me/chests/${c.stage}/open`, { method: "POST" });
-          player = r.player;
-          setPill("map-coins", player.coins);
-          confetti();
-          Sfx.levelUp();
-          toast(`🎁 Sandıktan ${r.coins} altın çıktı!`, 3000);
-        } catch (err) { toast(err.message, 3000); }
-        loadChests();
-      });
-      row.append(b);
+      row.append(chestButton(c.no, loadWorlds));
+      row.parentElement.querySelector(".world-state").textContent = "🎁 Sandık";   // kapalı satırda da görünsün
     }
     row.classList.remove("hidden");
   });
+}
+function chestButton(no, after) {
+  const b = el("button", "btn small primary", "🎁 Sandığı aç");
+  b.type = "button";
+  b.addEventListener("click", async () => {
+    b.disabled = true;
+    try {
+      const r = await api(`/players/me/worlds/${no}/chest`, { method: "POST" });
+      player = r.player;
+      setPill("map-coins", player.coins);
+      confetti();
+      Sfx.levelUp();
+      toast(`🎁 Sandıktan ${r.coins} altın çıktı!`, 3000);
+    } catch (err) { toast(err.message, 3000); }
+    after();
+  });
+  return b;
+}
+
+// Dünya bitti (son bölümü ilk kez bitirilince): özet ve sandık
+let worldDone = null;
+async function showWorldDone(i, next) {
+  const w = WORLDS[i], after = WORLDS[i + 1];
+  let c = null;
+  try { c = (await api("/players/me/worlds")).worlds[i]; } catch { /* sayısız gösterilir */ }
+  if (!player) return;
+  $("install-prompt").classList.add("hidden");
+  $("world-art").textContent = w.art;
+  $("world-title").textContent = `“${w.name}” bitti!`;
+  $("world-text").textContent = c ? `Bu konularda ${c.words} kelime öğrendin.` : "Bu dünyanın bütün bölümlerini tamamladın.";
+  const box = $("world-chest");
+  const have = worldStars(w);
+  const redraw = (opened) => box.replaceChildren(...(!c ? [] : opened ? [el("p", null, "✅ Sandık açıldı")]
+    : have >= c.need ? [chestButton(c.no, () => redraw(true))]
+    : [el("p", null, `🎁 Sandık için ${c.need - have} yıldız daha topla (⭐ ${have}/${c.need}). Eksik yıldızlı bölümleri haritadan tekrar oynayabilirsin.`)]));
+  redraw(c?.opened);
+  $("world-nexttext").textContent = after ? `Sıradaki dünya: ${after.icon} ${after.name}` : "Bütün dünyaları bitirdin! Oyun sonsuz bölümlerle sürüyor. 🏆";
+  $("world-dialog").classList.remove("hidden");
+  $("btn-world-ok").onclick = () => { $("world-dialog").classList.add("hidden"); celebrate(next); };
+  confetti();
+  Sfx.levelUp();
 }
 
 const SHOP_GROUPS = [
@@ -1242,7 +1327,7 @@ $("btn-sound-test").addEventListener("click", () => {
 // ---------------- Oyun ----------------
 // Bölümü açar; açılamazsa oyuncu biten bölümün boş ekranında kalmasın diye haritaya döner (KEL-77)
 async function goLevel(n) {
-  if (milestone) return celebrate(() => goLevel(n));
+  if (celebrating()) return celebrate(() => goLevel(n));
   if (!(await startLevel(n)) && player) openMap();
 }
 
@@ -1301,11 +1386,11 @@ function beginGame(data, n) {
   $("screen-game").classList.toggle("listen", G.kind === "listen");
   setPill("g-coins", player.coins);
   updateScore();
-  layoutTiles();
-  renderSlots();
   show("game");
   window.scrollTo(0, 0);
-  renderTiles();   // ekran görünür olduktan sonra: boyut kalan yüksekliğe göre hesaplanır
+  renderSlots();
+  layoutTiles();   // ekran görünür ve kutular çizilmiş olmalı: ızgara ve karo boyutu kalan yere göre seçilir
+  renderTiles();
   renderCurrent();
   G.timer = setInterval(tick, 1000);
   if (kind) toast(kind.intro, 4200);
@@ -1354,6 +1439,8 @@ function renderSlots() {
   const maxLen = Math.max(...G.words.map((w) => w.letters.length));
   // KEL-80: kısa ekranda 5–6 kelimelik bölüm: kutular küçülür, karolar ve ipucu düğmeleri ekrana sığar
   const dense = G.words.length >= 5 && window.innerHeight <= 700 && !LANDSCAPE.matches;
+  // Türkçe anlam kutuların yanında durur, altında ayrı satır açmaz: yer karolara kalır. Sığmayan fitSlots'ta alta iner.
+  box.classList.toggle("side", G.words.some((w) => w.clue));
   box.classList.toggle("small", !dense && maxLen > 7 && maxLen <= 9);
   box.classList.toggle("tiny", maxLen <= 12 && (dense || maxLen > 9));
   box.classList.toggle("micro", maxLen > 12);
@@ -1387,7 +1474,7 @@ function renderSlots() {
     if (w.clue && !w.solved) {
       const c = el("div", "slot-clue", "🇹🇷 " + w.turkish);
       if (w.clueNew) { c.classList.add("new"); w.clueNew = false; }
-      slot.append(c);
+      row.append(c);
     }
     box.append(slot);
   });
@@ -1419,14 +1506,15 @@ function layoutTiles() {
   const n = words.reduce((s, w) => s + w.tiles.length, 0);
   if (!n) { G.pos = {}; G.plan = {}; G.rows = 0; G.cols = 0; return; }
 
-  // Boşluksuz ızgara: R*C >= n olan en küçük ızgara; eksik hücreler sadece son sırada (ortalanmış).
+  // Boşluksuz ızgara: eksik hücreler sadece son sırada (ortalanmış). KURAL: karolar her zaman ekranın izin
+  // verdiği en büyük boyutta. Bu yüzden 3–7 sütun arasından karoyu en büyük yapan ızgara önce denenir.
   const base = Math.min(6, Math.max(n < 3 ? n : 3, Math.ceil(Math.sqrt(n))));
-  // En fazla 6 sütun; daha dar ızgara ancak 6 sırayı aşmıyorsa (telefonda sığsın)
-  const colOptions = [base, base + 1, base - 1].filter((c) => c >= Math.min(3, n) && c <= 6 && (c >= base || Math.ceil(n / c) <= 6));
-  // Kısa ekranda (iPhone SE) daha az sıra: düğmeler ekranın altında kalmasın
-  if (window.innerHeight <= 680 && !LANDSCAPE.matches) colOptions.sort((a, b) => Math.ceil(n / a) - Math.ceil(n / b));
+  $("tiles").style.display = "";   // gizliyken ölçülemez
+  const sizes = new Map([3, 4, 5, 6, 7].filter((c) => c <= Math.max(3, n)).map((c) => [c, tileSize(c, Math.ceil(n / c)).tw]));
+  if (n < 3) { sizes.clear(); sizes.set(n, 1); }
+  const colOptions = [...sizes.keys()].sort((a, b) => sizes.get(b) - sizes.get(a) || Math.abs(a - base) - Math.abs(b - base)).slice(0, 3);
   for (let attempt = 0; attempt < 120; attempt++) {
-    const C = colOptions[attempt % colOptions.length];
+    const C = colOptions[Math.floor(attempt / 40)] ?? colOptions[0];
     const pos = solveGapless(shuffleArr([...words]), n, C);
     if (pos) {
       G.cols = C; G.rows = Math.ceil(n / C); G.pos = pos;
@@ -1580,12 +1668,12 @@ function tileBetween(a, b) {
 
 // Karo boyutu (KEL-44): sayfa genişliğine ve kalan ekran yüksekliğine sığan en büyük boyut.
 // Aralık ve yazı boyutu karoyla orantılı. Çok büyümesin diye 110 px tavan, rahat dokunulsun diye 40 px taban.
-const TILE_MAX = 110, TILE_MIN = 40, TILE_RATIO = 1.07, GAP_RATIO = 0.1;
+const TILE_MAX = 110, TILE_MIN = 40, TILE_RATIO = 1.07, GAP_RATIO = 0.08;
 const LANDSCAPE = matchMedia("(orientation: landscape) and (max-height: 540px)");
-function tileSize() {
-  const cols = Math.max(G.cols, 1), rows = Math.max(G.rows, 1);
+function tileSize(c = G.cols, r = G.rows) {
+  const cols = Math.max(c, 1), rows = Math.max(r, 1);
   const app = $("app"), cs = getComputedStyle(app);
-  const pad = 10; // .tiles iç boşluğu (renderTiles ile aynı)
+  const pad = 6; // .tiles iç boşluğu (renderTiles ile aynı)
   const side = LANDSCAPE.matches; // yatay telefon: karolar sağ sütunda
   let availW = app.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2 * pad;
   if (side) availW = availW * 0.55 - 14;
@@ -2051,6 +2139,7 @@ function giveMeaningHint() {
   w.clueNew = true;
   w.hinted = true;
   renderSlots();
+  renderTiles();   // anlam satırı yer açtıysa karolar yeniden sığdırılır
   return true;
 }
 
@@ -2067,6 +2156,7 @@ function giveLetterHint() {
   w.hinted = true;
   w.clue = true; // harf açılınca anlamı da göster
   renderSlots();
+  renderTiles();
   glowLetter(w.letters[i], G.plan[w.idx]?.[i]);
   return true;
 }
@@ -2257,6 +2347,7 @@ function showLevelDone(res) {
   $("d-total").textContent = r.score ?? "";
   renderDoneDaily(r.daily);
   noteMilestone(r.daily);
+  if (r.worldDone) worldDone = worldIndex(G.level);
   // Bonus tur (KEL-17): varsa "Sonraki bölüm" yerine önce der/die/das turu önerilir
   $("btn-quiz").classList.toggle("hidden", !r.quiz);
   $("btn-next").classList.toggle("hidden", offline || !!r.quiz);   // sonuç kaydedilmeden sonraki bölüm kilitli
@@ -2277,7 +2368,7 @@ function showLevelDone(res) {
   $("level-done").classList.remove("hidden");
   if (firstShow) { confetti(); Sfx.levelUp(); }
   if (r.daily?.rewardGranted || r.daily?.tiers?.some((t) => t.granted)) setTimeout(() => Sfx.coin(), 900);
-  if (!offline && !milestone) setTimeout(() => window.offerInstall?.("level-done"), 1800);
+  if (!offline && !celebrating()) setTimeout(() => window.offerInstall?.("level-done"), 1800);
 }
 
 $("btn-next").addEventListener("click", () => {
@@ -2311,6 +2402,14 @@ function fitSlots() {
   const rows = [...box.querySelectorAll(".slot-row")];
   if (!rows.length) return;
   const avail = box.clientWidth;
+  // Yanda 84 pikselden az yer kalıyorsa ya da anlam iki satıra sığmıyorsa o kelimenin anlamı alta iner
+  rows.forEach((r) => {
+    const c = r.querySelector(".slot-clue") || r.parentElement.querySelector(".slot-clue");
+    if (!c) return;
+    c.classList.remove("below");
+    r.append(c);
+    if (c.offsetWidth < 84 && c.scrollWidth > c.clientWidth || r.scrollWidth > avail || c.offsetHeight > 34) { c.classList.add("below"); r.after(c); }
+  });
   const widest = rows.reduce((a, r) => (r.scrollWidth > a.scrollWidth ? r : a));
   if (widest.scrollWidth <= avail) return;
   const n = widest.querySelectorAll(".box").length;

@@ -15,7 +15,7 @@ Tarayıcıda: http://localhost:5080
 - Alttaki harflerin üzerinde **parmağını (veya fareyi) sürükleyerek** kelimeyi yaz, bırakınca kontrol edilir. Seçilen harfler sarı bir çizgiyle birleşir; bir önceki harfe geri sürüklersen son harf bırakılır.
 - Her kelimenin harfleri ızgarada birbirine komşu (sadece yatay veya dikey, çapraz yok) bir yol olarak yerleştirilir, yani her kelime tek hamlede sürüklenebilir. Sürüklerken sadece sağ/sol/üst/alt komşuya geçilir; parmak hızlı gidip bir karoyu atlarsa aradaki karo otomatik eklenir.
 - Izgarada iç boşluk kalmaz: harfler en küçük ızgaraya tam olarak yerleşir, eksik hücreler sadece son sırada ve ortalanmış olur. Her kelime bulunduktan sonra kalan harfler yeniden dizilir ve kayarak yeni yerlerine gider (`solveGapless()` in `game.js`).
-- Karo boyutu ekranın genişliğine **ve** kalan yüksekliğine göre sığan en büyük değerdir (40–110 px). Ekran dönünce veya iOS adres çubuğu açılıp kapanınca yeniden hesaplanır. Yatay telefonda kelimeler solda, karolar sağda durur.
+- **KURAL: Harf karoları her zaman ekranın izin verdiği en büyük boyuttadır.** Üstteki boş kutular, yazılar ve düğmeler küçülür, karolar küçülmez. Ekrana yeni bir şey eklenince karo boyutu telefonda yeniden ölçülmeli. 3–7 sütunlu ızgaralardan karoyu en büyük yapan seçilir (`layoutTiles`, `tileSize`; 40–110 px). Türkçe anlam kutuların yanında durur, sığmazsa altına iner (`fitSlots`). Ekran dönünce veya iOS adres çubuğu açılıp kapanınca yeniden hesaplanır. Yatay telefonda kelimeler solda, karolar sağda durur.
 - İstersen harflere tek tek dokunarak da seçebilirsin; bilgisayarda klavyeyle de yazabilirsin (⌫ siler).
 - Karolar, bölümdeki kelimelerin harflerinin **tamamıdır**. Bir kelimeyi farklı karolarla yazarsan kalan harfler otomatik yeniden yerleştirilir; ızgaranın sağ üst köşesindeki 🔀 da yeni bir yerleşim üretir. Yani oyuncu harf yüzünden asla tıkanmaz.
 - Kelimeyi bulunca 2,6 sn'lik bir pencere açılır: **artikel + Almanca** (der mavi, die kırmızı, das yeşil) ve altında **Türkçesi**. Ses açıksa kelime Almanca okunur.
@@ -81,7 +81,7 @@ Tarayıcıda: http://localhost:5080
 
 - Haritadaki **🛍️ Dükkân**: 3 karo takımı, 3 arka plan, 5 profil simgesi ve seri koruma. Hepsi oyunda kazanılan altınla alınır, gerçek para yoktur. Fiyatlar panelden değişir (Oyun ayarları → Dükkân).
 - **❄️ Seri koruma:** Oynanmayan her gün için bir tane kendiliğinden kullanılır, seri bozulmaz. En fazla 2 tane saklanır; yetmeyecekse boşa harcanmaz.
-- **🎁 Yıldız sandığı:** Bir dünyadaki yıldızların %80'i toplanınca haritada açılır ve 300 🪙 verir (`chest.starPercent`, `chest.coins`). Her dünya için bir kez.
+- **🎁 Yıldız sandığı:** Bir dünyadaki yıldızların %80'i toplanınca haritada ya da dünya bitince çıkan pencerede açılır ve 200 🪙 verir (`chest.starPercent`, `chest.coins`). Her dünya için bir kez.
 - Satın almayı ve sandığı sunucu denetler (`Services/Shop.cs`). Görünümler `wwwroot/css/game.css` içinde `data-tiles` ve `data-bg` ile çizilir; yeni ürün için ikisine birer satır yeter.
 
 ## Günün bulmacası (KEL-86)
@@ -92,16 +92,33 @@ Tarayıcıda: http://localhost:5080
 - **Paylaş:** `Wordfinde #42 · 5/5 · 1:38` ve artikel renkleri (🟦 der, 🟥 die, 🟩 das). Telefonun paylaşım menüsü açılır, yoksa metin kopyalanır. Bağlantı `/gunluk`: oturumu olmayan kişi tek dokunuşla misafir olarak aynı bulmacayı oynar.
 - Panelde İstatistik → **Günün bulmacası**: başlayan, bitiren, paylaşan, ortalama süre.
 
-## Zorluk artışı
-| Bölüm | Aşama | Kelime karışımı | Kelime sayısı |
+## Konu dünyaları (KEL-83)
+
+Harita 12 konu dünyasına bölünür (10–15 bölüm). Bölüm numaraları ve yıldızlar değişmez, sadece gruplama ve kelime seçimi değişir.
+
+| Bölüm | Dünya | Bölüm | Dünya |
 |---|---|---|---|
-| 1–20 | 🌱 A1 · Başlangıç | %100 A1 | 3–4 (4. bölümden sonra 4) |
-| 21–40 | 🌿 A1–A2 · Temel | %65 A1, %35 A2 | 4–5 |
-| 41–70 | 🏙️ A2–B1 · Günlük Hayat | %25 A1, %50 A2, %25 B1 | 5–6 |
-| 71–85 | 📝 B1 · DTZ Hazırlık | %10 A1, %30 A2, %50 B1, %10 B2 | 6 |
-| 86–105 | 🚀 B1–B2 · İleri | %20 A2, %50 B1, %30 B2 | 6 |
-| 106–135 | 🏆 B2 · Usta | %15 A2, %40 B1, %45 B2 | 6 |
-| 136+ | ♾️ Sonsuz | %15 A2, %40 B1, %45 B2 | 6 |
+| 1–10 | 🏡 Ailem ve evim | 61–70 | Ev ve komşular |
+| 11–20 | 🛒 Yemek ve alışveriş | 71–85 | İş hayatı |
+| 21–30 | ⛅ Zaman ve doğa | 86–95 | Resmî daireler |
+| 31–40 | 🎒 Okul ve boş zaman | 96–105 | İletişim ve medya |
+| 41–50 | Şehir ve yolculuk | 106–120 | Toplum ve çevre |
+| 51–60 | Sağlık ve duygular | 121–135 | Kariyer ve eğitim |
+
+- Yeni kelimeler %80 olasılıkla dünyanın konusundan seçilir (panel → `level.topicPercent`). O seviyede uygun kelime kalmadıysa başka konudan gelir; gerçekte dünya başına yaklaşık %55–90 konu içidir. Seviye karışımı değişmez.
+- Konu, kelimenin `Topic` alanıdır (`Data/kelimeler.txt` ya da panel). Dünyaların konuları `Services/Worlds.cs`, ad ve resimleri `wwwroot/js/game.js` → `WORLDS`; ikisinin aynı olduğunu test denetler.
+- **🎓 DTZ çubuğu** (harita ve Hesabım): A1–B1 kelimelerinden en son zorlanmadan bulunanların oranı. Sınav puanı tahmini değildir.
+
+## Zorluk artışı
+| Bölüm | Seviye | Kelime karışımı | Kelime sayısı |
+|---|---|---|---|
+| 1–20 | A1 | %100 A1 | 3–4 (4. bölümden sonra 4) |
+| 21–40 | A1–A2 | %65 A1, %35 A2 | 4–5 |
+| 41–70 | A2–B1 | %25 A1, %50 A2, %25 B1 | 5 |
+| 71–85 | B1 | %10 A1, %30 A2, %50 B1, %10 B2 | 5 |
+| 86–105 | B1–B2 | %20 A2, %50 B1, %30 B2 | 5 |
+| 106–135 | B2 | %15 A2, %40 B1, %45 B2 | 5 |
+| 136+ | ♾️ Sonsuz | %15 A2, %40 B1, %45 B2 | 5 |
 
 A1 ve A2 aşamaları 2 katına çıkarıldı (A1 10 → 20, A1–A2 10 → 20, A2–B1 15 → 30 bölüm); B1 ve sonrası aynı kaldı, sadece 35 bölüm ileri kaydı. Kelime uzunluğu ve harf sayısı A1/A2 aşamalarında 2 kat yavaş artar (`LevelGenerator.DifficultyLevel`), yani 20. bölüm eski 10. bölüm kadar zordur. Kelime uzunluğu ve toplam harf sayısı da bölümle birlikte artar. Seçimde öğrenilmemiş kelimelere ve isimlere (artikel öğrenmek için) öncelik verilir; her bölümde 1 adet "tekrar" kelimesi gelebilir.
 
@@ -187,8 +204,8 @@ Oyuncuya ait uçlar `Authorization: Bearer <token>` ister, yoksa `401` döner.
 | GET | /api/players/me/shop | dükkân ürünleri, fiyatlar ve sahip olunanlar (KEL-84) |
 | POST | /api/players/me/shop/buy | `{itemId}` satın al ve kullan |
 | POST | /api/players/me/shop/use | `{itemId, type}` sahip olunanı kullan; `itemId` boşsa klasik görünüm |
-| GET | /api/players/me/chests | dünya başına yıldız sandıkları |
-| POST | /api/players/me/chests/{dünya}/open | sandığı aç |
+| GET | /api/players/me/worlds | dünya başına öğrenilen kelime ve yıldız sandığı, DTZ ilerlemesi |
+| POST | /api/players/me/worlds/{dünya}/chest | sandığı aç |
 | GET | /api/daily-puzzle | günün bulmacasının durumu ve oyuncunun sonucu (KEL-86) |
 | POST | /api/daily-puzzle/start | bulmacayı başlat ya da kaldığın yerden sürdür; bitirildiyse `409` |
 | POST | /api/daily-puzzle/complete | `{date, durationMs, results}` sonucu kaydet |
@@ -445,7 +462,7 @@ Sadece bir içe aktarmayı geri almak için yedek gerekmez: **İçe aktar → Y�
 | En yüksek hız bonusu | 120 | Hız bonusu = bu değer − saniye (en az 0) |
 | İlk bölümlerde en uzun kelime | 4 | En uzun kelime = bu değer + (zorluk bölümü+1)/2 harf (1. bölümde 5), en fazla 15; zorluk bölümü A1/A2'de bölüm numarasının yarısı gibi artar |
 | Toplam harf sınırı | 30 | Bir bölümdeki tüm kelimelerin harf toplamı (12 + zorluk bölümü; kelime sayısı × 4 sığmıyorsa o kadar). 30'un üstünde küçük telefonlarda karolar sığmayabilir |
-| Kelime sayısı | `3:3; 24:4; 60:5; *:6` | "bölüm no'ya kadar: kelime sayısı"; `*` = geri kalan |
+| Kelime sayısı | `3:3; 24:4; *:5` | "bölüm no'ya kadar: kelime sayısı"; `*` = geri kalan |
 | Seviye karışımı | `20:A1=100; 40:A1=65,A2=35; 70:A1=25,A2=50,B1=25; 85:A1=10,A2=30,B1=50,B2=10; 105:A2=20,B1=50,B2=30; *:A2=15,B1=40,B2=45` | Bölüm aralığına göre seviye yüzdeleri; her aralığın toplamı 100 olmalı |
 | 🥉 Bronz: bölüm | 3 | Bronz ödül için bitirilecek bölüm sayısı |
 | 🥉 Bronz: kelime | 15 | …ya da bulunacak kelime sayısı (hangisi önce olursa) |

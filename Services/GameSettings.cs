@@ -38,7 +38,8 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         new("level.mix", "Bölüm", "Seviye karışımı", Kind.Mix,
             "20:A1=100; 40:A1=65,A2=35; 70:A1=25,A2=50,B1=25; 85:A1=10,A2=30,B1=50,B2=10; 105:A2=20,B1=50,B2=30; *:A2=15,B1=40,B2=45",
             Help: "\"20:A1=100\" = 20. bölüme kadar %100 A1. Son aralık * ile biter, her aralığın toplamı 100."),
-        new("level.wordCount", "Bölüm", "Bölüm başına kelime sayısı", Kind.Counts, "3:3; 24:4; 60:5; *:6", 2, 8,
+        new("level.topicPercent", "Bölüm", "Dünyanın konusundan gelen kelimeler (%)", Kind.Int, "80", 0, 100, "Yeni kelimelerin bu kadarı haritadaki dünyanın konusundan seçilir (o seviyede kaldıysa). 0 = konu dikkate alınmaz."),
+        new("level.wordCount", "Bölüm", "Bölüm başına kelime sayısı", Kind.Counts, "3:3; 24:4; *:5", 2, 8,
             "\"24:4\" = 24. bölüme kadar 4 kelime. Son aralık * ile biter (2–8 kelime)."),
         new("level.wordLengthStart", "Bölüm", "İlk bölümlerde en uzun kelime (harf)", Kind.Int, "4", 3, 10,
             "En uzun kelime = bu değer + (zorluk bölümü+1)/2, en fazla 15. Zorluk bölümü: A1/A2 aşamalarında bölüm numarasının yarısı gibi yavaş artar."),
@@ -70,7 +71,7 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         // KEL-84: dükkân fiyatları ve yıldız sandıkları
         .. Shop.Items.Select(i => new Def(i.PriceKey, "Dükkân", $"{i.Icon} {i.Name} (altın)", Kind.Int, i.Price.ToString(CultureInfo.InvariantCulture), 0, 100_000)),
         new("chest.starPercent", "Dükkân", "Yıldız sandığı: gereken yıldız (%)", Kind.Int, "80", 10, 100, "Haritadaki her dünyanın yıldızlarının bu kadarı toplanınca sandık açılır."),
-        new("chest.coins", "Dükkân", "Yıldız sandığındaki altın", Kind.Int, "300", 0, 10_000),
+        new("chest.coins", "Dükkân", "Yıldız sandığındaki altın", Kind.Int, "200", 0, 10_000),
         new("agent.enabled", "Claude", "Claude erişimi", Kind.Bool, "0",
             Help: "Açıkken Claude oyuncu mesajlarını (oyuncu adı olmadan) okuyup İyileştirmeler sayfasına öneri yazabilir. Onay veremez, oyunculara, kelimelere ve ayarlara dokunamaz. Kapatınca erişim hemen kesilir."),
         // KEL-62: alan adı koda gömülmez; yeni adrese geçerken sadece bu ayar değişir

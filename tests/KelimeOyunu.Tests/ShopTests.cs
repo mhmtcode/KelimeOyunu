@@ -107,15 +107,15 @@ public class ShopTests(TestApp app)
             for (var l = from; l <= to; l++) db.LevelResults.Add(new LevelResult { PlayerId = id, LevelNo = l, Stars = 3 });
             await db.SaveChangesAsync();
         });
-        await Levels(1, 15);   // 45 yıldız, 48 gerekli
-        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsync("/api/players/me/chests/1/open", null)).StatusCode);
-        await Levels(16, 16);
-        Assert.Equal(300, (await Json(await c.PostAsync("/api/players/me/chests/1/open", null))).GetProperty("coins").GetInt32());
-        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsync("/api/players/me/chests/1/open", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsync("/api/players/me/chests/99/open", null)).StatusCode);
-        Assert.Equal(300, Load(id).Coins);
-        var chests = await c.GetFromJsonAsync<JsonElement>("/api/players/me/chests");
-        Assert.Equal(6, chests.GetArrayLength());
+        await Levels(1, 7);   // 21 yıldız, 24 gerekli
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsync("/api/players/me/worlds/1/chest", null)).StatusCode);
+        await Levels(8, 8);
+        Assert.Equal(200, (await Json(await c.PostAsync("/api/players/me/worlds/1/chest", null))).GetProperty("coins").GetInt32());
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsync("/api/players/me/worlds/1/chest", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsync("/api/players/me/worlds/99/chest", null)).StatusCode);
+        Assert.Equal(200, Load(id).Coins);
+        var chests = (await c.GetFromJsonAsync<JsonElement>("/api/players/me/worlds")).GetProperty("worlds");
+        Assert.Equal(12, chests.GetArrayLength());
         Assert.True(chests[0].GetProperty("opened").GetBoolean());
         Assert.False(chests[1].GetProperty("opened").GetBoolean());
     }

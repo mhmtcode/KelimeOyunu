@@ -497,13 +497,11 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     var quiz = await quizzes.IsAvailableAsync(db, p.Id, level);   // KEL-17
 
     return Results.Ok(new { score, stars, coinsEarned, levelBonus, speedBonus, wordPoints, calc.RecallBonus, kind = session.Kind, kindReward,
+                            worldDone = firstTime && Worlds.Of(level)?.To == level,   // KEL-83
                             hintsUsed = Math.Max(session.HintsUsed, req.HintsUsed), wrongTries, daily = day, quiz, player = await PlayerView(db, p) });
 });
 
-// KEL-84: haritadaki dünyaların yıldız sandıkları
-me.MapGet("/chests", async (HttpContext ctx, GameDbContext db, GameSettings settings) =>
-    await Auth.CurrentPlayerAsync(ctx, db) is { } p ? Results.Ok(await Shop.ChestsAsync(db, settings, p.Id)) : Results.Unauthorized());
-
+me.MapWorlds(PlayerView);           // konu dünyaları, sandıklar ve DTZ ilerlemesi (KEL-83)
 api.MapFeedback(AppInfo.Version);   // KEL-75
 api.MapDailyPuzzle(PlayerView);     // KEL-86
 

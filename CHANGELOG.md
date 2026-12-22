@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-83 Konu dünyaları: harita 12 konuya ayrıldı (Ailem ve evim, İş hayatı, Resmî daireler …), kelimelerin çoğu dünyanın konusundan geliyor; dünya bitince özet ve sandık; haritada ve Hesabım'da 🎓 DTZ B1 çubuğu. 1300 kelimeye konu eklendi. Bölüm numaraları ve yıldızlar aynı kaldı
 - KEL-85 Üç kademeli günlük hedef (🥉🥈🥇), 3/7/14/30. gün seri kutlaması, 7 günlük seride hediye seri koruma, isteğe bağlı akşam hatırlatma bildirimi (Ayarlar'dan kapanır, Datenschutz'da anlatılır)
 - KEL-84 Dükkân: karo takımları, arka planlar, profil simgeleri ve seri koruma (altınla, fiyatlar panelden); dünya başına yıldız sandığı; yeni yıldız kuralı (bitir, ipucu satın alma, en fazla 2 yanlış) ve bölüm sonunda açıklaması; panelde altın ortalaması ve satışlar
 - KEL-86 Günün bulmacası: herkese aynı 5 kelime, tek deneme, günün sıralaması, WhatsApp'ta paylaşılabilen sonuç ve doğrudan bulmacayı açan `/gunluk` bağlantısı; panelde günlük sayılar
@@ -31,6 +32,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 - KEL-45 Kelime listesi 1622'den 3627'ye çıktı (A1 709, A2 1382, B1 884, B2 652); yeni kelimelerde DTZ konusu ve isimlerde çoğul hali var
 
 ### Düzeltildi
+- KEL-44 Harf karoları yine en büyük boyutta (büyük iPhone'da 5 kelimelik bölümde 43–48 px yerine 75 px): üstteki kutular küçüldü, Türkçe anlam kutuların yanına geçti, ızgara karoyu en büyük yapan sütun sayısını seçiyor
 - KEL-81 Kelime penceresi karoların üstünü kapatmıyor, dokununca kapanıyor; hızlı oynayanı bekletmiyor, son kelime sonuç kartında görünüyor
 - KEL-89 Harf düğmesi yeni bölümde sarı kalmıyor, son sıradaki karolar yarım karo kaymıyor, büyük puanlar üst çubukta kısaltılıyor (11,4 B)
 - KEL-103 Bölüm açılışı hızlandı: aktif kelimeler bellekte tutuluyor, kelime değişince liste hemen yenileniyor
@@ -40,6 +42,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 - KEL-80 Harf sınırı yüzünden eksik kelimeyle gelen bölümler: artık denemelerin en az %95'inde ayardaki kelime sayısı geliyor; 4–6. bölümler 3 yerine 4 kelime. Kısa telefon ekranlarında 6 kelimelik bölümler kaydırmadan sığıyor; üst çubuktaki yazılar çakışmıyor
 
 ### Değişti
+- KEL-83 61. bölümden sonra bölümde 6 yerine 5 kelime var, uzun DTZ kelimelerine (ör. Bewerbung) yer açıldı; yıldız sandığı 300 yerine 200 🪙, çünkü sandık sayısı 6'dan 12'ye çıktı
 - KEL-74 Skor tablosu sadece giriş yapmış oyunculara açık: giriş ekranından kutu kalktı (yerine davet yazısı), `/api/leaderboard` oturumsuz istekte 401 döner ve önbelleğe alınmaz. Diğer oyuncuların adı ve puanı artık girişten önce görünmez.
 - Site adı Wordfinde oldu: başlık, açıklama, Open Graph/Twitter, JSON-LD (WebSite + WebApplication), hreflang, manifest adı, logo (WORD + FINDE), paylaşım görseli ve admin paneli başlıkları. Giriş ekranına DTZ B1 ve başlangıç metinleri eklendi.
 - A1 ve A2 bölümleri 2 katına çıktı: 1–20 A1, 21–40 A1–A2, 41–70 A2–B1, 71–85 B1, 86–105 B1–B2, 106–135 B2 (toplam 135 bölüm, sonra Sonsuz); kelime uzunluğu ve harf sayısı bu aşamalarda 2 kat yavaş artıyor; skor tablosundaki seviye rozeti yeni sınırlara göre. Mevcut oyuncuların bölüm numarası değişmez, 36–70. bölümler artık daha kolay kelimelerle gelir

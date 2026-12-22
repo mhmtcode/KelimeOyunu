@@ -115,6 +115,7 @@
       <button class="btn" id="btn-feedback" type="button">💬 Fikrini yaz</button>
       <button class="btn install-btn hidden" type="button">📲 Yükle</button>
     </div>
+    <div class="dtz hidden"></div>
     <!-- Günün bulmacası (KEL-86) -->
     <div id="puzzle-card" class="puzzle-card hidden">
       <div><b id="puzzle-title">📅 Günün bulmacası</b><span id="puzzle-text"></span></div>
@@ -198,6 +199,7 @@
       </div>
 
       <h3>Öğrendiğin kelimeler: <span id="acc-learned">0</span></h3>
+      <div class="dtz hidden"></div>
       <div class="acc-cefr" id="acc-cefr"></div>
       <div class="acc-links">
         <button class="btn" id="btn-acc-dict" type="button">📖 Sözlüğüm</button>
@@ -451,6 +453,18 @@
     <p class="muted">iPhone'da ses gelmiyorsa telefonun yanındaki sessiz mod düğmesini kontrol et.</p>
     <button class="btn primary" id="btn-settings-close" type="button">Tamam</button>
     <p class="app-version">Wordfinde v{{appver}}</p>
+  </div>
+</div>
+
+<!-- Dünya özeti (KEL-83) -->
+<div id="world-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="world-title">
+  <div class="card ios-card streak-card">
+    <div class="world-art" id="world-art" aria-hidden="true"></div>
+    <h2 id="world-title"></h2>
+    <p id="world-text" class="world-big"></p>
+    <div id="world-chest"></div>
+    <p id="world-nexttext" class="muted"></p>
+    <button class="btn primary" id="btn-world-ok" type="button">Devam ▶</button>
   </div>
 </div>
 

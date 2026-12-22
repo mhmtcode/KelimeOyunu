@@ -26,12 +26,10 @@ public class LevelPlanUnitTests
     [Fact]
     public void Stage_names_cover_every_level()
     {
-        Assert.Equal("A1 · Başlangıç", LevelGenerator.StageName(20));
-        Assert.Equal("A1–A2 · Temel", LevelGenerator.StageName(21));
-        Assert.Equal("A2–B1 · Günlük Hayat", LevelGenerator.StageName(41));
-        Assert.Equal("B1 · DTZ Hazırlık", LevelGenerator.StageName(71));
-        Assert.Equal("B1–B2 · İleri", LevelGenerator.StageName(86));
-        Assert.Equal("B2 · Usta", LevelGenerator.StageName(106));
+        for (var l = 1; l <= 300; l++) Assert.False(string.IsNullOrEmpty(LevelGenerator.StageName(l)));
+        Assert.Equal("Ailem ve evim", LevelGenerator.StageName(1));
+        Assert.Equal("Kariyer ve eğitim", LevelGenerator.StageName(135));
+        Assert.Equal("Sonsuz", LevelGenerator.StageName(136));
     }
 
     [Fact]
@@ -53,7 +51,7 @@ public class LevelPlanUnitTests
 public class LevelPlanTests(TestApp app)
 {
     [Theory]
-    [InlineData(1, 3), InlineData(3, 3), InlineData(4, 4), InlineData(24, 4), InlineData(25, 5), InlineData(60, 5), InlineData(61, 6)]
+    [InlineData(1, 3), InlineData(3, 3), InlineData(4, 4), InlineData(24, 4), InlineData(25, 5), InlineData(60, 5), InlineData(61, 5), InlineData(135, 5)]
     public async Task Word_counts_follow_the_new_stages(int level, int wordCount)
     {
         using var scope = app.Services.CreateScope();
