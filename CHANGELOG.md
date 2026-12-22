@@ -7,6 +7,8 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-84 Dükkâna beş yeni profil simgesi: 🐶 Köpek, 🐱 Kedi, 🐰 Tavşan, 🐝 Arı, 🐺 Kurt
+- KEL-123 Kelime paketi 1: günlük hayatta sık kullanılan ve DTZ'de geçen 484 yeni kelime (toplam 4111: A1 736, A2 1694, B1 1028, B2 653)
 - KEL-105 ⏱️ Hız bölümü (her 9 bölümde bir): kısa kelimeler ve başlıkta geri sayım; süre bitince ceza yok, ödül sonradan da kazanılabilir
 - KEL-81 Kelime ve artikel penceresi artık ekranın tam ortasında açılıyor, saat çubuğuna taşmıyor; ekrana dokununca kapanıyor ve dokunulan karo seçiliyor
 - KEL-87 Rozetler: 13 rozet, Hesabım'da liste ve sıradaki rozetin ilerlemesi, kazanınca kutlama ve 25 🪙 (haftalık lig, yeterli oyuncu olunca)
@@ -36,6 +38,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 - KEL-45 Kelime listesi 1622'den 3627'ye çıktı (A1 709, A2 1382, B1 884, B2 652); yeni kelimelerde DTZ konusu ve isimlerde çoğul hali var
 
 ### Düzeltildi
+- KEL-123 Kelimesi kelimesine çevrilmiş ya da yanlış 38 Türkçe anlam düzeltildi (ör. Gemeindehaus "cemaat evi" → "cemaat salonu, toplum merkezi"); Gemeindehaus A2'den B2'ye alındı
 - KEL-44 Harf karoları yine en büyük boyutta (büyük iPhone'da 5 kelimelik bölümde 43–48 px yerine 75 px): üstteki kutular küçüldü, Türkçe anlam kutuların yanına geçti, ızgara karoyu en büyük yapan sütun sayısını seçiyor
 - KEL-81 Kelime penceresi karoların üstünü kapatmıyor, dokununca kapanıyor; hızlı oynayanı bekletmiyor, son kelime sonuç kartında görünüyor
 - KEL-89 Harf düğmesi yeni bölümde sarı kalmıyor, son sıradaki karolar yarım karo kaymıyor, büyük puanlar üst çubukta kısaltılıyor (11,4 B)

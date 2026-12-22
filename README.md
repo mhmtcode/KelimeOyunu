@@ -81,7 +81,7 @@ Tarayıcıda: http://localhost:5080
 
 ## Dükkân ve yıldız sandıkları (KEL-84)
 
-- Haritadaki **🛍️ Dükkân**: 3 karo takımı, 3 arka plan, 5 profil simgesi ve seri koruma. Hepsi oyunda kazanılan altınla alınır, gerçek para yoktur. Fiyatlar panelden değişir (Oyun ayarları → Dükkân).
+- Haritadaki **🛍️ Dükkân**: 3 karo takımı, 3 arka plan, 10 profil simgesi ve seri koruma. Hepsi oyunda kazanılan altınla alınır, gerçek para yoktur. Fiyatlar panelden değişir (Oyun ayarları → Dükkân).
 - **❄️ Seri koruma:** Oynanmayan her gün için bir tane kendiliğinden kullanılır, seri bozulmaz. En fazla 2 tane saklanır; yetmeyecekse boşa harcanmaz.
 - **🎁 Yıldız sandığı:** Bir dünyadaki yıldızların %80'i toplanınca haritada ya da dünya bitince çıkan pencerede açılır ve 200 🪙 verir (`chest.starPercent`, `chest.coins`). Her dünya için bir kez.
 - Satın almayı ve sandığı sunucu denetler (`Services/Shop.cs`). Görünümler `wwwroot/css/game.css` içinde `data-tiles` ve `data-bg` ile çizilir; yeni ürün için ikisine birer satır yeter.
@@ -148,7 +148,7 @@ Services/WordStore.cs      kelime düzenleme/ekleme/silme kuralları (yönetim p
 Data/DbUpgrader.cs         eski veritabanına yeni sütunları ekler
 Services/SpacedRepetition.cs Leitner kutusu / tekrar aralıkları
 Services/Auth.cs           oyuncu anahtarı, kurtarma kodu, benzersiz isim
-Data/kelimeler.txt         3627 kelime (A1 709, A2 1382, B1 884, B2 652; DTZ / günlük hayat)
+Data/kelimeler.txt         4111 kelime (A1 736, A2 1694, B1 1028, B2 653; DTZ / günlük hayat)
 Services/LevelGenerator.cs Bölüm üretimi, zorluk karışımı, karo puanları
 Services/ScoreCalculator.cs sunucu tarafı puan hesabı (KEL-22)
 Services/StatsService.cs   istatistik: günlük özet, eski kayıt temizliği (KEL-56)
