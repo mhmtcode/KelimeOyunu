@@ -64,3 +64,24 @@ self.addEventListener("fetch", (e) => {
     return res;
   })());
 });
+
+// ---- Seri hatırlatması (KEL-85) ----
+self.addEventListener("push", (e) => {
+  let m = {};
+  try { m = e.data?.json() || {}; } catch { /* boş bildirim */ }
+  e.waitUntil(self.registration.showNotification(m.title || "Wordfinde", {
+    body: m.body || "Bugünün kelimeleri seni bekliyor.",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    tag: "streak",   // eskisi durmasın, yenisi yerine geçsin
+    lang: "tr",
+  }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const open = (await self.clients.matchAll({ type: "window", includeUncontrolled: true }))
+      .find((c) => !new URL(c.url).pathname.startsWith("/admin"));
+    return open ? open.focus() : self.clients.openWindow("/");
+  })());
+});

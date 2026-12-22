@@ -455,6 +455,7 @@ $("btn-logout").addEventListener("click", () => {
 $("btn-logout-cancel").addEventListener("click", () => $("logout-dialog").classList.add("hidden"));
 $("btn-logout-ok").addEventListener("click", async () => {
   $("logout-dialog").classList.add("hidden");
+  await Push.off();   // bu cihaza artık bu hesabın hatırlatması gelmesin
   try { await api("/players/me/logout", { method: "POST", noAuthReset: true }); } catch { /* yine de çık */ }
   localStorage.removeItem(CODE_KEY);
   signedOut("Çıkış yapıldı.");
@@ -462,7 +463,8 @@ $("btn-logout-ok").addEventListener("click", async () => {
 
 // ---------------- Harita ----------------
 function openMap() {
-  setTimeout(() => window.offerInstall?.("map"), 1200);
+  if (milestone) setTimeout(celebrate, 400);
+  else setTimeout(() => window.offerInstall?.("map"), 1200);
   setTheme(((player.unlockedLevel - 1) % 8 + 8) % 8);
   $("map-name").textContent = (player.avatar || "👋") + " " + player.name;
   setPill("map-score", player.score);
@@ -471,6 +473,7 @@ function openMap() {
   const nextKind = KINDS[kindOf(player.unlockedLevel)];
   $("btn-continue").textContent = `${nextKind ? nextKind.icon + " " : ""}Bölüm ${player.unlockedLevel} ▶`;
   loadDaily();
+  Push.sync();
   loadPuzzle();
   loadChests();
   flushPending();
@@ -521,6 +524,18 @@ $("btn-back").addEventListener("click", () => {
 });
 
 // ---------------- Günlük seri ve hedef (KEL-18) ----------------
+const TIERS = {
+  silver: { icon: "🥈", name: "Gümüş", text: (n) => `${n} bölüm` },
+  gold: { icon: "🥇", name: "Altın", text: (n) => `Zorlandığın ${n} kelimeyi tekrar et` },
+};
+// Bölüm ya da bulmaca sonunda verilen kademe ödülleri ve hediye
+function goalLines(d) {
+  const lines = [];
+  if (d.rewardGranted) lines.push(el("div", "goal-hit", `🥉 Bronz hedef tamam! +${d.rewardGranted} 🪙`));
+  (d.tiers || []).filter((t) => t.granted).forEach((t) => lines.push(el("div", "goal-hit", `${TIERS[t.key].icon} ${TIERS[t.key].name} hedef tamam! +${t.granted} 🪙`)));
+  if (d.giftShield) lines.push(el("div", "streak-up", "🎁 7 günlük seri hediyesi: ❄️ seri koruma"));
+  return lines;
+}
 async function loadDaily() {
   try { renderDaily(await api("/players/me/daily")); } catch { $("daily-card").classList.add("hidden"); }
 }
@@ -532,30 +547,162 @@ function renderDaily(d) {
   st.append(el("span", null, d.streak ? "🔥" : "❄️"), el("b", null, String(d.streak)), el("small", null, "gün seri"));
   if (d.shields) st.append(el("small", "shields", "❄️".repeat(d.shields)));
   st.title = `Art arda oynadığın gün sayısı · en uzun: ${d.bestStreak}`;
-  const pct = (a, b) => Math.min(100, Math.round((a / Math.max(1, b)) * 100)) + "%";
-  $("daily-levels-txt").textContent = `🗺️ ${Math.min(d.levels, d.goalLevels)}/${d.goalLevels} bölüm`;
-  $("daily-words-txt").textContent = `🔤 ${Math.min(d.words, d.goalWords)}/${d.goalWords} kelime`;
-  $("daily-levels-bar").style.width = pct(d.levels, d.goalLevels);
-  $("daily-words-bar").style.width = pct(d.words, d.goalWords);
-  card.classList.toggle("done", d.claimed);
-  $("daily-title").textContent = d.claimed ? "✅ Bugünün hedefi tamam!" : "🎯 Günlük hedef (biri yeter)";
-  $("daily-reward").textContent = d.claimed
-    ? `+${d.reward} 🪙 aldın. Yarın yine gel, serin devam etsin!`
-    : `Ödül: ${d.reward} 🪙` + (d.streak ? "" : " · Bugün oyna, seri başlasın!");
+  // KEL-85: bronz (bölüm ya da kelime, hangisi yakınsa), gümüş ve altın kademe
+  const byWords = d.words / d.goalWords > d.levels / d.goalLevels;
+  const tiers = [
+    { icon: "🥉", have: byWords ? d.words : d.levels, need: byWords ? d.goalWords : d.goalLevels,
+      text: `${d.goalLevels} bölüm ya da ${d.goalWords} kelime`, reward: d.reward, claimed: d.claimed },
+    ...(d.tiers || []).map((t) => ({ ...t, icon: TIERS[t.key].icon, text: TIERS[t.key].text(t.need) })),
+  ];
+  $("daily-tiers").replaceChildren(...tiers.map((t) => {
+    const row = el("div", "daily-tier" + (t.claimed ? " done" : ""));
+    const mid = el("div"), bar = el("div", "bar"), fill = el("i");
+    fill.style.width = t.claimed ? "100%" : Math.min(100, Math.round((t.have / t.need) * 100)) + "%";
+    bar.append(fill);
+    mid.append(el("span", null, t.text), bar);
+    row.append(el("b", null, t.icon), mid, el("span", "gain", t.claimed ? "✅" : `${t.reward} 🪙`));
+    return row;
+  }));
+  const all = tiers.every((t) => t.claimed);
+  card.classList.toggle("done", all);
+  $("daily-title").textContent = all ? "✅ Bugünün bütün hedefleri tamam!" : "🎯 Bugünün hedefleri";
+  $("daily-reward").textContent = all ? "Yarın yine gel, serin devam etsin!" : d.streak ? "" : "Bugün oyna, seri başlasın!";
   card.classList.remove("hidden");
 }
 function renderDoneDaily(d) {
   const box = $("done-daily");
   box.replaceChildren();
   if (!d) { box.classList.add("hidden"); return; }
-  if (d.rewardGranted) box.append(el("div", "goal-hit", `🎯 Günlük hedef tamam! +${d.rewardGranted} 🪙`));
+  box.append(...goalLines(d));
   if (d.shieldsUsed) box.append(el("div", "streak-up", `❄️ Seri koruma serini kurtardı (${d.shieldsUsed} gün)`));
   if (d.streakUp) box.append(el("div", "streak-up", d.streak > 1 ? `🔥 Seri: ${d.streak} gün!` : "🔥 Seri başladı: 1 gün"));
   if (!d.claimed) {
-    box.append(el("div", "muted", `Günlük hedefe ${d.goalLevels - d.levels} bölüm ya da ${d.goalWords - d.words} kelime kaldı (ödül ${d.reward} 🪙)`));
+    box.append(el("div", "muted", `🥉 için ${d.goalLevels - d.levels} bölüm ya da ${d.goalWords - d.words} kelime kaldı (ödül ${d.reward} 🪙)`));
+  } else {
+    const t = (d.tiers || []).find((x) => !x.claimed);
+    if (t) box.append(el("div", "muted", `${TIERS[t.key].icon} için ${t.need - t.have} ${t.key === "gold" ? "tekrar kelimesi" : "bölüm"} kaldı (ödül ${t.reward} 🪙)`));
   }
   box.classList.toggle("hidden", !box.childElementCount);
 }
+
+// ---------------- Seri kutlaması ve hatırlatma (KEL-85) ----------------
+let milestone = null;   // gösterilmeyi bekleyen kutlama: sonuç ekranından çıkınca açılır
+let afterMilestone = null;
+const MILESTONE_TEXT = {
+  3: "Üç gün üst üste! Alışkanlık böyle başlar.",
+  7: "Tam bir hafta! Kelimeler artık yerleşiyor.",
+  14: "İki hafta, hiç ara yok. Harikasın!",
+  30: "Bir ay boyunca her gün Almanca. Bu gerçekten büyük iş!",
+};
+function noteMilestone(d) {
+  if (d?.milestone) milestone = { streak: d.streak, gift: d.giftShield };
+}
+async function celebrate(next) {
+  const m = milestone;
+  if (!m) return next?.();
+  milestone = null;
+  afterMilestone = next || null;
+  $("install-prompt").classList.add("hidden");
+  $("streak-title").textContent = `${m.streak} günlük seri!`;
+  $("streak-text").textContent = MILESTONE_TEXT[m.streak] || "Böyle devam!";
+  $("streak-gift").classList.toggle("hidden", !m.gift);
+  const ask = Push.supported && Notification.permission !== "denied" && !(await Push.current());
+  $("streak-ask").classList.toggle("hidden", !ask);
+  $("btn-streak-push").classList.toggle("hidden", !ask);
+  $("btn-streak-ok").textContent = ask ? "Şimdi değil" : "Devam";
+  $("streak-dialog").classList.remove("hidden");
+  confetti();
+  Sfx.levelUp();
+}
+function closeMilestone() {
+  $("streak-dialog").classList.add("hidden");
+  const next = afterMilestone;
+  afterMilestone = null;
+  next?.();
+}
+$("btn-streak-ok").addEventListener("click", closeMilestone);
+$("btn-streak-push").addEventListener("click", async (e) => {
+  e.currentTarget.disabled = true;
+  const on = await Push.on();
+  $("btn-streak-push").disabled = false;
+  if (on) toast("🔔 Tamam, serin biteceği akşam haber vereceğiz.", 3000);
+  closeMilestone();
+});
+
+const Push = (() => {
+  const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let synced = false;
+  const registration = () => navigator.serviceWorker.getRegistration();
+  async function current() {
+    if (!supported) return null;
+    try { return (await (await registration())?.pushManager.getSubscription()) || null; } catch { return null; }
+  }
+  function body(sub) {
+    const j = sub.toJSON();
+    return { endpoint: sub.endpoint, p256dh: j.keys?.p256dh, auth: j.keys?.auth };
+  }
+  const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+  /** İzin ister ve hatırlatmayı açar; açıldıysa true. Dokunuşla çağrılmalı (iPhone başka türlü izin sormaz). */
+  async function on() {
+    try {
+      if ((await Notification.requestPermission()) !== "granted") {
+        toast("Bildirim izni verilmedi. Tarayıcının site ayarlarından açabilirsin.", 4000);
+        return false;
+      }
+      const info = await api("/players/me/push");
+      if (!info.enabled) { toast("Hatırlatma şu an kapalı.", 3000); return false; }
+      const reg = await registration();
+      if (!reg) throw new Error("no service worker");
+      const options = { userVisibleOnly: true, applicationServerKey: bytes(info.publicKey) };
+      let sub;
+      try { sub = await reg.pushManager.subscribe(options); }
+      catch (err) {
+        if (err.name !== "InvalidStateError") throw err;   // eski bir sunucu anahtarıyla açılmış kayıt
+        await (await reg.pushManager.getSubscription())?.unsubscribe();
+        sub = await reg.pushManager.subscribe(options);
+      }
+      await api("/players/me/push", { method: "POST", body: body(sub) });
+      return true;
+    } catch (err) {
+      console.warn("Bildirim açılamadı", err);
+      toast("Bu cihazda bildirim açılamadı.", 3000);
+      return false;
+    }
+  }
+  async function off() {
+    const sub = await current();
+    if (!sub) return;
+    try { await api("/players/me/push/off", { method: "POST", body: { endpoint: sub.endpoint }, noAuthReset: true }); } catch { /* adres artık çalışmayınca sunucu da siler */ }
+    try { await sub.unsubscribe(); } catch { /* yok say */ }
+  }
+  /** Sunucu kaydı kaybolduysa ya da hesap değiştiyse yeniden bağla (açılışta bir kez, sormadan). */
+  async function sync() {
+    if (synced || !supported || Notification.permission !== "granted") return;
+    synced = true;
+    const sub = await current();
+    if (sub) api("/players/me/push", { method: "POST", body: body(sub) }).catch(() => {});
+  }
+  async function renderSwitch() {
+    const needsInstall = !supported && ios;   // iPhone'da sadece ana ekrandaki uygulamada çalışır
+    $("set-push-row").classList.toggle("hidden", !supported && !needsInstall);
+    $("set-push").disabled = !supported;
+    $("set-push-text").textContent = needsInstall
+      ? "iPhone'da önce oyunu ana ekrana ekle (📲 Yükle), sonra buradan aç"
+      : "Serin o gece bitecekse akşam bir bildirim";
+    $("set-push").checked = supported && Notification.permission === "granted" && !!(await current());
+  }
+  $("set-push").addEventListener("change", async (e) => {
+    const box = e.target;
+    box.disabled = true;
+    if (box.checked) { if (await on()) toast("🔔 Hatırlatma açık", 2000); }
+    else { await off(); toast("🔕 Hatırlatma kapalı", 2000); }
+    box.disabled = false;
+    renderSwitch();
+  });
+  return { supported, current, on, off, sync, renderSwitch };
+})();
 
 // ---------------- Yıldız sandıkları ve dükkân (KEL-84) ----------------
 async function loadChests() {
@@ -793,7 +940,7 @@ async function showPuzzleDone(r) {
   if (r?.coins || r?.points) gain.append(el("div", null, `+${r.points} ⭐  +${r.coins} 🪙`));
   if (r?.daily?.shieldsUsed) gain.append(el("div", "streak-up", "❄️ Seri koruma serini kurtardı"));
   if (r?.daily?.streakUp) gain.append(el("div", "streak-up", `🔥 Seri: ${r.daily.streak} gün`));
-  if (r?.daily?.rewardGranted) gain.append(el("div", "goal-hit", `🎯 Günlük hedef tamam! +${r.daily.rewardGranted} 🪙`));
+  if (r?.daily) { gain.append(...goalLines(r.daily)); noteMilestone(r.daily); }
   gain.classList.toggle("hidden", !gain.childElementCount);
   $("pz-words").replaceChildren(...res.words.map((w) => {
     const li = el("li"), de = el("span");
@@ -998,6 +1145,7 @@ function openSettings() {
     b.classList.toggle("active", on);
     b.setAttribute("aria-checked", on ? "true" : "false");
   });
+  Push.renderSwitch();
   $("set-privacy").classList.toggle("hidden", !Ads.canChangeConsent);   // sadece reklam ve izin penceresi varken (KEL-64)
   pauseGame("settings");
   $("settings-dialog").classList.remove("hidden");
@@ -1094,6 +1242,7 @@ $("btn-sound-test").addEventListener("click", () => {
 // ---------------- Oyun ----------------
 // Bölümü açar; açılamazsa oyuncu biten bölümün boş ekranında kalmasın diye haritaya döner (KEL-77)
 async function goLevel(n) {
+  if (milestone) return celebrate(() => goLevel(n));
   if (!(await startLevel(n)) && player) openMap();
 }
 
@@ -2107,6 +2256,7 @@ function showLevelDone(res) {
   $("star-rules").replaceChildren(...(res.r ? starRules(r) : []));
   $("d-total").textContent = r.score ?? "";
   renderDoneDaily(r.daily);
+  noteMilestone(r.daily);
   // Bonus tur (KEL-17): varsa "Sonraki bölüm" yerine önce der/die/das turu önerilir
   $("btn-quiz").classList.toggle("hidden", !r.quiz);
   $("btn-next").classList.toggle("hidden", offline || !!r.quiz);   // sonuç kaydedilmeden sonraki bölüm kilitli
@@ -2126,8 +2276,8 @@ function showLevelDone(res) {
   });
   $("level-done").classList.remove("hidden");
   if (firstShow) { confetti(); Sfx.levelUp(); }
-  if (r.daily?.rewardGranted) setTimeout(() => Sfx.coin(), 900);
-  if (!offline) setTimeout(() => window.offerInstall?.("level-done"), 1800);
+  if (r.daily?.rewardGranted || r.daily?.tiers?.some((t) => t.granted)) setTimeout(() => Sfx.coin(), 900);
+  if (!offline && !milestone) setTimeout(() => window.offerInstall?.("level-done"), 1800);
 }
 
 $("btn-next").addEventListener("click", () => {

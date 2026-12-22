@@ -125,9 +125,7 @@
       <div class="daily-streak" id="daily-streak" title="Art arda oynadığın gün sayısı"></div>
       <div class="daily-goal">
         <div class="daily-title" id="daily-title">🎯 Günlük hedef</div>
-        <div class="daily-row"><span id="daily-levels-txt"></span><div class="bar"><i id="daily-levels-bar"></i></div></div>
-        <div class="daily-or">ya da</div>
-        <div class="daily-row"><span id="daily-words-txt"></span><div class="bar"><i id="daily-words-bar"></i></div></div>
+        <div id="daily-tiers"></div>
         <div class="daily-reward" id="daily-reward"></div>
       </div>
     </div>
@@ -438,6 +436,11 @@
         <button type="button" data-rate="0.9" role="radio">Normal</button>
       </div>
     </div>
+    <!-- Seri hatırlatması (KEL-85): tarayıcı destekliyorsa görünür -->
+    <label class="switch-row hidden" id="set-push-row">
+      <span><b>🔔 Seri hatırlatması</b><small id="set-push-text">Serin o gece bitecekse akşam bir bildirim</small></span>
+      <input type="checkbox" id="set-push"><i class="switch" aria-hidden="true"></i>
+    </label>
     <button class="btn" id="btn-sound-test" type="button">🔈 Sesi test et</button>
     <button class="btn" id="btn-set-feedback" type="button">💬 Fikrini yaz</button>
     <div class="set-row hidden" id="set-privacy">
@@ -448,6 +451,19 @@
     <p class="muted">iPhone'da ses gelmiyorsa telefonun yanındaki sessiz mod düğmesini kontrol et.</p>
     <button class="btn primary" id="btn-settings-close" type="button">Tamam</button>
     <p class="app-version">Wordfinde v{{appver}}</p>
+  </div>
+</div>
+
+<!-- Seri kutlaması: 3, 7, 14 ve 30. gün (KEL-85) -->
+<div id="streak-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="streak-title">
+  <div class="card ios-card streak-card">
+    <div class="streak-flame" aria-hidden="true">🔥</div>
+    <h2 id="streak-title"></h2>
+    <p id="streak-text"></p>
+    <p id="streak-gift" class="streak-gift hidden">❄️ Hediye: bir seri koruma! Bir gün oynayamazsan serin bozulmaz.</p>
+    <p id="streak-ask" class="muted hidden">Serin biteceği akşam sana haber verelim mi? Günde en fazla bir bildirim, Ayarlar'dan kapatabilirsin.</p>
+    <button class="btn primary hidden" id="btn-streak-push" type="button">🔔 Evet, hatırlat</button>
+    <button class="btn" id="btn-streak-ok" type="button">Devam</button>
   </div>
 </div>
 

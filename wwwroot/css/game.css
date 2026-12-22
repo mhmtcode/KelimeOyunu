@@ -486,9 +486,6 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
 .daily-streak.cold { background: rgba(255, 255, 255, 0.25); box-shadow: none; }
 .daily-goal { flex: 1; background: rgba(0, 0, 0, 0.22); border-radius: 18px; padding: 8px 12px; min-width: 0; }
 .daily-title { font-weight: 900; margin-bottom: 4px; }
-.daily-row { display: grid; grid-template-columns: 112px 1fr; gap: 8px; align-items: center; font-size: 13px; font-weight: 700; margin: 3px 0; }
-.daily-row .bar { height: 10px; background: rgba(255, 255, 255, 0.25); border-radius: 99px; overflow: hidden; }
-.daily-row .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #fff176, #69f0ae); border-radius: 99px; transition: width 0.5s; }
 .daily-reward { font-size: 12px; font-weight: 800; margin-top: 4px; opacity: 0.95; }
 .daily-card.done .daily-goal { background: rgba(18, 194, 107, 0.35); }
 
@@ -524,7 +521,6 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
 #quiz-list .bad { color: var(--die); font-weight: 800; }
 #quiz-list .ok { color: var(--das); font-weight: 800; }
 .quiz-word .art-q { color: #c9bfd9; }
-.daily-or { font-size: 11px; font-weight: 800; opacity: 0.8; margin: -2px 0 -2px 30px; }
 
 /* ---------- KEL-19: telefon ve dokunmatik iyileştirmeleri ---------- */
 /* Uzun kelime dar ekrana sığmıyorsa kutular JS'in hesapladığı boyuta iner (fitSlots) */
@@ -674,3 +670,18 @@ body[data-tiles="tiles-neon"] .tile:not(.selected):not(.sample), .shop-pic[data-
 .star-rules { list-style: none; margin: 0 0 8px; padding: 0; font-size: 14px; font-weight: 700; color: #6b5d80; }
 .star-rules .ok { color: #8a5a00; }
 .daily-streak .shields { letter-spacing: 2px; }
+
+/* ---------- Kademeli hedef ve seri kutlaması (KEL-85) ---------- */
+.daily-tier { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; font-size: 13px; font-weight: 700; margin: 5px 0; }
+.daily-tier .bar { height: 7px; margin-top: 2px; background: rgba(255, 255, 255, 0.25); border-radius: 99px; overflow: hidden; }
+.daily-tier .bar i { display: block; height: 100%; background: linear-gradient(90deg, #fff176, #69f0ae); border-radius: 99px; transition: width 0.5s; }
+.daily-tier .gain { font-weight: 900; white-space: nowrap; }
+.daily-reward:empty { display: none; }
+.streak-card { text-align: center; }
+.streak-card .btn { width: 100%; margin-top: 8px; }
+.streak-card .btn.hidden, .streak-card p.hidden, .switch-row.hidden { display: none; }
+.streak-flame { font-size: 72px; line-height: 1.1; animation: flame 1.2s ease-in-out infinite alternate; }
+.streak-gift { background: #e3f4ff; border-radius: 14px; padding: 8px 12px; font-weight: 800; }
+@keyframes flame { from { transform: scale(1) rotate(-3deg); } to { transform: scale(1.12) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .streak-flame { animation: none; } }
+@media (max-height: 420px) { .streak-flame { font-size: 40px; } }

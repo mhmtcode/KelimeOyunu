@@ -199,6 +199,20 @@ public static class DbUpgrader
                 CONSTRAINT "FK_DailyProgress_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
             """,
             """
+            CREATE TABLE IF NOT EXISTS "PushSubscriptions" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_PushSubscriptions" PRIMARY KEY AUTOINCREMENT,
+                "PlayerId" INTEGER NOT NULL,
+                "Endpoint" TEXT NOT NULL,
+                "P256dh" TEXT NOT NULL,
+                "Auth" TEXT NOT NULL,
+                "Site" TEXT NOT NULL,
+                "CreatedAt" TEXT NOT NULL,
+                "LastSentOn" TEXT NULL,
+                CONSTRAINT "FK_PushSubscriptions_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
+            """,
+            "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_PushSubscriptions_Endpoint\" ON \"PushSubscriptions\" (\"Endpoint\");",
+            "CREATE INDEX IF NOT EXISTS \"IX_PushSubscriptions_PlayerId\" ON \"PushSubscriptions\" (\"PlayerId\");",
+            """
             CREATE TABLE IF NOT EXISTS "PlayerItems" (
                 "PlayerId" INTEGER NOT NULL,
                 "ItemId" TEXT NOT NULL,
@@ -243,6 +257,13 @@ public static class DbUpgrader
             """CREATE UNIQUE INDEX IF NOT EXISTS "IX_ArticleQuizzes_PlayerId_LevelNo" ON "ArticleQuizzes" ("PlayerId", "LevelNo");""",
         ];
         foreach (var s in sql) await db.Database.ExecuteSqlRawAsync(s);
+        var daily = await ColumnsAsync(conn, "DailyProgress");   // KEL-85
+        if (!daily.Contains("Repeats"))
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE DailyProgress ADD COLUMN \"Repeats\" INTEGER NOT NULL DEFAULT 0;");
+        if (!daily.Contains("SilverAt"))
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE DailyProgress ADD COLUMN \"SilverAt\" TEXT NULL;");
+        if (!daily.Contains("GoldAt"))
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE DailyProgress ADD COLUMN \"GoldAt\" TEXT NULL;");
     }
 
     /// <summary>KEL-56: oturum istatistik sütunları ve WordAttempts / WrongGuesses / DailyStats tabloları.</summary>

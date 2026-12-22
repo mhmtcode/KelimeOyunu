@@ -167,15 +167,18 @@ public static class DailyPuzzles
             p.Score += points;
             p.LastPlayedAt = now;
             if (points > 0) db.ScoreEvents.Add(new ScoreEvent { PlayerId = p.Id, Points = points, At = now });
+            var repeats = 0;   // KEL-85
             foreach (var w in words)   // kelimeler sözlüğe ve tekrar listesine girer
             {
                 var lw = await db.LearnedWords.FindAsync(p.Id, w.Id);
                 if (lw is null) db.LearnedWords.Add(lw = new LearnedWord { PlayerId = p.Id, WordId = w.Id });
+                var hard = SpacedRepetition.IsHard(results[w.Id].Hinted, results[w.Id].Seconds);
+                if (DailyGoals.IsRepeat(lw, hard, now)) repeats++;
                 lw.TimesFound++;
                 lw.LastSeen = now;
-                SpacedRepetition.Apply(lw, SpacedRepetition.IsHard(results[w.Id].Hinted, results[w.Id].Seconds), now);
+                SpacedRepetition.Apply(lw, hard, now);
             }
-            var goal = await daily.OnLevelCompletedAsync(db, p, words.Count);   // seri ve günlük hedef için bir bölüm sayılır
+            var goal = await daily.OnLevelCompletedAsync(db, p, words.Count, repeats: repeats);   // seri ve günlük hedef için bir bölüm sayılır
             await db.SaveChangesAsync();
             await tx.CommitAsync();
             mem.Remove("lb:all"); mem.Remove("lb:week");

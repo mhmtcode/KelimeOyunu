@@ -28,6 +28,12 @@ builder.Services.AddSingleton<GameSettings>();   // panelden değiştirilebilen 
 builder.Services.AddSingleton<DailyGoals>();     // günlük seri ve hedef (KEL-18)
 builder.Services.AddSingleton<ArticleQuizService>();   // der/die/das bonus turu (KEL-17)
 builder.Services.AddHostedService<StatsService>();   // günlük istatistik özeti ve eski kayıt temizliği (KEL-56)
+// Seri hatırlatması (KEL-85)
+builder.Services.AddHttpClient(WebPush.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(10))
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<WebPush>();
+builder.Services.AddSingleton<Reminders>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<Reminders>());
 builder.Services.AddMemoryCache();
 builder.Services.AddResponseCompression(o =>
 {
@@ -353,6 +359,8 @@ me.MapPost("/spend", async (SpendRequest req, HttpContext ctx, GameDbContext db,
 me.MapGet("/daily", async (HttpContext ctx, GameDbContext db, DailyGoals daily) =>
     await Auth.CurrentPlayerAsync(ctx, db) is { } p ? Results.Ok(await daily.StatusAsync(db, p)) : Results.Unauthorized());
 
+Reminders.Map(me);   // seri hatırlatması (KEL-85)
+
 // ---- Artikel bonus turu (KEL-17) ----
 // Doğru artikeller istemciye gönderilmez: her cevap ayrı kontrol edilir, kelime başına bir cevap.
 me.MapPost("/quiz", async (QuizStartRequest req, HttpContext ctx, GameDbContext db, ArticleQuizService quizzes) =>
@@ -466,6 +474,7 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     // Aralıklı tekrar: her kelime için kolay/zor sonucunu işle
     var now = DateTime.UtcNow;
     var results = (req.Results ?? []).GroupBy(r => r.WordId).ToDictionary(g => g.Key, g => g.First());
+    var repeats = 0;   // KEL-85: günlük hedefin altın kademesi
     foreach (var wid in sessionIds.Distinct())
     {
         results.TryGetValue(wid, out var wr);
@@ -476,11 +485,12 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
             lw = new LearnedWord { PlayerId = p.Id, WordId = wid };
             db.LearnedWords.Add(lw);
         }
+        if (DailyGoals.IsRepeat(lw, hard, now)) repeats++;
         lw.TimesFound++;
         lw.LastSeen = now;
         SpacedRepetition.Apply(lw, hard, now);
     }
-    var day = await daily.OnLevelCompletedAsync(db, p, sessionIds.Distinct().Count());   // KEL-18
+    var day = await daily.OnLevelCompletedAsync(db, p, sessionIds.Distinct().Count(), repeats: repeats);   // KEL-18
     await db.SaveChangesAsync();
     await tx.CommitAsync();
     cache.Remove("lb:all"); cache.Remove("lb:week");   // skor tablosu yeni puanı hemen göstersin

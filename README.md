@@ -69,7 +69,11 @@ Tarayıcıda: http://localhost:5080
 
 ## Günlük seri ve günlük hedef (KEL-18)
 - **🔥 Seri:** art arda bölüm bitirdiğin gün sayısı. Bir gün atlarsan seri 1'den başlar. Gün Almanya saatine göre değişir (`Stats:TimeZone`).
-- **🎯 Günlük hedef:** bir günde **3 bölüm bitir ya da 15 kelime bul** (hangisi önce olursa). Hedefe ulaşınca ödül kendiliğinden verilir: **30 🪙 + seri günü × 5 🪙** (seri bonusu en fazla 7 gün).
+- **🎯 Günlük hedefler (KEL-85):** 🥉 3 bölüm ya da 15 kelime (30 🪙 + seri günü × 5 🪙, en fazla 7 gün), 🥈 8 bölüm (50 🪙), 🥇 5 tekrar kelimesi (80 🪙). Her ödül günde bir kez, kendiliğinden verilir. Altın kademede, zorlanılan ya da tekrar zamanı gelen kelimeler sayılır; ipucusuz bulunmaları gerekir.
+- **Kutlama:** 3, 7, 14 ve 30. günde özel ekran. Her 7 günlük seride bir ❄️ seri koruma hediye (en fazla 2 taşınır).
+- **🔔 Seri hatırlatması:** Oyuncu kutlama ekranında ya da Ayarlar'da kendisi açar. O gün oynamadıysa ve serisi varsa akşam (19:00, panelden değişir) günde en fazla bir bildirim gelir; serisi kopana yazılmaz. iPhone'da sadece ana ekrana eklenmiş uygulamada çalışır (iOS 16.4+).
+  - Sunucuda ayar gerekmez: gönderici anahtarı ilk kullanımda üretilir ve veritabanında durur (`push.vapidKey`). Bu kayıt silinirse oyuncuların hatırlatmayı yeniden açması gerekir.
+  - Sunucunun Google, Apple, Mozilla ve Microsoft bildirim adreslerine 443'ten çıkabilmesi gerekir. Kod: `Services/WebPush.cs`, `Services/Reminders.cs`.
 - Haritada seri ve hedef kartı, bölüm sonunda "🔥 Seri: 4 gün!" ve "🎯 Günlük hedef tamam!" yazar. Hesabım sayfasında seri, en uzun seri ve oynanan bonus tur sayısı görünür.
 - Sayılar admin panelindeki **Ayarlar**'dan değiştirilebilir (aşağıdaki tabloya bak).
 
@@ -177,6 +181,9 @@ Oyuncuya ait uçlar `Authorization: Bearer <token>` ister, yoksa `401` döner.
 | POST | /api/players/me/quiz | `{level}` artikel bonus turunu başlat → `{quizId, words:[{id, german, turkish}]}` (artikel dönmez) |
 | POST | /api/players/me/quiz/{id}/answer | `{wordId, article}` → `{ok, article, finished, correct, total, coins, points}` |
 | GET | /api/levels/{n} | bölüm üret (kilitli bölüm → `400`) |
+| GET | /api/players/me/push | seri hatırlatması açık mı, saati ve gönderici anahtarı (KEL-85) |
+| POST | /api/players/me/push | `{endpoint, p256dh, auth}` bu cihazda hatırlatmayı aç |
+| POST | /api/players/me/push/off | `{endpoint}` kapat |
 | GET | /api/players/me/shop | dükkân ürünleri, fiyatlar ve sahip olunanlar (KEL-84) |
 | POST | /api/players/me/shop/buy | `{itemId}` satın al ve kullan |
 | POST | /api/players/me/shop/use | `{itemId, type}` sahip olunanı kullan; `itemId` boşsa klasik görünüm |
@@ -440,10 +447,13 @@ Sadece bir içe aktarmayı geri almak için yedek gerekmez: **İçe aktar → Y�
 | Toplam harf sınırı | 30 | Bir bölümdeki tüm kelimelerin harf toplamı (12 + zorluk bölümü; kelime sayısı × 4 sığmıyorsa o kadar). 30'un üstünde küçük telefonlarda karolar sığmayabilir |
 | Kelime sayısı | `3:3; 24:4; 60:5; *:6` | "bölüm no'ya kadar: kelime sayısı"; `*` = geri kalan |
 | Seviye karışımı | `20:A1=100; 40:A1=65,A2=35; 70:A1=25,A2=50,B1=25; 85:A1=10,A2=30,B1=50,B2=10; 105:A2=20,B1=50,B2=30; *:A2=15,B1=40,B2=45` | Bölüm aralığına göre seviye yüzdeleri; her aralığın toplamı 100 olmalı |
-| Günlük hedef: bölüm | 3 | Günlük ödül için bitirilecek bölüm sayısı |
-| Günlük hedef: kelime | 15 | …ya da bulunacak kelime sayısı (hangisi önce olursa) |
-| Günlük ödül | 30 | Hedefe ulaşınca verilen altın |
-| Seri bonusu | 5 | Ödüle eklenir: seri günü × bu değer (en fazla 7 gün) |
+| 🥉 Bronz: bölüm | 3 | Bronz ödül için bitirilecek bölüm sayısı |
+| 🥉 Bronz: kelime | 15 | …ya da bulunacak kelime sayısı (hangisi önce olursa) |
+| 🥉 Bronz ödülü | 30 | Hedefe ulaşınca verilen altın |
+| Seri bonusu | 5 | Bronz ödüle eklenir: seri günü × bu değer (en fazla 7 gün) |
+| 🥈 Gümüş: bölüm / ödül | 8 / 50 | Aynı gün bitirilecek toplam bölüm ve altını |
+| 🥇 Altın: tekrar kelimesi / ödül | 5 / 80 | İpucusuz tekrar edilecek kelime ve altını |
+| 🔔 Seri hatırlatması / saati | açık / 19 | Bildirimi açan oyunculara akşam hatırlatması (Almanya saati) |
 | Bonus tur sıklığı | 5 | Her N bölümde bir der/die/das turu; 0 = kapalı |
 | Turdaki kelime sayısı | 5 | 3–10 |
 | Doğru cevap başına altın / puan | 5 / 10 | |

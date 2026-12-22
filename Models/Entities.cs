@@ -247,6 +247,25 @@ public class DailyProgress
     /// <summary>Günlük hedef ödülü verildiyse zamanı (günde bir kez).</summary>
     public DateTime? RewardAt { get; set; }
     public int RewardCoins { get; set; }
+    /// <summary>KEL-85: bugün zorlanmadan tekrar edilen, tekrar zamanı gelmiş kelime sayısı (altın kademe).</summary>
+    public int Repeats { get; set; }
+    public DateTime? SilverAt { get; set; }
+    public DateTime? GoldAt { get; set; }
+}
+
+/// <summary>KEL-85: seri hatırlatmasını açan bir cihazın bildirim adresi. Kapatınca ya da izin geri alınınca silinir.</summary>
+public class PushSubscription
+{
+    public int Id { get; set; }
+    public int PlayerId { get; set; }
+    public string Endpoint { get; set; } = "";
+    public string P256dh { get; set; } = "";
+    public string Auth { get; set; } = "";
+    /// <summary>Sitenin adresi; bildirim servisi göndereni bununla tanır.</summary>
+    public string Site { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Son hatırlatmanın günü (günde en fazla bir tane).</summary>
+    public DateOnly? LastSentOn { get; set; }
 }
 
 /// <summary>KEL-17: artikel bonus turu. Doğru artikeller sadece sunucuda; her kelime bir kez cevaplanır.</summary>
