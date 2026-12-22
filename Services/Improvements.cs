@@ -9,7 +9,7 @@ namespace KelimeOyunu.Services;
 /// KEL-92: iyileştirme önerisinin kuralları (durum geçişleri, onayın dondurulması, alan kontrolü).
 /// Panel ve ileride Claude'un API'si (KEL-93) aynı kuralları kullanır.
 /// </summary>
-public static partial class Improvements
+public static class Improvements
 {
     public const int TitleMax = 120;
     public const int TextMax = 4000;
@@ -68,7 +68,7 @@ public static partial class Improvements
         if (f.JiraKey is not null)
         {
             var k = f.JiraKey.Trim().ToUpperInvariant();
-            if (k != "" && !JiraRx().IsMatch(k)) return "Jira kodu KEL-92 gibi yazılmalı.";
+            if (k != "" && !JiraRx.IsMatch(k)) return "Jira kodu KEL-92 gibi yazılmalı.";
             x.JiraKey = k == "" ? null : k;
         }
         return null;
@@ -109,7 +109,7 @@ public static partial class Improvements
                 break;
             case ImprovementStatus.Released:
                 var v = version?.Trim().TrimStart('v') ?? "";
-                if (!VersionRx().IsMatch(v)) return "Yayınlandığı sürümü yaz (ör. 1.1.18).";
+                if (!VersionRx.IsMatch(v)) return "Yayınlandığı sürümü yaz (ör. 1.1.18).";
                 x.ReleasedVersion = v; x.ReleasedAt = DateTime.UtcNow;
                 break;
         }
@@ -121,8 +121,8 @@ public static partial class Improvements
 
     private static void ClearApproval(Improvement x) { x.ApprovedHash = null; x.ApprovedAt = null; x.ApprovedBy = null; }
 
-    [GeneratedRegex(@"^[A-Z]{2,10}-\d{1,6}$")] private static partial Regex JiraRx();
-    [GeneratedRegex(@"^\d{1,4}\.\d{1,4}\.\d{1,5}$")] private static partial Regex VersionRx();
+    private static readonly Regex JiraRx = new(@"^[A-Z]{2,10}-\d{1,6}$");
+    private static readonly Regex VersionRx = new(@"^\d{1,4}\.\d{1,4}\.\d{1,5}$");
 }
 
 public sealed record ImprovementFields(string? Title = null, string? Rationale = null, string? Idea = null, string? Plan = null, string? Risks = null,
