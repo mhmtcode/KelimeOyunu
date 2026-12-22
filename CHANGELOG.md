@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-93 Claude için dar yetkili API (`/api/agent`): mesajları oyuncu bilgisi olmadan okur, öneri yazar, onaylı işin durumunu ilerletir; onay veremez. Panelde aç/kapat ayarı (varsayılan kapalı), her çağrı denetim kaydında
 - KEL-92 Panelde 💡 İyileştirmeler: oyuncu mesajları (MSJ) ve onlardan çıkan öneriler (IY), Onayla / Ertele / Reddet düğmeleri, durum takibi, notlar ve geçmiş; onaylanan metin değişirse onay düşer
 - KEL-75 Geri bildirim: haritada ve Ayarlar'da 💬 "Fikrini yaz", tek metin kutusu; her mesaj `MSJ-12` gibi bir kod alır, günde 5 mesaj, 12 ay sonra silinir; Datenschutz'a "Feedback" bölümü eklendi
 - KEL-78 "Hemen oyna": isim sormadan tek dokunuşla başlama, 1. bölümde parmakla gösteren öğretici, isim 3. bölümden sonra; dolu isimde üç öneri; misafirler skor tablosunda görünmez

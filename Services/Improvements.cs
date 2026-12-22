@@ -125,5 +125,5 @@ public static partial class Improvements
     [GeneratedRegex(@"^\d{1,4}\.\d{1,4}\.\d{1,5}$")] private static partial Regex VersionRx();
 }
 
-public sealed record ImprovementFields(string? Title, string? Rationale, string? Idea, string? Plan, string? Risks,
-    string? Priority, string? Kind, string? Size, string? Timing, string? JiraKey);
+public sealed record ImprovementFields(string? Title = null, string? Rationale = null, string? Idea = null, string? Plan = null, string? Risks = null,
+    string? Priority = null, string? Kind = null, string? Size = null, string? Timing = null, string? JiraKey = null);

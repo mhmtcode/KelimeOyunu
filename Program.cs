@@ -9,6 +9,8 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 // KEL-50: "dotnet KelimeOyunu.dll --hash-admin-password" admin şifresinin özetini üretir ve çıkar.
 if (args.Contains("--hash-admin-password")) Environment.Exit(AdminAuth.HashCli());
+// KEL-93: Claude'un dar yetkili API anahtarını üretir ve çıkar.
+if (args.Contains("--new-agent-key")) Environment.Exit(AgentApi.NewKeyCli());
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -39,6 +41,14 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("auth", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "?",
         _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = authPerMinute, Window = TimeSpan.FromMinutes(1) }));
+    // KEL-93: geçerli anahtarın kendi kotası var, yanlış anahtar deneyenler onu tüketemez
+    o.AddPolicy(AgentApi.RatePolicy, ctx =>
+    {
+        var valid = AgentApi.KeyValid(ctx, ctx.RequestServices.GetRequiredService<IConfiguration>());
+        return System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            valid ? "agent" : "ip:" + ctx.Connection.RemoteIpAddress,
+            _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = valid ? 120 : 10, Window = TimeSpan.FromMinutes(1) });
+    });
 });
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
@@ -140,6 +150,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapAdmin();   // /admin sayfaları ve /api/admin (KEL-50)
+app.MapAgent();   // Claude'un dar yetkili API'si, /api/agent (KEL-93)
 
 var api = app.MapGroup("/api");
 // KEL-59: engellenen oyuncu oyuna giremez, açıklamalı 403 alır

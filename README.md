@@ -332,6 +332,24 @@ Ayar yoksa admin girişi kapalıdır (giriş 503 döner, log'a uyarı yazılır)
 - Mesajlar: arama, öneriye bağlama, "gereksiz" işareti, silme. Menüde yeni mesaj sayısı görünür. Silinen mesajın metni denetim kaydında da kalmaz.
 - Kurallar `Services/Improvements.cs`, uçlar `Admin/AdminImprovementsApi.cs` (`/api/admin/improvements`, `/api/admin/feedback`).
 
+### Claude erişimi (KEL-93)
+
+Claude `/api/agent` adresini `Authorization: Bearer <anahtar>` ile kullanır. Admin oturumundan ayrıdır.
+
+| Metot | Adres | Açıklama |
+|---|---|---|
+| GET | /api/agent/feedback?status=new | mesajlar (kod, metin, sürüm, bölüm, ekran, platform, tarih; **oyuncu bilgisi yok**) |
+| GET | /api/agent/improvements, /improvements/{id} | öneriler, isteyen oyuncu sayısı, `approvalValid` |
+| POST / PUT | /api/agent/improvements, /improvements/{id} | öneri ekle; karar bekleyen ya da ertelenen öneriyi güncelle (`rev` zorunlu). Onaylanmışta sadece `jiraKey` ve not |
+| POST | /api/agent/improvements/{id}/status | sadece `in_progress`, `awaiting_push`, `released`, o da geçerli onay varsa |
+| POST | /api/agent/feedback/{id}/link, /junk | sadece yeni mesajda |
+
+- Yapamadıkları: onay, erteleme, reddetme, mesaj silme, oyuncu, kelime, ayar ve yedek uçları.
+- Panelde **Ayarlar → Claude → Claude erişimi** varsayılan olarak kapalıdır; kapalıyken bütün çağrılar 403 alır. Yanlış anahtar 401 alır.
+- Her çağrı denetim kaydına "claude" adıyla yazılır. Sınır dakikada 120 istek.
+
+**Kurulum:** sunucuda `dotnet /var/www/wordfinde.de/KelimeOyunu.dll --new-agent-key` bir anahtar ve özetini yazar. `Environment="Agent__KeyHash=…"` satırını servis ayarına ekle (`sudo systemctl edit wordfinde`), servisi yeniden başlat. Anahtarın kendisi repoya, sunucuya ya da sohbete yazılmaz. Yenilemek için aynı adımları tekrarla, eski anahtar geçersiz olur.
+
 ### İçe aktarma şablonu
 
 Panelden **⬇ Excel şablonu** ile indirilebilir. Sütunlar (sıra önemli değil, başlıklar Türkçe, Almanca veya İngilizce olabilir):

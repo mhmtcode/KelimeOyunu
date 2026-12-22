@@ -165,17 +165,17 @@ public static class AdminImprovementsApi
     static bool Waiting(Improvement x, DateOnly today) =>
         x.Status == ImprovementStatus.Proposed || (x.Status == ImprovementStatus.Deferred && x.DeferUntil <= today);
 
-    static object Snapshot(Improvement x) => new { x.Status, x.Title, x.Rationale, x.Idea, x.Plan, x.Risks, x.Priority, x.Kind, x.Size, x.Timing, x.JiraKey, x.Notes };
+    internal static object Snapshot(Improvement x) => new { x.Status, x.Title, x.Rationale, x.Idea, x.Plan, x.Risks, x.Priority, x.Kind, x.Size, x.Timing, x.JiraKey, x.Notes };
 
-    static DateTime LocalNow(IConfiguration cfg) =>
+    internal static DateTime LocalNow(IConfiguration cfg) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, StatsService.FindZone(cfg.GetValue("Stats:TimeZone", "Europe/Berlin")!));
 
     static string Admin(HttpContext ctx) => ctx.User.Identity?.Name ?? "?";
     static IResult Bad(string error) => Results.BadRequest(new { error });
-    static IResult Stale() => Results.Conflict(new { error = "Bu öneri sen bakarken değişti. Son halini oku ve yeniden dene." });
+    internal static IResult Stale() => Results.Conflict(new { error = "Bu öneri sen bakarken değişti. Son halini oku ve yeniden dene." });
 
     /// <summary>Rev eşzamanlılık anahtarıdır: aynı anda gelen iki değişiklikten biri reddedilir, onay ile metin birbirinden kopmaz.</summary>
-    static async Task<bool> SaveAsync(GameDbContext db, Improvement x)
+    internal static async Task<bool> SaveAsync(GameDbContext db, Improvement x)
     {
         x.Rev++; x.UpdatedAt = DateTime.UtcNow;
         try { await db.SaveChangesAsync(); return true; }

@@ -52,6 +52,8 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         new("quiz.coinsPerCorrect", "Artikel turu", "Doğru cevap başına altın", Kind.Int, "5", 0, 100),
         new("quiz.pointsPerCorrect", "Artikel turu", "Doğru cevap başına puan", Kind.Int, "10", 0, 200),
         new("quiz.perfectBonus", "Artikel turu", "Hepsi doğru bonusu (altın)", Kind.Int, "10", 0, 200),
+        new("agent.enabled", "Claude", "Claude erişimi", Kind.Bool, "0",
+            Help: "Açıkken Claude oyuncu mesajlarını (oyuncu adı olmadan) okuyup İyileştirmeler sayfasına öneri yazabilir. Onay veremez, oyunculara, kelimelere ve ayarlara dokunamaz. Kapatınca erişim hemen kesilir."),
         // KEL-62: alan adı koda gömülmez; yeni adrese geçerken sadece bu ayar değişir
         new("site.baseUrl", "Site", "Sitenin adresi", Kind.Text, "", 0, 200,
             "Örnek: https://wordfinde.de (sonunda / olmadan). Canonical, paylaşım kartları, sitemap.xml ve robots.txt bunu kullanır. Boş = isteğin geldiği adres."),

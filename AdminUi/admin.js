@@ -871,7 +871,7 @@ const ACTION_TR = {
   "improvement.create": "iyileştirme eklendi", "improvement.update": "iyileştirme düzenlendi", "improvement.approval-dropped": "metin değişti, onay düştü",
   "improvement.proposed": "yeniden değerlendirmeye alındı", "improvement.approved": "iyileştirme onaylandı", "improvement.in_progress": "yapılıyor", "improvement.awaiting_push": "push bekliyor",
   "improvement.released": "yayında", "improvement.deferred": "iyileştirme ertelendi", "improvement.rejected": "iyileştirme reddedildi",
-  "feedback.link": "mesaj bağlandı", "feedback.status": "mesaj durumu değişti", "feedback.delete": "mesaj silindi",
+  "feedback.link": "mesaj bağlandı", "feedback.status": "mesaj durumu değişti", "feedback.delete": "mesaj silindi", "agent.read": "Claude okudu",
 };
 function parseJson(s) { if (!s) return null; try { return JSON.parse(s); } catch { return s; } }
 function diffView(before, after) {

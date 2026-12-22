@@ -15,6 +15,7 @@ public sealed class TestApp : WebApplicationFactory<Program>
 {
     public const string AdminUser = "testadmin";
     public const string AdminPassword = "Test şifresi 123";
+    public const string AgentKey = "wfa_test-anahtari";
     public string Dir { get; } = Path.Combine(Path.GetTempPath(), "kelimeoyunu-test-" + Guid.NewGuid().ToString("N"));
 
     public TestApp()
@@ -25,6 +26,7 @@ public sealed class TestApp : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("AdminUser__Username", AdminUser);
         Environment.SetEnvironmentVariable("AdminUser__Password", AdminPassword);
         Environment.SetEnvironmentVariable("Admin__PasswordHash", null);
+        Environment.SetEnvironmentVariable("Agent__KeyHash", KelimeOyunu.Services.AgentApi.Hash(AgentKey));
         Environment.SetEnvironmentVariable("RateLimit__AuthPerMinute", "1000");   // testler çok oyuncu kaydeder
         _ = Services;   // uygulamayı hemen başlat: ortam değişkenleri başka bir örnek tarafından değiştirilmeden okunsun
     }
