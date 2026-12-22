@@ -97,7 +97,7 @@ public static class AdminPlayersApi
             var key = Auth.NameKey(name);
             if (await db.Players.AnyAsync(x => x.NameKey == key && x.Id != id)) return Results.Conflict(new { error = "Bu isim kullanılıyor." });
             Audit.Add(db, ctx, "player.rename", "player", id, new { p.Name }, new { Name = name });
-            p.Name = name; p.NameKey = key;
+            p.Name = name; p.NameKey = key; p.IsGuest = false;
             await db.SaveChangesAsync();
             ClearLeaderboard(cache);
             return Results.Ok();
@@ -205,6 +205,7 @@ public static class AdminPlayersApi
         await db.ScoreEvents.Where(e => e.PlayerId == p.Id).ExecuteDeleteAsync();
         await db.DailyProgress.Where(d => d.PlayerId == p.Id).ExecuteDeleteAsync();
         await db.ArticleQuizzes.Where(q => q.PlayerId == p.Id).ExecuteDeleteAsync();
+        await db.Feedbacks.Where(f => f.PlayerId == p.Id).ExecuteDeleteAsync();   // KEL-75
         db.Players.Remove(p);
     }
 

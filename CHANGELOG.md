@@ -7,6 +7,9 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-75 Geri bildirim: haritada ve Ayarlar'da 💬 "Fikrini yaz", tek metin kutusu; her mesaj `MSJ-12` gibi bir kod alır, günde 5 mesaj, 12 ay sonra silinir; Datenschutz'a "Feedback" bölümü eklendi
+- KEL-78 "Hemen oyna": isim sormadan tek dokunuşla başlama, 1. bölümde parmakla gösteren öğretici, isim 3. bölümden sonra; dolu isimde üç öneri; misafirler skor tablosunda görünmez
+- KEL-79 Yeni kelimelerin Türkçesi baştan görünür (1–70. bölümler, panelden değişir); tekrar kelimesini ipucusuz bulana "Hatırladın! 💪" bonusu
 - KEL-63 Impressum ve Datenschutz sayfaları (`/impressum`, `/datenschutz`): ad, adres ve e-posta panelden girilir (Ayarlar → Impressum), metin Almanca + kısa Türkçe özet; Cloudflare, oyuncu verileri, istatistikler ve (reklam açıksa) Google AdSense/çerez izni anlatılır. Giriş ekranı ve Ayarlar'da bağlantı, sitemap'te kayıt; zorunlu alanlar boşken sayfa `noindex` ve uyarılı.
 - KEL-64 Çerez izni (DSGVO): Google'ın TCF 2.2 izin penceresiyle uyumlu; AB'de reklam izin kararından sonra istenir, Ayarlar'da "🍪 Çerez tercihleri" ile tercih değiştirilebilir
 - KEL-65 Panelde reklam ayarları (Ayarlar → Reklam): ana anahtar (varsayılan kapalı), test modu (varsayılan açık), AdSense yayıncı kimliği, `/ads.txt` içeriği, sıklık, ödül ve banner ayarları; oyun `/api/config` ile okur
@@ -19,6 +22,10 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 - KEL-50 Admin paneli girişi (`/admin`): sunucudaki şifre özeti ile giriş, ayrı cookie oturumu (8 saat), 15 dakikada 5 yanlış denemede kilit, CSRF başlığı, arama motorlarına kapalı
 - KEL-56 İstatistik kayıtları: oyun oturumu (süre, puan, ipucu, karıştırma, yanlış deneme, platform, PWA, sürüm), kelime bazında sonuç, yanlış denemeler ve günlük özet; ham kayıtlar 180 gün saklanır, IP / cihaz kimliği tutulmaz
 - KEL-45 Kelime listesi 1622'den 3627'ye çıktı (A1 709, A2 1382, B1 884, B2 652); yeni kelimelerde DTZ konusu ve isimlerde çoğul hali var
+
+### Düzeltildi
+- KEL-77 İnternet kesilince biten bölümün puanı ve yıldızı kaybolmuyor: sonuç cihazda saklanır, "Tekrar dene" ya da bağlantı gelince gönderilir, iki kez sayılmaz
+- KEL-80 Harf sınırı yüzünden eksik kelimeyle gelen bölümler: artık denemelerin en az %95'inde ayardaki kelime sayısı geliyor; 4–6. bölümler 3 yerine 4 kelime. Kısa telefon ekranlarında 6 kelimelik bölümler kaydırmadan sığıyor; üst çubuktaki yazılar çakışmıyor
 
 ### Değişti
 - KEL-74 Skor tablosu sadece giriş yapmış oyunculara açık: giriş ekranından kutu kalktı (yerine davet yazısı), `/api/leaderboard` oturumsuz istekte 401 döner ve önbelleğe alınmaz. Diğer oyuncuların adı ve puanı artık girişten önce görünmez.

@@ -204,7 +204,7 @@ public static class AdminStatsApi
             async Task<int> Done(int n) => await db.LevelResults.Where(x => x.LevelNo == n).Select(x => x.PlayerId).Distinct().CountAsync();
             return new object[]
             {
-                new { step = "İsim girdi (kayıt)", players },
+                new { step = "Kayıt (Hemen oyna ya da isimle)", players },
                 new { step = "Bir bölüme başladı", players = Math.Max(played, await Done(1)) },
                 new { step = "1. bölümü bitirdi", players = await Done(1) },
                 new { step = "5. bölümü bitirdi", players = await Done(5) },

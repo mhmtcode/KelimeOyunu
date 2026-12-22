@@ -34,6 +34,7 @@ public static class DbUpgrader
         // Yeni sütunlar EF sorgularından önce eklenmeli (sonraki adımlar Players/Words tablosunu EF ile okur)
         await UpgradeAdminAsync(db, conn);
         await UpgradeDailyAsync(db, conn);
+        await UpgradeGuestsAndFeedbackAsync(db, conn);
         await UpgradePlayersAsync(db, conn);
         await UpgradeScoresAsync(db, conn);
         await UpgradeWordsAsync(db, conn);
@@ -98,6 +99,34 @@ public static class DbUpgrader
             """CREATE INDEX IF NOT EXISTS "IX_AdminAudits_At" ON "AdminAudits" ("At");""",
             """CREATE INDEX IF NOT EXISTS "IX_AdminAudits_EntityType_EntityId" ON "AdminAudits" ("EntityType", "EntityId");""",
             """CREATE INDEX IF NOT EXISTS "IX_Words_ImportBatchId" ON "Words" ("ImportBatchId");""",
+        ];
+        foreach (var s in sql) await db.Database.ExecuteSqlRawAsync(s);
+    }
+
+    /// <summary>KEL-78: misafir hesap işareti. KEL-75: geri bildirim tablosu (AUTOINCREMENT: MSJ kodu yeniden kullanılmaz).</summary>
+    private static async Task UpgradeGuestsAndFeedbackAsync(GameDbContext db, System.Data.Common.DbConnection conn)
+    {
+        var players = await ColumnsAsync(conn, "Players");
+        if (!players.Contains("IsGuest"))
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Players ADD COLUMN \"IsGuest\" INTEGER NOT NULL DEFAULT 0;");
+        string[] sql =
+        [
+            """
+            CREATE TABLE IF NOT EXISTS "Feedbacks" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_Feedbacks" PRIMARY KEY AUTOINCREMENT,
+                "PlayerId" INTEGER NOT NULL,
+                "Text" TEXT NOT NULL,
+                "AppVersion" TEXT NOT NULL,
+                "LevelNo" INTEGER NOT NULL,
+                "Screen" TEXT NULL,
+                "Platform" TEXT NULL,
+                "CreatedAt" TEXT NOT NULL,
+                "Status" TEXT NOT NULL,
+                "ImprovementId" INTEGER NULL,
+                CONSTRAINT "FK_Feedbacks_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
+            """,
+            """CREATE INDEX IF NOT EXISTS "IX_Feedbacks_PlayerId_CreatedAt" ON "Feedbacks" ("PlayerId", "CreatedAt");""",
+            """CREATE INDEX IF NOT EXISTS "IX_Feedbacks_Status" ON "Feedbacks" ("Status");""",
         ];
         foreach (var s in sql) await db.Database.ExecuteSqlRawAsync(s);
     }

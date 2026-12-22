@@ -37,7 +37,8 @@ Tarayıcıda: http://localhost:5080
 - 🇹🇷 **Anlam** (🪙10): bir kelimenin Türkçesini gösterir.
 - 💡 **Harf** (🪙25): bir kelimenin sıradaki harfini açar ve ilgili karoyu parlatır.
 - 15 sn ilerleme yoksa ipucu butonu yanıp söner; **25 sn** ilerleme yoksa **ücretsiz** otomatik ipucu gelir, sonra her 20 sn'de bir tekrarlanır.
-- İlk 3 bölümde Türkçe anlamlar baştan açıktır (ısınma).
+- İlk 3 bölümde Türkçe anlamlar baştan açıktır (ısınma). Sonra **yeni** kelimelerin Türkçesi baştan görünür, tekrar kelimelerininki gizlidir (KEL-79; ayar: `hint.showNewMeaning`, varsayılan 1–70. bölümler).
+- Tekrar kelimesini ipucusuz bulan oyuncu kelime başına +20 "Hatırladın! 💪" bonusu alır (`score.recallBonus`); sunucu hesaplar.
 
 ## Aralıklı tekrar (zorlandığın kelimeler daha sık gelir)
 - Her kelime için Leitner kutusu tutulur (`LearnedWord.Box`, 0–5).
@@ -64,7 +65,7 @@ Tarayıcıda: http://localhost:5080
 ## Zorluk artışı
 | Bölüm | Aşama | Kelime karışımı | Kelime sayısı |
 |---|---|---|---|
-| 1–20 | 🌱 A1 · Başlangıç | %100 A1 | 3–4 |
+| 1–20 | 🌱 A1 · Başlangıç | %100 A1 | 3–4 (4. bölümden sonra 4) |
 | 21–40 | 🌿 A1–A2 · Temel | %65 A1, %35 A2 | 4–5 |
 | 41–70 | 🏙️ A2–B1 · Günlük Hayat | %25 A1, %50 A2, %25 B1 | 5–6 |
 | 71–85 | 📝 B1 · DTZ Hazırlık | %10 A1, %30 A2, %50 B1, %10 B2 | 6 |
@@ -120,7 +121,8 @@ Kelimeler 2–15 harf, boşluksuz ve tiresiz olmalı (daha uzunları atlanır).
 
 ## Hesap ve giriş
 
-- Adın **bir kez** sorulur. Sunucu cihaza gizli bir anahtar (token) verir, tarayıcı bunu hatırlar; sayfa yenilense de haritaya dönülse de tekrar isim sorulmaz.
+- **Hemen oyna (KEL-78):** tek dokunuşla misafir hesap (`Oyuncu1234`) açılır ve 1. bölüm başlar. İsim 3. bölümden sonra sorulur ("Sonra" denirse 5 bölüm sonra yeniden) ya da Hesabım'dan verilir. Misafirler skor tablosunda görünmez; hiç bölüm bitirmeyen misafir hesap 30 gün sonra gece görevinde silinir. İsim doluysa üç boş isim önerilir.
+- "Kendi adımla başla" seçilirse ad **bir kez** sorulur. Sunucu cihaza gizli bir anahtar (token) verir, tarayıcı bunu hatırlar; sayfa yenilense de haritaya dönülse de tekrar isim sorulmaz.
 - İsimler benzersizdir (büyük/küçük harf ve boşluk fark etmez). Başkasının adını yazmak o hesaba **girmez**: "Bu isim kullanılıyor" der.
 - Kayıtta bir **kurtarma kodu** (`KELI-XXXX-XXXX-XXXX`) gösterilir. Başka cihazda veya tarayıcı verisi silinince giriş ekranındaki "🔑 Hesabım var" ile bu kodla girilir. Kod 👤 Hesabım sayfasında da görünür, istenirse yenisi üretilir (eskisi geçersiz olur).
 - 👤 Hesabım: ad değiştirme, puan/altın/bölüm/yıldız, seviyeye göre öğrenilen kelimeler, katılma ve son oynama tarihi, sözlük, kurtarma kodu, çıkış (onaylı; sadece o cihazdan çıkar).
@@ -132,12 +134,13 @@ Oyuncuya ait uçlar `Authorization: Bearer <token>` ister, yoksa `401` döner.
 
 | Metot | Yol | Açıklama |
 |---|---|---|
-| POST | /api/players | `{name}` yeni oyuncu → `{token, recoveryCode, player}`; isim alınmışsa `409` |
+| POST | /api/players | `{name}` yeni oyuncu → `{token, recoveryCode, player}`; isim alınmışsa `409` + `suggestions` (3 boş isim) |
+| POST | /api/players/guest | isimsiz başla (misafir) → `{token, recoveryCode, player}` |
 | POST | /api/players/recover | `{code}` kurtarma koduyla giriş → `{token, player}` |
 | POST | /api/players/claim | `{playerId}` eski sürümden geçiş (hesabın hiç anahtarı yoksa, bir kez) |
 | GET | /api/players/me | oyuncu, yıldızlar, açık bölüm |
 | GET | /api/players/me/account | Hesabım özeti |
-| PUT | /api/players/me/name | `{name}` ad değiştir |
+| PUT | /api/players/me/name | `{name}` ad değiştir; misafir hesabı isimli yapar, dolu isimde `409` + `suggestions` |
 | POST | /api/players/me/recovery | yeni kurtarma kodu |
 | POST | /api/players/me/logout | bu cihazın anahtarını sil |
 | GET | /api/players/me/words | öğrenilen kelimeler |
@@ -146,7 +149,8 @@ Oyuncuya ait uçlar `Authorization: Bearer <token>` ister, yoksa `401` döner.
 | POST | /api/players/me/quiz | `{level}` artikel bonus turunu başlat → `{quizId, words:[{id, german, turkish}]}` (artikel dönmez) |
 | POST | /api/players/me/quiz/{id}/answer | `{wordId, article}` → `{ok, article, finished, correct, total, coins, points}` |
 | GET | /api/levels/{n} | bölüm üret (kilitli bölüm → `400`) |
-| POST | /api/levels/{n}/complete | bölüm sonucu kaydet; cevapta `daily` (seri ve hedef) ve `quiz` (bonus tur var mı) |
+| POST | /api/levels/{n}/complete | bölüm sonucu kaydet; cevapta `daily` (seri ve hedef) ve `quiz` (bonus tur var mı). Aynı sonuç ikinci kez gelirse `409` + `{saved, stars, score}`, puan bir kez yazılır (KEL-77) |
+| POST | /api/feedback | `{text, screen, platform}` geri bildirim (5–1000 karakter, oyuncu başına günde 5) → `{code: "MSJ-12"}` (KEL-75) |
 | GET | /api/leaderboard?period=all\|week&take=50 | skor tablosu (**sadece giriş yapmış oyuncuya**, oturumsuz 401; KEL-74): `{rank, name, score, level, cefr, learnedCount, stars}`; id, anahtar ve altın dönmez |
 | GET | /api/leaderboard/me?period=all\|week | oyuncunun kendi sırası (puanı yoksa `rank: null`) |
 | GET | /api/version | `{version, commit, buildDate}` |
@@ -162,6 +166,14 @@ Puan istemciden gelmez, sunucuda hesaplanır:
 - Altınla alınan ipuçlarını sunucu oturuma sayar (`/players/me/spend` + `sessionId`); yıldız bu sayıya göre verilir.
 - Her oturum **bir kez** tamamlanır (ikinci deneme 409). Başka oyuncunun veya başka bölümün oturumu kullanılamaz. Oturumlar istatistik için 180 gün saklanır (KEL-56).
 - Eski istemci (`sessionId` yok) "Oyun güncellendi, sayfayı yenile" mesajı alır.
+
+## Bağlantı koparsa (KEL-77)
+
+Bölüm sonucu önce cihaza (`localStorage: ko-pending`), sonra sunucuya yazılır. Bağlantı yoksa bölüm sonu penceresinde "Bağlantı koptu, sonucun saklandı" ve 🔄 **Tekrar dene** çıkar; internet gelince ya da uygulama yeniden açılınca sonuç kendiliğinden gönderilir.
+
+## Geri bildirim (KEL-75)
+
+Haritadaki 💬 **Fikrini yaz** ya da Ayarlar'daki düğme: tek metin kutusu. Misafirler de yazabilir. Mesaj `Feedbacks` tablosuna `MSJ-<no>` koduyla, bulunulan ekran, bölüm, uygulama sürümü ve platformla kaydedilir; IP saklanmaz, 12 ay sonra ya da oyuncu silinince silinir. Panelde görüntüleme KEL-92'de gelecek.
 
 ## İstatistik (KEL-56)
 
@@ -354,10 +366,12 @@ Sadece bir içe aktarmayı geri almak için yedek gerekmez: **İçe aktar → Y�
 | Otomatik ipucu | 25 sn | Bu kadar süre ilerleme olmazsa ücretsiz ipucu |
 | Otomatik ipucu tekrarı | 20 sn | Sonraki ücretsiz ipuçları arası |
 | Bölüm bonusu | 50 + 10 × bölüm | Bölüm bitince verilen puan |
+| Yeni kelimenin Türkçesi | A1 ve A2 bölümleri | Baştan gösterilsin mi: Kapalı / A1 ve A2 bölümleri (1–70) / Bütün bölümler (KEL-79) |
+| Hatırlama bonusu | 20 | Tekrar kelimesini ipucusuz bulunca verilen puan |
 | En yüksek hız bonusu | 120 | Hız bonusu = bu değer − saniye (en az 0) |
 | İlk bölümlerde en uzun kelime | 4 | En uzun kelime = bu değer + (zorluk bölümü+1)/2 harf (1. bölümde 5), en fazla 15; zorluk bölümü A1/A2'de bölüm numarasının yarısı gibi artar |
-| Toplam harf sınırı | 30 | Bir bölümdeki tüm kelimelerin harf toplamı (12 + bölüm no'yu geçmez) |
-| Kelime sayısı | `6:3; 24:4; 60:5; *:6` | "bölüm no'ya kadar: kelime sayısı"; `*` = geri kalan |
+| Toplam harf sınırı | 30 | Bir bölümdeki tüm kelimelerin harf toplamı (12 + zorluk bölümü; kelime sayısı × 4 sığmıyorsa o kadar). 30'un üstünde küçük telefonlarda karolar sığmayabilir |
+| Kelime sayısı | `3:3; 24:4; 60:5; *:6` | "bölüm no'ya kadar: kelime sayısı"; `*` = geri kalan |
 | Seviye karışımı | `20:A1=100; 40:A1=65,A2=35; 70:A1=25,A2=50,B1=25; 85:A1=10,A2=30,B1=50,B2=10; 105:A2=20,B1=50,B2=30; *:A2=15,B1=40,B2=45` | Bölüm aralığına göre seviye yüzdeleri; her aralığın toplamı 100 olmalı |
 | Günlük hedef: bölüm | 3 | Günlük ödül için bitirilecek bölüm sayısı |
 | Günlük hedef: kelime | 15 | …ya da bulunacak kelime sayısı (hangisi önce olursa) |

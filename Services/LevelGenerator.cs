@@ -6,7 +6,7 @@ namespace KelimeOyunu.Services;
 
 public record TileDto(int Id, string Letter, int Points);
 public record LevelWordDto(int Id, string Cefr, string? Article, string German, string Turkish, string Type,
-                           string[] Letters, bool IsReview, bool IsHard);
+                           string[] Letters, bool IsReview, bool IsHard, bool ShowMeaning);
 public record LevelDto(int Level, string Stage, int ThemeIndex, bool ShowClues,
                        Dictionary<string, int> Mix, List<LevelWordDto> Words, List<TileDto> Tiles,
                        string? SessionId = null);
@@ -77,14 +77,28 @@ public class LevelGenerator(GameDbContext db, GameSettings settings)
 
     public static int WordCountFor(int level) => level switch
     {
-        <= 6 => 3,
+        <= 3 => 3,
         <= 24 => 4,
         <= 60 => 5,
         _ => 6
     };
 
     public static int MaxWordLength(int level) => Math.Min(4 + (DifficultyLevel(level) + 1) / 2, 15);
-    public static int MaxTotalLetters(int level) => Math.Min(12 + DifficultyLevel(level), 30);
+    public static int MaxTotalLetters(int level) => LetterBudget(level, WordCountFor(level), 36);
+
+    /// <summary>Bölümdeki en fazla harf. Kelime başına en az 4 harf ayrılır, böylece ayardaki kelime sayısı sığar (KEL-80).</summary>
+    public static int LetterBudget(int level, int wordCount, int max) =>
+        Math.Min(Math.Max(12 + DifficultyLevel(level), wordCount * 4), max);
+
+    /// <summary>
+    /// KEL-80: sıradaki kelimenin en fazla uzunluğu. Sonraki her kelime için kısa bir kelimelik yer (4 harf, yetmezse 3) ayrılır;
+    /// uzun kelimeler harf bütçesini bitirip bölümü eksik kelimeyle bırakamaz.
+    /// </summary>
+    public static int LengthCap(int remainingLetters, int remainingWords)
+    {
+        var reserve = remainingLetters >= remainingWords * 4 ? 4 : 3;
+        return remainingLetters - (remainingWords - 1) * reserve;
+    }
 
     public async Task<LevelDto> GenerateAsync(int level, int? playerId)
     {
@@ -107,7 +121,7 @@ public class LevelGenerator(GameDbContext db, GameSettings settings)
         var usedKeys = new HashSet<string>();   // "essen" ve "Essen" aynı bölümde olmasın
         var totalLetters = 0;
         bool Fits(Word w) => !usedKeys.Contains(w.German.ToUpperInvariant())
-                             && totalLetters + w.German.Length <= maxTotal;
+                             && w.German.Length <= LengthCap(maxTotal - totalLetters, wordCount - chosen.Count);
         void Take(Word w) { chosen.Add(w); usedKeys.Add(w.German.ToUpperInvariant()); totalLetters += w.German.Length; }
 
         // 1) Aralıklı tekrar: zamanı gelen kelimeler (önce zorlanılanlar). Seviye karışımından bağımsız:
@@ -133,7 +147,8 @@ public class LevelGenerator(GameDbContext db, GameSettings settings)
         foreach (var (cefr, pct) in mix.OrderBy(k => k.Key))
             plan.AddRange(Enumerable.Repeat(cefr, (int)Math.Round(wordCount * pct / 100.0)));
         while (plan.Count < wordCount) plan.Add(mix.MaxBy(k => k.Value).Key);
-        plan = plan.Take(wordCount - chosen.Count).OrderBy(_ => rng.Next()).ToList();
+        // Önce zor seviyeler: B1/B2'de kısa kelime az, bütçe daralınca yeri kısa A1/A2 kelimeleri doldurur (KEL-80)
+        plan = plan.Take(wordCount).OrderBy(_ => rng.Next()).Take(wordCount - chosen.Count).OrderByDescending(c => c).ToList();
 
         foreach (var cefr in plan)
         {
@@ -157,11 +172,12 @@ public class LevelGenerator(GameDbContext db, GameSettings settings)
 
         var words = chosen.Select(w => new LevelWordDto(w.Id, w.Cefr, w.Article, w.German, w.Turkish, w.Type,
                                                          ToLetters(w.German), learned.ContainsKey(w.Id),
-                                                         learned.TryGetValue(w.Id, out var lw) && lw.Box == 0)).ToList();
+                                                         learned.TryGetValue(w.Id, out var lw) && lw.Box == 0,
+                                                         settings.ShowsMeaning(level, !learned.ContainsKey(w.Id)))).ToList();
 
         var letters = words.SelectMany(w => w.Letters).OrderBy(_ => rng.Next()).ToList();
         var tiles = letters.Select((l, i) => new TileDto(i, l, PointsFor(l))).ToList();
 
-        return new LevelDto(level, StageName(level), (level - 1) % 8, level <= 3, mix, words, tiles);
+        return new LevelDto(level, StageName(level), (level - 1) % 8, words.All(w => w.ShowMeaning), mix, words, tiles);
     }
 }

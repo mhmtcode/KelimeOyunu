@@ -12,9 +12,14 @@ namespace KelimeOyunu.Services;
 /// </summary>
 public sealed class GameSettings(IServiceScopeFactory scopes)
 {
-    public enum Kind { Int, Text, Mix, Counts, Bool, Lines }
+    public enum Kind { Int, Text, Mix, Counts, Bool, Lines, Choice }
 
-    public sealed record Def(string Key, string Group, string Label, Kind Kind, string Default, int Min = 0, int Max = 0, string Help = "");
+    public sealed record Def(string Key, string Group, string Label, Kind Kind, string Default, int Min = 0, int Max = 0, string Help = "", string Options = "")
+    {
+        /// <summary>Choice türünün seçenekleri: "değer=etiket|değer=etiket".</summary>
+        public IEnumerable<(string Value, string Label)> OptionList =>
+            Options.Split('|', StringSplitOptions.RemoveEmptyEntries).Select(o => o.Split('=', 2)).Select(p => (p[0], p[1]));
+    }
 
     public static readonly Def[] Defs =
     [
@@ -23,17 +28,21 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         new("hint.letterCost", "Ekonomi", "Harf ipucu fiyatı (altın)", Kind.Int, "25", 0, 500),
         new("hint.autoSeconds", "İpucu", "Otomatik ipucu (sn)", Kind.Int, "25", 5, 300, "Oyuncu bu kadar saniye ilerleyemezse ücretsiz ipucu gelir."),
         new("hint.autoRepeatSeconds", "İpucu", "Sonraki otomatik ipuçları (sn)", Kind.Int, "20", 5, 300),
+        new("hint.showNewMeaning", "İpucu", "Yeni kelimenin Türkçesi baştan görünsün", Kind.Choice, "a1a2",
+            Help: "Oyuncunun ilk kez gördüğü kelimede Türkçe anlam bölüm açılınca yazar. Tekrar gelen kelimede gizli kalır. Kapalıyken sadece ilk 3 bölümde görünür.",
+            Options: "off=Kapalı|a1a2=A1 ve A2 bölümleri (1–70)|all=Bütün bölümler"),
+        new("score.recallBonus", "Puan", "Hatırlama bonusu", Kind.Int, "20", 0, 500, "Anlamı gizli gelen tekrar kelimesini ipucusuz bulunca verilen ek puan (kelime başına)."),
         new("score.levelBonusBase", "Puan", "Bölüm bonusu (sabit)", Kind.Int, "50", 0, 1000, "Bölüm bonusu = sabit + bölüm × katsayı"),
         new("score.levelBonusPerLevel", "Puan", "Bölüm bonusu (bölüm başına)", Kind.Int, "10", 0, 100),
         new("score.speedBonusMax", "Puan", "En yüksek hız bonusu", Kind.Int, "120", 0, 600, "Hız bonusu = bu değer − saniye (en az 0)"),
         new("level.mix", "Bölüm", "Seviye karışımı", Kind.Mix,
             "20:A1=100; 40:A1=65,A2=35; 70:A1=25,A2=50,B1=25; 85:A1=10,A2=30,B1=50,B2=10; 105:A2=20,B1=50,B2=30; *:A2=15,B1=40,B2=45",
             Help: "\"20:A1=100\" = 20. bölüme kadar %100 A1. Son aralık * ile biter, her aralığın toplamı 100."),
-        new("level.wordCount", "Bölüm", "Bölüm başına kelime sayısı", Kind.Counts, "6:3; 24:4; 60:5; *:6", 2, 8,
+        new("level.wordCount", "Bölüm", "Bölüm başına kelime sayısı", Kind.Counts, "3:3; 24:4; 60:5; *:6", 2, 8,
             "\"24:4\" = 24. bölüme kadar 4 kelime. Son aralık * ile biter (2–8 kelime)."),
         new("level.wordLengthStart", "Bölüm", "İlk bölümlerde en uzun kelime (harf)", Kind.Int, "4", 3, 10,
             "En uzun kelime = bu değer + (zorluk bölümü+1)/2, en fazla 15. Zorluk bölümü: A1/A2 aşamalarında bölüm numarasının yarısı gibi yavaş artar."),
-        new("level.totalLettersMax", "Bölüm", "Bölümdeki en fazla harf", Kind.Int, "30", 12, 40, "Ekrandaki karo sayısının üst sınırı."),
+        new("level.totalLettersMax", "Bölüm", "Bölümdeki en fazla harf", Kind.Int, "30", 12, 40, "Ekrandaki karo sayısının üst sınırı. 30'un altında 6 kelimelik bölümler eksik kalabilir, üstünde küçük telefonlarda karolar ekrana sığmayabilir."),
         new("daily.levels", "Günlük hedef", "Günlük hedef: bölüm", Kind.Int, "3", 1, 20, "Günlük ödül: bu kadar bölüm bitirmek ya da aşağıdaki kadar kelime bulmak (hangisi önce olursa)."),
         new("daily.words", "Günlük hedef", "Günlük hedef: kelime", Kind.Int, "15", 1, 200, "Günlük ödül için bir günde bulunacak kelime sayısı (bölüm hedefinin alternatifi)."),
         new("daily.reward", "Günlük hedef", "Günlük ödül (altın)", Kind.Int, "30", 0, 1000),
@@ -117,6 +126,8 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
                 return null;
             case Kind.Bool:
                 return value is "0" or "1" ? null : "Açık (1) ya da kapalı (0) olmalı.";
+            case Kind.Choice:
+                return d.OptionList.Any(o => o.Value == value) ? null : "Listeden bir seçenek seç.";
             case Kind.Text or Kind.Lines:
                 if (value.Length > d.Max) return $"En fazla {d.Max} karakter.";
                 if (value.Length == 0) return null;
@@ -160,8 +171,16 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
     public Dictionary<string, int> MixFor(int level) => Pick(ParseMix(Get("level.mix")), level);
     public int WordCountFor(int level) => Pick(ParseCounts(Get("level.wordCount"), 2, 8), level);
     public int MaxWordLength(int level) => Math.Min(Int("level.wordLengthStart") + (LevelGenerator.DifficultyLevel(level) + 1) / 2, 15);
-    public int MaxTotalLetters(int level) => Math.Min(12 + LevelGenerator.DifficultyLevel(level), Int("level.totalLettersMax"));
-    public ScoreRules ScoreRules => new(Int("score.levelBonusBase"), Int("score.levelBonusPerLevel"), Int("score.speedBonusMax"));
+    public int MaxTotalLetters(int level) => LevelGenerator.LetterBudget(level, WordCountFor(level), Int("level.totalLettersMax"));
+
+    /// <summary>KEL-79: bu bölümde kelimenin Türkçesi baştan görünür mü? Yeni kelimede ayara göre, tekrar kelimesinde hayır.</summary>
+    public bool ShowsMeaning(int level, bool isNew) => Get("hint.showNewMeaning") switch
+    {
+        "all" => isNew,
+        "a1a2" => isNew && LevelGenerator.CefrOf(level) is ("A1" or "A2"),
+        _ => level <= 3,
+    };
+    public ScoreRules ScoreRules => new(Int("score.levelBonusBase"), Int("score.levelBonusPerLevel"), Int("score.speedBonusMax"), Int("score.recallBonus"));
 
     private static T Pick<T>(List<(int Upto, T Value)> ranges, int level) =>
         ranges.First(r => level <= r.Upto).Value;
@@ -220,4 +239,4 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
     }
 }
 
-public record ScoreRules(int LevelBonusBase = 50, int LevelBonusPerLevel = 10, int SpeedBonusMax = 120);
+public record ScoreRules(int LevelBonusBase = 50, int LevelBonusPerLevel = 10, int SpeedBonusMax = 120, int RecallBonus = 20);

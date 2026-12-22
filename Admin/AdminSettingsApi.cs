@@ -35,6 +35,7 @@ public static class AdminSettingsApi
         api.MapGet("/settings", (GameSettings s) => Results.Ok(GameSettings.Defs.Select(d => new
         {
             d.Key, d.Group, d.Label, kind = d.Kind.ToString().ToLowerInvariant(), d.Default, d.Min, d.Max, d.Help,
+            options = d.OptionList.Select(o => new { value = o.Value, label = o.Label }),
             value = s.Get(d.Key), isDefault = s.IsDefault(d.Key),
         })));
 

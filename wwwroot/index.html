@@ -55,18 +55,26 @@
       <div class="logo-sub" aria-hidden="true">FINDE</div>
     </div>
     <h1 class="tagline">Wordfinde: Almanca kelime oyunu · oynayarak öğren · A1 → B2 · DTZ</h1>
-    <form id="login-form" class="card login-card">
+    <!-- KEL-78: tek dokunuşla oyna; isim birkaç bölüm sonra sorulur -->
+    <div id="start-card" class="card login-card">
+      <button class="btn big primary" id="btn-guest" type="button">Hemen oyna ▶</button>
+      <small class="login-hint">Kayıt gerekmez, ilk bölüm hemen başlar.</small>
+      <button class="link-btn" id="btn-show-name" type="button">✏️ Kendi adımla başla</button>
+      <button class="link-btn" id="btn-show-recover" type="button">🔑 Hesabım var: kurtarma koduyla gir</button>
+    </div>
+    <form id="login-form" class="card login-card hidden">
       <label for="name">Adın</label>
       <input id="name" maxlength="20" autocomplete="nickname" placeholder="ör. Mehmet" required>
       <small class="login-hint">Adın sadece bir kez sorulur, bu cihaz seni hatırlar.</small>
+      <div class="name-suggest hidden" id="login-suggest"></div>
       <button class="btn big primary" type="submit">Oyna ▶</button>
-      <button class="link-btn" id="btn-show-recover" type="button">🔑 Hesabım var: kurtarma koduyla gir</button>
+      <button class="link-btn" data-start type="button">← Geri</button>
     </form>
     <form id="recover-form" class="card login-card hidden">
       <label for="recover-code">Kurtarma kodun</label>
       <input id="recover-code" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KELI-XXXX-XXXX-XXXX" required>
       <button class="btn big primary" type="submit">Hesabıma gir ▶</button>
-      <button class="link-btn" id="btn-show-new" type="button">← Yeni oyuncuyum</button>
+      <button class="link-btn" data-start type="button">← Yeni oyuncuyum</button>
     </form>
     <button class="btn install-btn hidden" type="button">📲 Uygulama olarak yükle</button>
     <p class="login-teaser">🏆 Skor tablosunu görmek için oyuna gir.</p>
@@ -75,7 +83,7 @@
       <h2 id="about-title">Nasıl bir oyun?</h2>
       <p>Wordfinde, Almanca öğrenen Türkçe konuşanlar için ücretsiz bir kelime oyunu. Harf karolarını parmağınla birleştirip Almanca kelimeleri bulursun. Her kelimeden sonra <b>artikeliyle</b> (<span class="a-der">der</span>, <span class="a-die">die</span>, <span class="a-das">das</span>) Almancası ve Türkçe anlamı ekrana gelir.</p>
       <ul>
-        <li>1600'den fazla kelime: <b>A1, A2, B1 ve B2</b> seviyeleri, DTZ sınavı ve günlük hayat konuları (iş, ev, resmi daireler, sağlık, alışveriş)</li>
+        <li>3600'den fazla kelime: <b>A1, A2, B1 ve B2</b> seviyeleri, DTZ sınavı ve günlük hayat konuları (iş, ev, resmi daireler, sağlık, alışveriş)</li>
         <li>Kolay A1 kelimelerle başlar, bölümler ilerledikçe zorlaşır</li>
         <li>Zorlandığın kelimeler aralıklı tekrar ile daha sık karşına çıkar</li>
         <li>Takılırsan ipucu al, kelimeleri sesli dinle</li>
@@ -83,7 +91,7 @@
       <h2>DTZ B1 sınavına hazırlık</h2>
       <p>Deutsch-Test für Zuwanderer (DTZ) için gereken A1–B1 kelimelerini ve B2'ye geçiş kelimelerini oynayarak tekrar edebilirsin. Her kelime <b>der, die, das</b> artikeliyle gelir, bu yüzden artikelleri ezberlemek yerine kelimeyle birlikte öğrenirsin.</p>
       <h2>Nasıl başlarım?</h2>
-      <p>Adını yaz ve oyna: kayıt, e-posta veya indirme gerekmez. Telefonda tarayıcıdan ana ekranına ekleyip uygulama gibi açabilirsin.</p>
+      <p>"Hemen oyna"ya dokun, ilk bölüm açılır: kayıt, e-posta veya indirme gerekmez. Telefonda tarayıcıdan ana ekranına ekleyip uygulama gibi açabilirsin.</p>
     </section>
     <nav class="legal-links" aria-label="Rechtliches"><a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a></nav>
     <p class="app-version">v{{appver}}</p>
@@ -103,6 +111,7 @@
       <button class="btn primary" id="btn-continue">Devam et ▶</button>
       <button class="btn" id="btn-dict">📖 Sözlüğüm (<span id="learned-count">0</span>)</button>
       <button class="btn" id="btn-lb">🏆 Skorlar</button>
+      <button class="btn" id="btn-feedback" type="button">💬 Fikrini yaz</button>
       <button class="btn install-btn hidden" type="button">📲 Yükle</button>
     </div>
     <!-- Günlük seri ve hedef (KEL-18) -->
@@ -168,6 +177,8 @@
           <input id="acc-name" maxlength="20" autocomplete="nickname" required>
           <button class="btn small primary" type="submit">Kaydet</button>
         </div>
+        <div class="name-suggest hidden" id="acc-suggest"></div>
+        <p class="muted hidden" id="acc-guest">Şu an misafirsin. Kendi adını kaydedince skor tablosunda görünürsün.</p>
       </form>
 
       <div class="acc-stats">
@@ -244,6 +255,7 @@
   <div class="wp-cefr" id="wp-cefr">A1</div>
   <div class="wp-german"><span id="wp-article" class="art"></span> <span id="wp-word"></span></div>
   <div class="wp-turkish" id="wp-turkish"></div>
+  <div class="wp-recall" id="wp-recall"></div>
   <div class="wp-points" id="wp-points"></div>
 </div>
 
@@ -251,9 +263,16 @@
 <div id="level-done" class="overlay hidden">
   <div class="card done-card">
     <h2>Harika! 🎉</h2>
+    <!-- KEL-77: sonuç gönderilemediyse -->
+    <div id="done-offline" class="done-offline hidden" role="alert">
+      <b>📡 Bağlantı koptu, sonucun saklandı.</b>
+      <span id="done-offline-text">İnternet gelince puanın kendiliğinden kaydedilir.</span>
+      <button class="btn primary" id="btn-retry" type="button">🔄 Tekrar dene</button>
+    </div>
     <div class="stars" id="done-stars"></div>
-    <div class="done-score">
+    <div class="done-score" id="done-score">
       <div><span>Kelime puanı</span><b id="d-words">0</b></div>
+      <div id="d-recall-row" class="hidden"><span>💪 Hatırlama bonusu</span><b id="d-recall">0</b></div>
       <div><span>Bölüm bonusu</span><b id="d-bonus">0</b></div>
       <div><span>Hız bonusu</span><b id="d-speed">0</b></div>
       <div class="total"><span>Toplam</span><b id="d-total">0</b></div>
@@ -313,6 +332,40 @@
   </div>
 </div>
 
+<!-- KEL-78: misafir oyuncu birkaç bölüm sonra adını seçer -->
+<div id="name-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="nd-title">
+  <form class="card ios-card" id="nd-form">
+    <h2 id="nd-title">💾 İlerlemeni kaydet</h2>
+    <p>Güzel gidiyorsun! Bir isim seç: skor tablosuna gir ve hesabını kaybetme.</p>
+    <input id="nd-name" class="text-input" maxlength="20" autocomplete="nickname" placeholder="Adın, ör. Mehmet" aria-label="Adın" required>
+    <p class="field-err hidden" id="nd-err" role="alert"></p>
+    <div class="name-suggest hidden" id="nd-suggest"></div>
+    <div class="code-actions">
+      <button class="btn" id="btn-nd-later" type="button">Sonra</button>
+      <button class="btn primary" type="submit">Kaydet ▶</button>
+    </div>
+  </form>
+</div>
+
+<!-- KEL-75: tek kutulu geri bildirim -->
+<div id="feedback-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+  <form class="card ios-card" id="fb-form">
+    <h2 id="fb-title">💬 Fikrini yaz</h2>
+    <textarea id="fb-text" class="text-input" rows="5" maxlength="1000" placeholder="Buraya yaz…" aria-labelledby="fb-title" aria-describedby="fb-note" required></textarea>
+    <p class="muted" id="fb-note">Hata, öneri, yanlış kelime, ne istersen yaz. Kişisel bilgi yazma. <a href="/datenschutz" target="_blank" rel="noopener">Datenschutz</a></p>
+    <p class="field-err hidden" id="fb-err" role="alert"></p>
+    <div class="code-actions">
+      <button class="btn" id="btn-fb-cancel" type="button">Vazgeç</button>
+      <button class="btn primary" id="btn-fb-send" type="submit">Gönder ▶</button>
+    </div>
+  </form>
+  <div class="card ios-card hidden" id="fb-done">
+    <h2>Teşekkürler! 🙏</h2>
+    <p>Mesajın ulaştı. Kodu: <b id="fb-code"></b></p>
+    <div class="code-actions"><button class="btn primary" id="btn-fb-ok" type="button">Tamam</button></div>
+  </div>
+</div>
+
 <!-- Ayarlar (KEL-43) -->
 <div id="settings-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
   <div class="card ios-card settings-card">
@@ -333,6 +386,7 @@
       </div>
     </div>
     <button class="btn" id="btn-sound-test" type="button">🔈 Sesi test et</button>
+    <button class="btn" id="btn-set-feedback" type="button">💬 Fikrini yaz</button>
     <div class="set-row hidden" id="set-privacy">
       <span><b>🍪 Çerez tercihleri</b><small>Reklam çerezlerine verdiğin izni değiştir</small></span>
       <button class="btn small" id="btn-privacy" type="button">Değiştir</button>
@@ -348,7 +402,7 @@
 <div id="logout-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="logout-title">
   <div class="card ios-card">
     <h2 id="logout-title">Çıkış yapılsın mı?</h2>
-    <p>Kurtarma kodunu kaydettin mi? Kod olmadan bu hesaba tekrar giremezsin.</p>
+    <p id="logout-text">Kurtarma kodunu kaydettin mi? Kod olmadan bu hesaba tekrar giremezsin.</p>
     <div class="code-box small" id="logout-code"></div>
     <div class="code-actions">
       <button class="btn" id="btn-logout-cancel" type="button">Vazgeç</button>

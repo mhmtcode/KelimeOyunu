@@ -50,6 +50,8 @@ public class Player
     public string Status { get; set; } = PlayerStatus.Active;
     /// <summary>KEL-59: oyuncu oynar ama skor tablosunda görünmez.</summary>
     public bool HiddenFromLeaderboard { get; set; }
+    /// <summary>KEL-78: "Hemen oyna" ile açılan, henüz isim seçilmemiş hesap. Skor tablosunda görünmez.</summary>
+    public bool IsGuest { get; set; }
 
     // KEL-18: günlük seri (gün, Stats:TimeZone saat dilimine göre)
     /// <summary>Art arda bölüm bitirilen gün sayısı (en son <see cref="LastStreakDate"/>).</summary>
@@ -254,4 +256,30 @@ public class ArticleQuiz
     public int PointsEarned { get; set; }
     public DateTime StartedAt { get; set; } = DateTime.UtcNow;
     public DateTime? CompletedAt { get; set; }
+}
+
+/// <summary>KEL-75: oyuncunun tek kutuya yazdığı mesaj. Takip kodu <see cref="Code"/> (MSJ-12). IP ve cihaz kimliği saklanmaz.</summary>
+public class Feedback
+{
+    public int Id { get; set; }
+    public int PlayerId { get; set; }
+    public string Text { get; set; } = "";
+    public string AppVersion { get; set; } = "";
+    /// <summary>Mesaj yazılırken oyuncunun açık olan son bölümü.</summary>
+    public int LevelNo { get; set; }
+    public string? Screen { get; set; }              // map / game / account …
+    public string? Platform { get; set; }            // android / ios / desktop
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public string Status { get; set; } = FeedbackStatus.New;
+    /// <summary>Bağlandığı iyileştirme önerisi, IY-n (KEL-92).</summary>
+    public int? ImprovementId { get; set; }
+
+    public string Code => $"MSJ-{Id}";
+}
+
+public static class FeedbackStatus
+{
+    public const string New = "new";
+    public const string Processed = "processed";
+    public const string Junk = "junk";
 }

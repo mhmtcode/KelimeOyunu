@@ -21,6 +21,7 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
     public DbSet<IgnoredGuess> IgnoredGuesses => Set<IgnoredGuess>();
     public DbSet<DailyProgress> DailyProgress => Set<DailyProgress>();
     public DbSet<ArticleQuiz> ArticleQuizzes => Set<ArticleQuiz>();
+    public DbSet<Feedback> Feedbacks => Set<Feedback>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -64,5 +65,10 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
         b.Entity<ArticleQuiz>().HasKey(x => x.Id);
         b.Entity<ArticleQuiz>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ArticleQuiz>().HasIndex(x => new { x.PlayerId, x.LevelNo }).IsUnique();
+        // Geri bildirim (KEL-75)
+        b.Entity<Feedback>().Ignore(x => x.Code);
+        b.Entity<Feedback>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Feedback>().HasIndex(x => new { x.PlayerId, x.CreatedAt });
+        b.Entity<Feedback>().HasIndex(x => x.Status);
     }
 }

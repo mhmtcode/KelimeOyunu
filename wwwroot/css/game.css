@@ -288,7 +288,7 @@ body.theme-7 { --bg1: #30cfd0; --bg2: #330867; }
   position: fixed; left: 50%; top: calc(70px + env(safe-area-inset-top)); transform: translateX(-50%);
   background: #fff; color: var(--ink); padding: 12px 20px; border-radius: 16px;
   font-weight: 800; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); z-index: 60;
-  transition: opacity 0.3s; max-width: 92vw; text-align: center; pointer-events: none;
+  transition: opacity 0.3s; width: max-content; max-width: 92vw; text-align: center; pointer-events: none;
 }
 .toast.hidden { opacity: 0; pointer-events: none; }
 #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 45; overflow: hidden; }
@@ -534,12 +534,12 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
 .overlay > .card { max-height: calc(100dvh - 28px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 /* "Bölüm 40" iki satıra bölünmesin */
 .level-no { white-space: nowrap; }
-@media (max-width: 360px) {
+@media (max-width: 420px) {
   #screen-game .level-no { font-size: 17px; }
   #screen-game .stage { font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
   #screen-game .pill { padding: 5px 9px; font-size: 14px; }
 }
-@media (max-width: 340px) {
+@media (max-width: 380px) {
   #screen-game .lvl-word { display: none; }   /* çok dar ekranda sadece bölüm numarası */
 }
 /* Karıştır düğmesi 38 px görünür, dokunma alanı 48 px */
@@ -566,3 +566,20 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
 
 /* Giriş ekranında skor tablosu yerine davet (KEL-74) */
 .login-teaser { text-align: center; font-weight: 600; margin: 14px 0 0; opacity: 0.95; }
+
+/* ---------- Hemen oyna, isim önerileri, geri bildirim, bağlantı koptu (KEL-75/77/78/79) ---------- */
+.name-suggest { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 4px 0; }
+.name-suggest button { border: 0; border-radius: 99px; padding: 10px 16px; font: inherit; font-weight: 800; background: #efe6ff; color: #5a2fc0; cursor: pointer; }
+.name-suggest.hidden, .field-err.hidden, .done-offline.hidden, .done-score.hidden, .done-score .hidden, .acc-guest.hidden, #acc-guest.hidden, #start-card.hidden, #fb-form.hidden, #fb-done.hidden { display: none; }
+.text-input { width: 100%; font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 12px; border: 3px solid #eadff7; outline: none; color: var(--ink); background: #fff; resize: vertical; }
+.text-input:focus { border-color: var(--verb); }
+.field-err { color: #b3123f; font-weight: 800; margin: 6px 0 0; }
+.done-offline { display: grid; gap: 8px; justify-items: center; background: #fff4e0; border-radius: 14px; padding: 12px; margin: 6px 0; font-weight: 700; }
+.wp-recall { font-weight: 900; color: #0a7a42; margin-top: 4px; }
+.wp-recall:empty { display: none; }
+/* 1. bölüm: ilk kelimenin üzerinden geçen parmak */
+.finger { position: absolute; left: 0; top: 0; font-size: 44px; line-height: 1; z-index: 4; pointer-events: none; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.35)); }
+.finger.away { visibility: hidden; }
+.tile.guide { box-shadow: 0 5px 0 var(--tile-edge), 0 0 0 4px #ffd200; }
+.stars.hidden { display: none; }
+.done-score.only-total > div:not(.total) { display: none; }

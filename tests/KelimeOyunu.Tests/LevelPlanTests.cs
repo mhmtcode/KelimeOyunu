@@ -53,14 +53,29 @@ public class LevelPlanUnitTests
 public class LevelPlanTests(TestApp app)
 {
     [Theory]
-    [InlineData(1, 3), InlineData(6, 3), InlineData(7, 4), InlineData(24, 4), InlineData(25, 5), InlineData(60, 5), InlineData(61, 6)]
+    [InlineData(1, 3), InlineData(3, 3), InlineData(4, 4), InlineData(24, 4), InlineData(25, 5), InlineData(60, 5), InlineData(61, 6)]
     public async Task Word_counts_follow_the_new_stages(int level, int wordCount)
     {
         using var scope = app.Services.CreateScope();
         Assert.Equal(wordCount, scope.ServiceProvider.GetRequiredService<GameSettings>().WordCountFor(level));
-        // Harf sınırı yüzünden bölüm bazen bir iki kelime eksik kalabilir (eskiden de öyleydi); ama 3'ün altına inmemeli
-        var dto = await scope.ServiceProvider.GetRequiredService<LevelGenerator>().GenerateAsync(level, null);
-        Assert.InRange(dto.Words.Count, 3, wordCount);
+    }
+
+    /// <summary>KEL-80: harf sınırı kelime sayısını düşürmemeli (kelimeler.txt'in tamamıyla, her bölüm 40 kez).</summary>
+    [Theory]
+    [InlineData(1), InlineData(4), InlineData(7), InlineData(10), InlineData(25), InlineData(45), InlineData(61), InlineData(75), InlineData(90), InlineData(120), InlineData(300)]
+    public async Task Levels_reach_the_configured_word_count(int level)
+    {
+        using var scope = app.Services.CreateScope();
+        var settings = scope.ServiceProvider.GetRequiredService<GameSettings>();
+        var gen = scope.ServiceProvider.GetRequiredService<LevelGenerator>();
+        var full = 0;
+        for (var i = 0; i < 40; i++)
+        {
+            var dto = await gen.GenerateAsync(level, null);
+            Assert.True(dto.Tiles.Count <= settings.MaxTotalLetters(level));
+            if (dto.Words.Count == settings.WordCountFor(level)) full++;
+        }
+        Assert.True(full >= 38, $"bölüm {level}: 40 denemenin {full} tanesi tam");
     }
 
     [Fact]

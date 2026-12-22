@@ -156,6 +156,7 @@ api.MapGet("/config", (GameSettings s) => Results.Ok(new
 {
     hintMeaningCost = s.Int("hint.meaningCost"), hintLetterCost = s.Int("hint.letterCost"),
     autoHintSeconds = s.Int("hint.autoSeconds"), autoHintRepeatSeconds = s.Int("hint.autoRepeatSeconds"),
+    recallBonus = s.Int("score.recallBonus"),   // KEL-79
     announcement = s.Get("announcement"),
     // KEL-65: reklam ayarları (ads.txt içeriği gönderilmez)
     ads = new
@@ -183,7 +184,8 @@ api.MapPost("/players", async (LoginRequest req, GameDbContext db, GameSettings 
     if (Auth.ValidateName(req.Name, out var name) is { } err) return Results.BadRequest(err);
     var key = Auth.NameKey(name);
     if (await db.Players.AnyAsync(p => p.NameKey == key))
-        return Results.Conflict("Bu isim kullanılıyor, başka bir isim seç. Bu senin hesabınsa kurtarma kodunla gir.");
+        return Results.Conflict(new { error = "Bu isim kullanılıyor, başka bir isim seç. Bu senin hesabınsa kurtarma kodunla gir.",
+                                      suggestions = await Guests.SuggestAsync(db, name) });
 
     var code = Auth.NewRecoveryCode();
     var player = new Player { Name = name, NameKey = key, RecoveryHash = Auth.RecoveryHash(code), LastPlayedAt = DateTime.UtcNow,
@@ -192,6 +194,18 @@ api.MapPost("/players", async (LoginRequest req, GameDbContext db, GameSettings 
     var token = Auth.IssueToken(db, player);
     await db.SaveChangesAsync();
     return Results.Ok(new { token, recoveryCode = code, player = await PlayerView(db, player) });
+}).RequireRateLimiting("auth");
+
+// KEL-78: "Hemen oyna": isim sormadan misafir hesabı. İsim ve kurtarma kodu birkaç bölüm sonra istenir.
+api.MapPost("/players/guest", async (GameDbContext db, GameSettings settings) =>
+{
+    var name = await Guests.FreeNameAsync(db);
+    var player = new Player { Name = name, NameKey = Auth.NameKey(name), IsGuest = true, LastPlayedAt = DateTime.UtcNow,
+                              Coins = settings.Int("game.startCoins") };
+    db.Players.Add(player);
+    var token = Auth.IssueToken(db, player);
+    await db.SaveChangesAsync();
+    return Results.Ok(new { token, player = await PlayerView(db, player) });
 }).RequireRateLimiting("auth");
 
 // Kurtarma koduyla başka cihazdan / tarayıcı verisi silindikten sonra giriş
@@ -248,16 +262,18 @@ me.MapGet("/account", async (HttpContext ctx, GameDbContext db, DailyGoals daily
 });
 
 // İsim değiştir
-me.MapPut("/name", async (LoginRequest req, HttpContext ctx, GameDbContext db) =>
+me.MapPut("/name", async (LoginRequest req, HttpContext ctx, GameDbContext db, IMemoryCache cache) =>
 {
     if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
     if (Auth.ValidateName(req.Name, out var name) is { } err) return Results.BadRequest(err);
     var key = Auth.NameKey(name);
     if (await db.Players.AnyAsync(x => x.NameKey == key && x.Id != p.Id))
-        return Results.Conflict("Bu isim kullanılıyor, başka bir isim seç.");
+        return Results.Conflict(new { error = "Bu isim kullanılıyor, başka bir isim seç.", suggestions = await Guests.SuggestAsync(db, name) });
     p.Name = name;
     p.NameKey = key;
+    p.IsGuest = false;   // KEL-78: artık skor tablosunda görünür
     await db.SaveChangesAsync();
+    cache.Remove("lb:all"); cache.Remove("lb:week");
     return Results.Ok(await PlayerView(db, p));
 });
 
@@ -373,16 +389,27 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
         return Results.BadRequest("Oyun güncellendi. Sayfayı yenileyip bölümü tekrar oyna.");
     var session = await db.LevelSessions.FirstOrDefaultAsync(x => x.Id == req.SessionId && x.PlayerId == p.Id && x.LevelNo == level);
     if (session is null) return Results.BadRequest("Bölüm oturumu bulunamadı. Bölümü yeniden başlat.");
-    if (session.CompletedAt is not null) return Results.Conflict("Bu bölüm zaten kaydedildi.");
+    // KEL-77: cevap yolda kaybolursa oyun aynı sonucu yeniden gönderir; kayıtlı puan ve yıldız geri döner
+    if (session.CompletedAt is not null) return AlreadySaved(session);
 
     var sessionIds = session.WordIds.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToList();
     var words = await db.Words.Where(w => sessionIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id);
+    // KEL-79: anlamı gizli gelen tekrar kelimesi ipucusuz bulunduysa "Hatırladın!" bonusu
+    var known = settings.ShowsMeaning(level, isNew: false) ? []
+        : await db.LearnedWords.Where(l => l.PlayerId == p.Id && sessionIds.Contains(l.WordId)).Select(l => l.WordId).ToListAsync();
+    var recalled = (req.Results ?? []).Where(r => !r.Hinted && r.SolvedAtMs is not null).Select(r => r.WordId).Distinct().Count(known.Contains);
     var calc = ScoreCalculator.Calculate(level, sessionIds, words,
                                          req.Results?.Select(r => new WordResultInput(r.WordId, r.SolvedAtMs)).ToList(), req.Seconds,
                                          Math.Max(session.HintsUsed, req.HintsUsed),
-                                         DateTime.UtcNow - session.StartedAt, settings.ScoreRules);
+                                         DateTime.UtcNow - session.StartedAt, settings.ScoreRules, recalled);
     if (calc.Error is not null) return Results.BadRequest(calc.Error);
-    session.CompletedAt = DateTime.UtcNow;
+    // Aynı sonuç aynı anda iki kez gelirse sadece ilki işlenir (KEL-77)
+    await using var tx = await db.Database.BeginTransactionAsync();
+    var claimedAt = DateTime.UtcNow;
+    if (await db.LevelSessions.Where(x => x.Id == session.Id && x.CompletedAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.CompletedAt, claimedAt)) == 0)
+        return Results.Conflict(new { error = "Bu bölüm zaten kaydedildi.", saved = true });
+    session.CompletedAt = claimedAt;
     RecordStats(db, session, p.Id, sessionIds, req, calc);
     var (score, stars, coinsEarned, levelBonus, speedBonus, wordPoints) =
         (calc.Score, calc.Stars, calc.Coins, calc.LevelBonus, calc.SpeedBonus, calc.WordPoints);
@@ -423,11 +450,14 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
     }
     var day = await daily.OnLevelCompletedAsync(db, p, sessionIds.Distinct().Count());   // KEL-18
     await db.SaveChangesAsync();
+    await tx.CommitAsync();
     cache.Remove("lb:all"); cache.Remove("lb:week");   // skor tablosu yeni puanı hemen göstersin
     var quiz = await quizzes.IsAvailableAsync(db, p.Id, level);   // KEL-17
 
-    return Results.Ok(new { score, stars, coinsEarned, levelBonus, speedBonus, wordPoints, daily = day, quiz, player = await PlayerView(db, p) });
+    return Results.Ok(new { score, stars, coinsEarned, levelBonus, speedBonus, wordPoints, calc.RecallBonus, daily = day, quiz, player = await PlayerView(db, p) });
 });
+
+api.MapFeedback(AppInfo.Version);   // KEL-75
 
 // ---- Skor tablosu (KEL-46) ----
 // Sadece ad, puan, bölüm, seviye ve istatistik döner: oyuncu id'si, anahtar, kurtarma kodu ve altın asla.
@@ -495,6 +525,9 @@ static void RecordStats(GameDbContext db, LevelSession s, int playerId, List<int
         db.WrongGuesses.Add(new WrongGuess { SessionId = s.Id, Text = text, At = at });
 }
 
+static IResult AlreadySaved(LevelSession s) =>
+    Results.Conflict(new { error = "Bu bölüm zaten kaydedildi.", saved = true, stars = s.Stars, score = s.Score });
+
 static async Task<object> PlayerView(GameDbContext db, Player p)
 {
     var stars = await db.LevelResults.Where(r => r.PlayerId == p.Id)
@@ -502,7 +535,7 @@ static async Task<object> PlayerView(GameDbContext db, Player p)
     var learnedCount = await db.LearnedWords.CountAsync(l => l.PlayerId == p.Id);
     var hardCount = await db.LearnedWords.CountAsync(l => l.PlayerId == p.Id && l.Box == 0);
     return new { p.Id, p.Name, p.Score, p.Coins, p.UnlockedLevel, Stars = stars, LearnedCount = learnedCount, HardCount = hardCount,
-                 p.BestStreak };
+                 p.BestStreak, p.IsGuest };
 }
 
 record LoginRequest(string? Name);
@@ -628,8 +661,8 @@ static class Leaderboard
 
     public static async Task<List<Row>> RankAsync(GameDbContext db, bool week)
     {
-        // KEL-59: gizlenen, engellenen ve sistem hesapları listede görünmez
-        var players = await db.Players.Where(p => !p.HiddenFromLeaderboard && p.Status == PlayerStatus.Active)
+        // KEL-59: gizlenen, engellenen ve sistem hesapları, KEL-78: isim seçmemiş misafirler listede görünmez
+        var players = await db.Players.Where(p => !p.HiddenFromLeaderboard && !p.IsGuest && p.Status == PlayerStatus.Active)
             .Select(p => new { p.Id, p.Name, p.Score, p.UnlockedLevel, p.CreatedAt }).ToListAsync();
         Dictionary<int, int> points;
         if (week)

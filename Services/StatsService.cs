@@ -40,6 +40,9 @@ public sealed class StatsService(IServiceScopeFactory scopes, IConfiguration con
                     var n = await PurgeAsync(db, RetentionDays, stop);
                     lastPurge = today;
                     if (n > 0) log.LogInformation("İstatistik: {Count} eski oturum silindi ({Days} günden eski).", n, RetentionDays);
+                    var guests = await Guests.PurgeAsync(db, stop);   // KEL-78
+                    if (guests > 0) log.LogInformation("{Count} kullanılmamış misafir hesabı silindi.", guests);
+                    await FeedbackApi.PurgeAsync(db, stop);   // KEL-75
                     // KEL-55: gece yedeği (bugün henüz otomatik yedek yoksa)
                     var paths = scope.ServiceProvider.GetRequiredService<KelimeOyunu.Admin.AppPaths>();
                     var stamp = DateTime.UtcNow.ToString("yyyyMMdd");

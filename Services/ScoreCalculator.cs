@@ -17,11 +17,12 @@ public static class ScoreCalculator
     const int MinTotalMsPerLetter = 150;  // bölümün en kısa makul süresi
     const int ClockToleranceMs = 5_000;   // istemci ile sunucu saati arasındaki pay
 
-    public record Result(int Score, int Stars, int Coins, int LevelBonus, int SpeedBonus, int WordPoints, string? Error = null);
+    public record Result(int Score, int Stars, int Coins, int LevelBonus, int SpeedBonus, int WordPoints, string? Error = null,
+                                int RecallBonus = 0);
 
     public static Result Calculate(int level, IReadOnlyList<int> sessionIds, IReadOnlyDictionary<int, Word> words,
                                    IReadOnlyList<WordResultInput>? results, int clientSeconds, int hintsUsed, TimeSpan serverElapsed,
-                                   ScoreRules? rules = null)
+                                   ScoreRules? rules = null, int recalledWords = 0)
     {
         static Result Fail(string e) => new(0, 0, 0, 0, 0, 0, e);
         var elapsedMs = (long)serverElapsed.TotalMilliseconds;
@@ -65,9 +66,10 @@ public static class ScoreCalculator
         rules ??= new ScoreRules();   // KEL-60: katsayılar panelden değiştirilebilir
         var levelBonus = rules.LevelBonusBase + level * rules.LevelBonusPerLevel;
         var speedBonus = Math.Max(0, rules.SpeedBonusMax - seconds);
-        var score = wordPoints + levelBonus + speedBonus + stars * 20;
+        var recallBonus = Math.Clamp(recalledWords, 0, sessionIds.Count) * rules.RecallBonus;   // KEL-79
+        var score = wordPoints + levelBonus + speedBonus + stars * 20 + recallBonus;
         var coins = 10 + stars * 5 + sessionIds.Count;
-        return new Result(score, stars, coins, levelBonus, speedBonus, wordPoints);
+        return new Result(score, stars, coins, levelBonus, speedBonus, wordPoints, RecallBonus: recallBonus);
     }
 }
 
