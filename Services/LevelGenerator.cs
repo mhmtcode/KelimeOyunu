@@ -18,7 +18,7 @@ public record LevelDto(int Level, string Stage, int ThemeIndex, bool ShowClues,
 /// Karolar = bölümdeki kelimelerin harflerinin tamamı. Böylece oyuncu hiçbir zaman
 /// "harf kalmadı" diye tıkanmaz: her doğru kelime kalan kelimeleri hâlâ mümkün bırakır.
 /// </summary>
-public class LevelGenerator(GameDbContext db, GameSettings settings)
+public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache cache)
 {
     // Almanca harf frekansına göre karo puanları (sık harf = az puan)
     private static readonly Dictionary<char, int> LetterPoints = new()
@@ -100,6 +100,25 @@ public class LevelGenerator(GameDbContext db, GameSettings settings)
         return remainingLetters - (remainingWords - 1) * reserve;
     }
 
+    /// <summary>
+    /// KEL-104: kelime yerlerini seviyelere dağıtır. Toplam her zaman <paramref name="count"/>; tam sayıya bölünmeyen paylar
+    /// rastgele dağılır, böylece ortalama ayardaki yüzdeye eşittir (6 kelimede %10 B2 = bölümlerin %60'ında bir B2 kelimesi).
+    /// </summary>
+    public static List<string> Distribute(IReadOnlyDictionary<string, int> mix, int count, Random rng)
+    {
+        var plan = new List<string>();
+        var sum = mix.Values.Sum();
+        // Seviyeler uç uca bir cetvele dizilir, cetvel rastgele kaydırılır; her tam çizgi bir kelimedir
+        var pos = rng.Next(sum);
+        foreach (var (cefr, pct) in mix.OrderBy(k => k.Key))
+        {
+            var next = pos + pct * count;
+            plan.AddRange(Enumerable.Repeat(cefr, next / sum - pos / sum));
+            pos = next;
+        }
+        return plan;
+    }
+
     public async Task<LevelDto> GenerateAsync(int level, int? playerId)
     {
         var rng = new Random(Environment.TickCount ^ level * 7919);
@@ -112,10 +131,10 @@ public class LevelGenerator(GameDbContext db, GameSettings settings)
         var now = DateTime.UtcNow;
         var learned = playerId is null
             ? new Dictionary<int, LearnedWord>()
-            : await db.LearnedWords.Where(l => l.PlayerId == playerId).ToDictionaryAsync(l => l.WordId);
+            : await db.LearnedWords.AsNoTracking().Where(l => l.PlayerId == playerId).ToDictionaryAsync(l => l.WordId);
 
-        var pool = await db.Words.Where(w => w.IsActive && mix.Keys.Contains(w.Cefr)).ToListAsync();   // pasif kelime çıkmaz (KEL-52)
-        pool = pool.Where(w => w.German.Length >= 2 && w.German.Length <= maxLen).ToList();
+        var active = await cache.GetAsync();   // sadece aktif kelimeler: pasif kelime çıkmaz (KEL-52)
+        var pool = mix.Keys.SelectMany(c => active.ByCefr[c]).Where(w => w.German.Length >= 2 && w.German.Length <= maxLen).ToList();
 
         var chosen = new List<Word>();
         var usedKeys = new HashSet<string>();   // "essen" ve "Essen" aynı bölümde olmasın
@@ -132,23 +151,18 @@ public class LevelGenerator(GameDbContext db, GameSettings settings)
         {
             var hardDue = learned.Values.Count(l => l.Box == 0 && l.NextReview <= now);
             var slots = hardDue >= 3 && wordCount >= 4 ? 2 : 1;
-            var dueWords = await db.Words.Where(w => w.IsActive && dueIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id);
             foreach (var id in dueIds.Take(20))
             {
                 if (slots == 0) break;
-                if (!dueWords.TryGetValue(id, out var w) || w.German.Length > maxLen || !Fits(w)) continue;
+                if (!active.ById.TryGetValue(id, out var w) || w.German.Length > maxLen || !Fits(w)) continue;
                 Take(w);
                 slots--;
             }
         }
 
         // 2) Kalan yerler: seviye karışımına göre (oranlı dağılım), yeni kelimelere öncelik
-        var plan = new List<string>();
-        foreach (var (cefr, pct) in mix.OrderBy(k => k.Key))
-            plan.AddRange(Enumerable.Repeat(cefr, (int)Math.Round(wordCount * pct / 100.0)));
-        while (plan.Count < wordCount) plan.Add(mix.MaxBy(k => k.Value).Key);
         // Önce zor seviyeler: B1/B2'de kısa kelime az, bütçe daralınca yeri kısa A1/A2 kelimeleri doldurur (KEL-80)
-        plan = plan.Take(wordCount).OrderBy(_ => rng.Next()).Take(wordCount - chosen.Count).OrderByDescending(c => c).ToList();
+        var plan = Distribute(mix, wordCount, rng).OrderBy(_ => rng.Next()).Take(wordCount - chosen.Count).OrderByDescending(c => c).ToList();
 
         foreach (var cefr in plan)
         {

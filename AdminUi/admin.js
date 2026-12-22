@@ -925,6 +925,7 @@ async function pageAudit(view) {
         { label: "İşlem", render: (a) => ACTION_TR[a.action] || a.action },
         { label: "Kayıt", render: link },
         { label: "Değişiklik", render: (a) => diffView(a.before, a.after) },
+        { label: "IP", render: (a) => el("small", { class: "muted" }, a.ip || "–") },
       ], d.items, { rowClass: (a) => (a.action === "login.failed" ? "row-error" : "") }), pager(d.total, d.page, 50, (pg) => { auditState.page = pg; load(); }));
     } catch (e) { results.replaceChildren(el("p", { class: "error" }, e.message)); }
   }

@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- Denetim kaydı tablosunda IP sütunu
 - KEL-93 Claude için dar yetkili API (`/api/agent`): mesajları oyuncu bilgisi olmadan okur, öneri yazar, onaylı işin durumunu ilerletir; onay veremez. Panelde aç/kapat ayarı (varsayılan kapalı), her çağrı denetim kaydında
 - KEL-92 Panelde 💡 İyileştirmeler: oyuncu mesajları (MSJ) ve onlardan çıkan öneriler (IY), Onayla / Ertele / Reddet düğmeleri, durum takibi, notlar ve geçmiş; onaylanan metin değişirse onay düşer
 - KEL-75 Geri bildirim: haritada ve Ayarlar'da 💬 "Fikrini yaz", tek metin kutusu; her mesaj `MSJ-12` gibi bir kod alır, günde 5 mesaj, 12 ay sonra silinir; Datenschutz'a "Feedback" bölümü eklendi
@@ -26,6 +27,8 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 - KEL-45 Kelime listesi 1622'den 3627'ye çıktı (A1 709, A2 1382, B1 884, B2 652); yeni kelimelerde DTZ konusu ve isimlerde çoğul hali var
 
 ### Düzeltildi
+- KEL-103 Bölüm açılışı hızlandı: aktif kelimeler bellekte tutuluyor, kelime değişince liste hemen yenileniyor
+- KEL-104 Seviye karışımı artık ayardaki yüzdelere uyuyor; 71–85. bölümlerde B2 kelimesi hiç gelmiyordu
 - KEL-90 Kayıt sınırı artık gerçek ziyaretçi adresiyle sayılıyor (önceden aynı Cloudflare sunucusundan gelen herkes tek kişi sayılabiliyordu) ve dakikada 10 yerine 60; admin giriş kilidi de gerçek adresi kullanıyor
 - KEL-77 İnternet kesilince biten bölümün puanı ve yıldızı kaybolmuyor: sonuç cihazda saklanır, "Tekrar dene" ya da bağlantı gelince gönderilir, iki kez sayılmaz
 - KEL-80 Harf sınırı yüzünden eksik kelimeyle gelen bölümler: artık denemelerin en az %95'inde ayardaki kelime sayısı geliyor; 4–6. bölümler 3 yerine 4 kelime. Kısa telefon ekranlarında 6 kelimelik bölümler kaydırmadan sığıyor; üst çubuktaki yazılar çakışmıyor

@@ -15,7 +15,9 @@ if (args.Contains("--new-agent-key")) Environment.Exit(AgentApi.NewKeyCli());
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("Game") ?? "Data Source=kelimeoyunu.db";
-builder.Services.AddDbContext<GameDbContext>(o => o.UseSqlite(connectionString));
+builder.Services.AddSingleton<WordCache>();   // aktif kelimeler bellekte (KEL-103)
+builder.Services.AddDbContext<GameDbContext>((sp, o) => o.UseSqlite(connectionString)
+    .AddInterceptors(new WordCacheInterceptor(sp.GetRequiredService<WordCache>())));
 // Veritabanı klasörü (ör. /var/lib/wordtiles): admin cookie anahtarları da burada durur (KEL-50)
 var dataDir = Path.GetDirectoryName(Path.GetFullPath(
     new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString).DataSource)) ?? builder.Environment.ContentRootPath;

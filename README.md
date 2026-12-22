@@ -119,6 +119,8 @@ Kelimeler Almanca + artikel ile ayırt edilir, büyük/küçük harf fark etmez:
 
 Kelimeler 2–15 harf, boşluksuz ve tiresiz olmalı (daha uzunları atlanır).
 
+**Bellekteki kelime listesi (KEL-103):** Aktif kelimeler `Services/WordCache.cs` içinde bellekte durur, bölüm açılışı `Words` tablosunu okumaz. Panel, içe aktarma ve `kelimeler.txt` değişiklikleri listeyi kendiliğinden yeniler. Veritabanı elle (`sqlite3`) değiştirilirse ya da kodda `Words` için `ExecuteUpdate`/ham SQL kullanılırsa liste yenilenmez: ilkinde servisi yeniden başlat, ikincisinde `WordCache.Invalidate()` çağır.
+
 ## Hesap ve giriş
 
 - **Hemen oyna (KEL-78):** tek dokunuşla misafir hesap (`Oyuncu1234`) açılır ve 1. bölüm başlar. İsim 3. bölümden sonra sorulur ("Sonra" denirse 5 bölüm sonra yeniden) ya da Hesabım'dan verilir. Misafirler skor tablosunda görünmez; hiç bölüm bitirmeyen misafir hesap 30 gün sonra gece görevinde silinir. İsim doluysa üç boş isim önerilir.

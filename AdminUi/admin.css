@@ -57,7 +57,7 @@ main { padding: 22px 24px 60px; max-width: 1300px; width: 100%; outline: none; }
   #menu-toggle { display: inline-block; }
   .sidebar { display: none; position: fixed; top: 52px; left: 0; bottom: 0; width: 240px; z-index: 30; box-shadow: 4px 0 20px rgba(0,0,0,.15); }
   .sidebar.open { display: flex; }
-  main { padding: 16px; }
+  main { padding: 16px; min-width: 0; }   /* geniş tablo sayfayı değil, kendi kutusunu kaydırır */
 }
 
 /* Bileşenler */
