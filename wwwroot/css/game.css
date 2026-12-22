@@ -231,7 +231,7 @@ body {
 
 /* ---------- Kelime penceresi ---------- */
 .word-popup {
-  position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%) scale(var(--ps, 1)); max-width: calc(100vw - 16px);
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--ps, 1)); max-width: calc(100vw - 16px);
   background: #fff; color: var(--ink); border-radius: 26px; padding: 22px 34px 18px;
   text-align: center; min-width: 270px; z-index: 50;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4); border: 6px solid var(--verb);
@@ -256,7 +256,9 @@ body {
 .wp-points { font-weight: 900; color: #e09b00; margin-top: 4px; }
 
 /* ---------- Bölüm sonu ---------- */
-.overlay { position: fixed; inset: 0; background: rgba(20, 5, 50, 0.6); display: grid; place-items: center; z-index: 40; padding: 14px; }
+.overlay { position: fixed; inset: 0; background: rgba(20, 5, 50, 0.6); display: grid; place-items: center; z-index: 40;
+  /* üst ve alt boşluk eşit: pencere tam ortada kalır, saat çubuğunun altına girmez */
+  --oy: max(14px, env(safe-area-inset-top), env(safe-area-inset-bottom)); padding: var(--oy) 14px; }
 .overlay.hidden { display: none; }
 .done-card { width: min(440px, 100%); max-height: 92vh; overflow: auto; text-align: center; animation: pop 0.4s; }
 @keyframes pop { from { transform: scale(0.6); opacity: 0; } }
@@ -530,7 +532,7 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
 .slots.fit .slot-row { gap: 2px; }
 .slots.fit .box { width: var(--bw); height: calc(var(--bw) * 1.35); font-size: calc(var(--bw) * 0.7); border-radius: 4px; }
 /* Pencereler kısa/yatay ekranda kesilmesin, içi kaydırılsın */
-.overlay > .card { max-height: calc(100dvh - 28px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.overlay > .card { max-height: calc(100dvh - 2 * var(--oy)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 /* "Bölüm 40" iki satıra bölünmesin */
 .level-no { white-space: nowrap; }
 @media (max-width: 420px) {
@@ -583,7 +585,7 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
 .stars.hidden { display: none; }
 .done-score.only-total > div:not(.total) { display: none; }
 
-/* ---------- Kelime penceresi karoları kapatmaz (KEL-81), özel bölümler (KEL-82) ---------- */
+/* ---------- Kelime penceresi: küçük ekran hali (KEL-81), özel bölümler (KEL-82) ---------- */
 .word-popup.compact { padding: 8px 22px; border-width: 4px; border-radius: 20px; }
 .word-popup.compact .wp-german { font-size: 28px; line-height: 1.15; }
 .word-popup.compact .wp-turkish { font-size: 18px; margin-top: 2px; padding-top: 3px; }

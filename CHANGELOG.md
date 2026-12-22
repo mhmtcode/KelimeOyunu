@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-81 Kelime ve artikel penceresi artık ekranın tam ortasında açılıyor, saat çubuğuna taşmıyor; ekrana dokununca kapanıyor ve dokunulan karo seçiliyor
 - KEL-87 Rozetler: 13 rozet, Hesabım'da liste ve sıradaki rozetin ilerlemesi, kazanınca kutlama ve 25 🪙 (haftalık lig, yeterli oyuncu olunca)
 - KEL-88 Sözlükten tekrar turu: zorlanılan ve zamanı gelen 10 kelime, üç soru tipi (Türkçesi, artikeli, dinleme), sonuç aralıklı tekrara işlenir, küçük altın ödülü; sözlükte arama ve konu filtresi
 - KEL-83 Konu dünyaları: harita 12 konuya ayrıldı (Ailem ve evim, İş hayatı, Resmî daireler …), kelimelerin çoğu dünyanın konusundan geliyor; dünya bitince özet ve sandık; haritada ve Hesabım'da 🎓 DTZ B1 çubuğu. 1300 kelimeye konu eklendi. Bölüm numaraları ve yıldızlar aynı kaldı

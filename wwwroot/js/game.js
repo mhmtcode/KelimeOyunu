@@ -856,10 +856,19 @@ function showNewBadges() {
   $("badge-coins").textContent = `+${newBadgeCoins} 🪙`;
   $("badge-coins").classList.toggle("hidden", !newBadgeCoins);
   $("btn-badge-list").classList.toggle("hidden", $("screen-account").classList.contains("active"));
+  shownBadges = { list: newBadges, coins: newBadgeCoins };
   newBadges = []; newBadgeCoins = 0;
   $("badge-dialog").classList.remove("hidden");
   confetti();
   Sfx.levelUp();
+}
+// Bölüm yüklenirken açıldıysa oyunun üstünde kalmasın: haritaya dönünce yeniden çıkar
+let shownBadges = null;
+function postponeBadges() {
+  if ($("badge-dialog").classList.contains("hidden")) return;
+  $("badge-dialog").classList.add("hidden");
+  newBadges = [...shownBadges.list, ...newBadges];
+  newBadgeCoins += shownBadges.coins;
 }
 $("btn-badge-ok").addEventListener("click", () => $("badge-dialog").classList.add("hidden"));
 $("btn-badge-list").addEventListener("click", () => { $("badge-dialog").classList.add("hidden"); openAccount().then(() => $("acc-badges-box").scrollIntoView({ block: "center" })); });
@@ -1574,6 +1583,7 @@ async function startLevel(n) {
 function beginGame(data, n) {
   stopGame();
   hidePopup();
+  postponeBadges();
   $("level-done").classList.add("hidden");
   $("btn-letter").classList.remove("attention");   // önceki bölümden sarı kalmasın (KEL-89)
   G = {
@@ -2165,7 +2175,7 @@ function solve(w) {
   }
   // Kalan karoları boşluksuz yeniden diz ve kayarak yerlerine götür (KEL-37).
   // Her açık kelime yine komşu bir yol olarak kalır, yani sürükleyerek yazılabilir.
-  setTimeout(() => { layoutTiles(); renderTiles({ animate: true }); renderCurrent(); if (G.popupBusy) placePopup(); }, 350);
+  setTimeout(() => { layoutTiles(); renderTiles({ animate: true }); renderCurrent(); }, 350);
 
   renderSlots();
   updateScore();
@@ -2211,7 +2221,7 @@ function readInstead() {
 $("btn-mute").addEventListener("click", readInstead);
 
 // ---- Bulunan kelime penceresi (KEL-81) ----
-// Kelime kutularının ve başlığın üstünde açılır; karolar ve yazılan harfler hep görünür. Dokununca kapanır.
+// Her zaman ekranın ortasında açılır. Ekranda herhangi bir yere dokununca kapanır; dokunulan karo da seçilir, oyuncu beklemez.
 let popupTimer = 0;
 function queuePopup(w, pts) {
   G.popupQueue.push({ w, pts });
@@ -2228,7 +2238,9 @@ function closePopup() {
   hidePopup();
   nextPopup();
 }
-$("word-popup").addEventListener("click", closePopup);
+document.addEventListener("pointerdown", () => {
+  if (G?.popupBusy && $("screen-game").classList.contains("active")) closePopup();
+}, true);
 
 function nextPopup() {
   const item = G.popupQueue.shift();
@@ -2271,24 +2283,14 @@ function openPopup(item) {
   popupTimer = setTimeout(closePopup, POPUP_MS);
 }
 
-// Yazılan harflerin üstünde kalan alana ortalar; sığmazsa küçültür
+// Yeri CSS'te: ekranın tam ortası. Burada sadece küçük ekrana sığdırılır.
 function placePopup() {
   const p = $("word-popup");
   p.classList.remove("compact");
   p.style.removeProperty("--ps");
-  const side = LANDSCAPE.matches;
-  const slots = $("slots").getBoundingClientRect();
-  const top = 6, bottom = side ? window.innerHeight - 6 : document.querySelector(".current-wrap").getBoundingClientRect().top - 2;
-  const room = Math.max(110, bottom - top);
+  const room = window.innerHeight - 24;
   if (p.offsetHeight > room) p.classList.add("compact");
   if (p.offsetHeight > room) p.style.setProperty("--ps", (room / p.offsetHeight).toFixed(3));
-  p.style.top = top + room / 2 + "px";
-  if (!side) { p.style.left = "50%"; return; }
-  // Yatay ekran: sol sütunda kalsın, sağdaki karolara taşmasın
-  const right = (G.done ? window.innerWidth : $("tiles").getBoundingClientRect().left) - 6;   // son kelimede karo kalmaz
-  const scale = Math.min(Number(p.style.getPropertyValue("--ps")) || 1, (right - 6) / p.offsetWidth);
-  p.style.setProperty("--ps", scale.toFixed(3));
-  p.style.left = Math.min(slots.left + slots.width / 2, right - (p.offsetWidth * scale) / 2) + "px";
 }
 
 // ---- Artikel avı (KEL-82) ----
