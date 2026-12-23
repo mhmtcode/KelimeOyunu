@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KelimeOyunu.Services;
 
-public record PushSubscribeRequest(string? Endpoint, string? P256dh, string? Auth);
+public record PushSubscribeRequest(string? Endpoint, string? P256dh, string? Auth, bool? Streak = null, bool? Duels = null);
 
 /// <summary>
 /// KEL-85: seri hatırlatması. Bildirimi açan ve bugün henüz oynamayan oyuncuya akşam bir kez
@@ -39,7 +39,7 @@ public sealed class Reminders(IServiceScopeFactory scopes, WebPush push, GameSet
         var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
         var due = await (from s in db.PushSubscriptions.AsNoTracking()
                          join p in db.Players.AsNoTracking() on s.PlayerId equals p.Id
-                         where (s.LastSentOn == null || s.LastSentOn < today) && p.Status == PlayerStatus.Active
+                         where s.Streak && (s.LastSentOn == null || s.LastSentOn < today) && p.Status == PlayerStatus.Active
                                && p.StreakDays > 0 && p.LastStreakDate != null && p.LastStreakDate < today
                          select new { Sub = s, Player = p }).ToListAsync(ct);
         var sent = 0;
@@ -49,18 +49,7 @@ public sealed class Reminders(IServiceScopeFactory scopes, WebPush push, GameSet
             if (streak == 0) continue;
             // Önce işaretle: gönderim yarıda kalırsa aynı gün ikinci kez yazılmasın
             await db.PushSubscriptions.Where(s => s.Id == x.Sub.Id).ExecuteUpdateAsync(u => u.SetProperty(s => s.LastSentOn, today), ct);
-            try
-            {
-                var midnight = 24 - daily.LocalTime(utcNow).Hour;
-                var r = await push.SendAsync(x.Sub, Message(x.Player, streak, today), TimeSpan.FromHours(midnight), ct);
-                if (r == WebPush.Result.Sent) sent++;
-                else if (r == WebPush.Result.Gone) await db.PushSubscriptions.Where(s => s.Id == x.Sub.Id).ExecuteDeleteAsync(ct);
-                else log.LogWarning("Hatırlatma reddedildi: {Host}", new Uri(x.Sub.Endpoint).Host);
-            }
-            catch (Exception ex) when (ex is HttpRequestException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
-            {
-                log.LogWarning("Hatırlatma gönderilemedi: {Host}", new Uri(x.Sub.Endpoint).Host);
-            }
+            if (await push.DeliverAsync(db, x.Sub, Message(x.Player, streak, today), TimeSpan.FromHours(24 - hour), log, ct)) sent++;
         }
         if (sent > 0) log.LogInformation("{Count} seri hatırlatması gönderildi.", sent);
         return sent;
@@ -81,8 +70,9 @@ public sealed class Reminders(IServiceScopeFactory scopes, WebPush push, GameSet
     {
         me.MapGet("/push", async (HttpContext ctx, GameDbContext db, WebPush push, GameSettings settings) =>
             await Auth.CurrentPlayerAsync(ctx, db) is null ? Results.Unauthorized()
-                : Results.Ok(new { enabled = settings.Bool("push.enabled"), hour = settings.Int("push.hour"), publicKey = await push.PublicKeyAsync(ctx.RequestAborted) }));
+                : Results.Ok(new { enabled = settings.Bool("push.enabled"), duels = settings.Bool("duel.push"), hour = settings.Int("push.hour"), publicKey = await push.PublicKeyAsync(ctx.RequestAborted) }));
 
+        // Streak ve Duels boşsa (açılıştaki eşitleme) bu cihazın seçimi değişmez; cevap geçerli seçimi söyler
         me.MapPost("/push", async (PushSubscribeRequest req, HttpContext ctx, GameDbContext db, GameSettings settings) =>
         {
             if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
@@ -90,12 +80,15 @@ public sealed class Reminders(IServiceScopeFactory scopes, WebPush push, GameSet
                 return Results.BadRequest("Bu tarayıcıda bildirim açılamadı.");
             var sub = await db.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == req.Endpoint);
             if (sub is null) db.PushSubscriptions.Add(sub = new PushSubscription { Endpoint = req.Endpoint! });
-            // Aynı cihazda hesap değiştiyse hatırlatma yeni hesaba ait olur
+            var changed = sub.PlayerId != p.Id;   // aynı cihazda hesap değiştiyse kayıt yeni hesaba ait olur, düello izni geçmez
+            var duels = req.Duels ?? (!changed && sub.Duels);
+            if (duels && (changed || !sub.Duels)) sub.DuelFrom = DateTime.UtcNow;   // eskiler için yazılmaz
+            (sub.Streak, sub.Duels) = (req.Streak ?? (changed || sub.Streak), duels);
             (sub.PlayerId, sub.P256dh, sub.Auth, sub.Site) = (p.Id, req.P256dh!, req.Auth!, settings.BaseUrl(ctx.Request));
             await db.SaveChangesAsync();
             var old = await db.PushSubscriptions.Where(s => s.PlayerId == p.Id).OrderByDescending(s => s.Id).Skip(MaxDevices).Select(s => s.Id).ToListAsync();
             if (old.Count > 0) await db.PushSubscriptions.Where(s => old.Contains(s.Id)).ExecuteDeleteAsync();
-            return Results.NoContent();
+            return Results.Ok(new { sub.Streak, sub.Duels });
         });
 
         me.MapPost("/push/off", async (PushSubscribeRequest req, HttpContext ctx, GameDbContext db) =>

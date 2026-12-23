@@ -567,6 +567,11 @@
       <span><b>🔔 Seri hatırlatması</b><small id="set-push-text">Serin o gece bitecekse akşam bir bildirim</small></span>
       <input type="checkbox" id="set-push"><i class="switch" aria-hidden="true"></i>
     </label>
+    <!-- Arkadaş ve düello bildirimleri (KEL-143): seri hatırlatmasından bağımsız -->
+    <label class="switch-row hidden" id="set-push-duel-row">
+      <span><b>⚔️ Arkadaş ve düello</b><small id="set-push-duel-text"></small></span>
+      <input type="checkbox" id="set-push-duel"><i class="switch" aria-hidden="true"></i>
+    </label>
     <button class="btn" id="btn-sound-test" type="button">🔈 Sesi test et</button>
     <button class="btn" id="btn-set-feedback" type="button">💬 Fikrini yaz</button>
     <div class="set-row hidden" id="set-privacy">
@@ -602,6 +607,16 @@
     <p id="streak-ask" class="muted hidden">Serin biteceği akşam sana haber verelim mi? Günde en fazla bir bildirim, Ayarlar'dan kapatabilirsin.</p>
     <button class="btn primary hidden" id="btn-streak-push" type="button">🔔 Evet, hatırlat</button>
     <button class="btn" id="btn-streak-ok" type="button">Devam</button>
+  </div>
+</div>
+
+<!-- Düello bildirimi izni: ilk davette ya da ilk oyundan sonra bir kez (KEL-143) -->
+<div id="duel-ask" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="duel-ask-title">
+  <div class="card ios-card streak-card">
+    <h2 id="duel-ask-title"></h2>
+    <p>Davet, sıra ve sonuç için telefonuna bildirim gelir. Günde en fazla 3 tane, gece gelmez. Ayarlar'dan kapatabilirsin.</p>
+    <button class="btn primary" id="btn-duel-ask-yes" type="button">🔔 Evet, haber ver</button>
+    <button class="btn" id="btn-duel-ask-no" type="button">Şimdi değil</button>
   </div>
 </div>
 

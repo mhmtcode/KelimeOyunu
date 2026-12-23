@@ -34,6 +34,7 @@ public static class DbUpgrader
         // Yeni sütunlar EF sorgularından önce eklenmeli (sonraki adımlar Players/Words tablosunu EF ile okur)
         await UpgradeAdminAsync(db, conn);
         await UpgradeDailyAsync(db, conn);
+        await UpgradePushAsync(db, conn);
         await UpgradeGuestsAndFeedbackAsync(db, conn);
         await UpgradeImprovementsAsync(db);
         await UpgradeFriendsAsync(db, conn);
@@ -239,6 +240,21 @@ public static class DbUpgrader
             """CREATE INDEX IF NOT EXISTS "IX_Feedbacks_ImprovementId" ON "Feedbacks" ("ImprovementId");""",
         ];
         foreach (var s in sql) await db.Database.ExecuteSqlRawAsync(s);
+    }
+
+    /// <summary>KEL-143: düello bildirimleri. Var olan abonelikler sadece seri hatırlatması için açılmıştı.</summary>
+    private static async Task UpgradePushAsync(GameDbContext db, System.Data.Common.DbConnection conn)
+    {
+        var cols = await ColumnsAsync(conn, "PushSubscriptions");
+        foreach (var (name, type) in new[]
+        {
+            ("Streak", "INTEGER NOT NULL DEFAULT 1"), ("Duels", "INTEGER NOT NULL DEFAULT 0"), ("DuelFrom", "TEXT NOT NULL DEFAULT '0001-01-01 00:00:00'"),
+            ("DuelSentOn", "TEXT NULL"), ("DuelSentCount", "INTEGER NOT NULL DEFAULT 0"),
+        })
+            if (!cols.Contains(name))
+#pragma warning disable EF1002   // sütun adı yukarıdaki sabit listeden
+                await db.Database.ExecuteSqlRawAsync($"ALTER TABLE PushSubscriptions ADD COLUMN \"{name}\" {type};");
+#pragma warning restore EF1002
     }
 
     /// <summary>KEL-17/18: günlük seri sütunları, DailyProgress ve ArticleQuizzes tabloları.</summary>

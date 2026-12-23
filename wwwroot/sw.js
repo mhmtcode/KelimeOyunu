@@ -65,7 +65,7 @@ self.addEventListener("fetch", (e) => {
   })());
 });
 
-// ---- Seri hatırlatması (KEL-85) ----
+// ---- Bildirimler: seri hatırlatması (KEL-85), arkadaş ve düello (KEL-143) ----
 self.addEventListener("push", (e) => {
   let m = {};
   try { m = e.data?.json() || {}; } catch { /* boş bildirim */ }
@@ -73,7 +73,8 @@ self.addEventListener("push", (e) => {
     body: m.body || "Bugünün kelimeleri seni bekliyor.",
     icon: "/icons/icon-192.png",
     badge: "/icons/icon-192.png",
-    tag: "streak",   // eskisi durmasın, yenisi yerine geçsin
+    tag: m.tag || "streak",   // aynı türden eskisi durmasın, yenisi yerine geçsin
+    renotify: !!m.tag,        // yeni düello haberi, eskisi silinmemiş olsa da ses verir
     lang: "tr",
   }));
 });

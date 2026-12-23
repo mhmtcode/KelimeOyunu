@@ -138,7 +138,7 @@ public static class Duels
 
     static string? Outcome(Duel d, int me) => d.Status != DuelStatus.Done ? null : d.WinnerId is null ? "draw" : d.WinnerId == me ? "win" : "lose";
     static int HoursLeft(Duel d) => Math.Max(1, (int)Math.Ceiling((d.ExpiresAt - DateTime.UtcNow).TotalHours));
-    static bool RematchReady(Duel d, bool taken, DateTime now) =>
+    internal static bool RematchReady(Duel d, bool taken, DateTime now) =>
         !taken && d.Status == DuelStatus.Done && d.RematchOfId is null && d.DecidedAt + RematchAfter <= now && d.DecidedAt + RematchUntil > now;
 
     /// <summary>Oyuncu kendi turunu bitirdikten sonra gördüğü sonuç.</summary>
@@ -208,9 +208,10 @@ public static class Duels
     {
         var g = api.MapGroup("/duels");
 
-        g.MapGet("", async (HttpContext ctx, GameDbContext db) =>
+        g.MapGet("", async (HttpContext ctx, GameDbContext db, DuelNotices notices) =>
         {
             if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
+            notices.Seen(p.Id);   // KEL-143: ekranda gördüğü için bildirim gitmesin
             ctx.Response.Headers.CacheControl = "private, no-store";
             await CloseExpiredAsync(db);
             var now = DateTime.UtcNow;

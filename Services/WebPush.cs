@@ -71,14 +71,32 @@ public sealed class WebPush(IHttpClientFactory http, IServiceScopeFactory scopes
         finally { _lock.Release(); }
     }
 
-    public async Task<Result> SendAsync(PushSubscription sub, object message, TimeSpan ttl, CancellationToken ct = default)
+    /// <summary>Gönderir ve sonucu işler: artık geçerli olmayan adres silinir. Ulaştıysa true.</summary>
+    public async Task<bool> DeliverAsync(GameDbContext db, PushSubscription sub, object message, TimeSpan ttl, ILogger log, CancellationToken ct, bool urgent = false)
+    {
+        try
+        {
+            var r = await SendAsync(sub, message, ttl, ct, urgent);
+            if (r == Result.Sent) return true;
+            if (r == Result.Gone) await db.PushSubscriptions.Where(s => s.Id == sub.Id).ExecuteDeleteAsync(ct);
+            else log.LogWarning("Bildirim reddedildi: {Host}", new Uri(sub.Endpoint).Host);
+        }
+        catch (Exception ex) when (ex is HttpRequestException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
+        {
+            log.LogWarning("Bildirim gönderilemedi: {Host}", new Uri(sub.Endpoint).Host);
+        }
+        return false;
+    }
+
+    /// <param name="urgent">Telefon uykudayken de hemen ulaşsın.</param>
+    public async Task<Result> SendAsync(PushSubscription sub, object message, TimeSpan ttl, CancellationToken ct = default, bool urgent = false)
     {
         var key = await KeyAsync(ct);
         using var req = new HttpRequestMessage(HttpMethod.Post, sub.Endpoint);
         var aud = new Uri(sub.Endpoint).GetLeftPart(UriPartial.Authority);
         req.Headers.Authorization = new AuthenticationHeaderValue("vapid", $"t={Token(key, aud, sub.Site, DateTimeOffset.UtcNow)}, k={B64(PublicBytes(key.ExportParameters(false)))}");
         req.Headers.Add("TTL", ((int)ttl.TotalSeconds).ToString());
-        req.Headers.Add("Urgency", "normal");
+        req.Headers.Add("Urgency", urgent ? "high" : "normal");
         req.Content = new ByteArrayContent(Encrypt(JsonSerializer.SerializeToUtf8Bytes(message, JsonSerializerOptions.Web), FromB64(sub.P256dh), FromB64(sub.Auth)));
         req.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         req.Content.Headers.ContentEncoding.Add("aes128gcm");

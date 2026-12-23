@@ -77,6 +77,7 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         new("duel.coins", "Düello", "Bitirme ödülü (altın)", Kind.Int, "15", 0, 500, "Arkadaşla düello (KEL-141). Genel skor tablosuna puan yazmaz."),
         new("duel.winCoins", "Düello", "Kazanana ek ödül (altın)", Kind.Int, "10", 0, 500),
         new("duel.paidPerDay", "Düello", "Günde altın veren düello sayısı", Kind.Int, "5", 0, 50, "Sonraki düellolar da oynanır, sadece altın vermez."),
+        new("duel.push", "Düello", "🔔 Arkadaş ve düello bildirimleri", Kind.Bool, "1", Help: "Bildirimi kendisi açan oyuncuya davet, sıra ve sonuç haberi: 9–21 arası, günde en fazla 3 (KEL-143). Kapatınca kimseye gitmez."),
         new("puzzle.coins", "Günün bulmacası", "Bitirme ödülü (altın)", Kind.Int, "25", 0, 500),
         new("puzzle.wordPoints", "Günün bulmacası", "İpucusuz bulunan kelime başına puan", Kind.Int, "50", 0, 500),
         // KEL-84: dükkân fiyatları ve yıldız sandıkları

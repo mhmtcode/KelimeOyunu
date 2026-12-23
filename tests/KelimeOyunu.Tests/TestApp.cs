@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using KelimeOyunu.Data;
+using KelimeOyunu.Services;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -29,6 +30,8 @@ public sealed class TestApp : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("Agent__KeyHash", KelimeOyunu.Services.AgentApi.Hash(AgentKey));
         Environment.SetEnvironmentVariable("RateLimit__AuthPerMinute", "1000");   // testler çok oyuncu kaydeder
         _ = Services;   // uygulamayı hemen başlat: ortam değişkenleri başka bir örnek tarafından değiştirilmeden okunsun
+        // Bildirimleri testler kendi saatleriyle çalıştırır; arka plandaki kopya araya girip gerçek servislere yazmasın
+        Task.WaitAll(Services.GetRequiredService<Reminders>().StopAsync(default), Services.GetRequiredService<DuelNotices>().StopAsync(default));
     }
 
     public T WithDb<T>(Func<GameDbContext, T> f)

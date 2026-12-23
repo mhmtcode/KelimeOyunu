@@ -113,6 +113,7 @@ function signedOut(msg) {
   token = null;
   player = null;
   localStorage.removeItem(TOKEN_KEY);
+  Push.forget();   // seçim hesaba aittir
   stopGame?.();
   setTheme(0);
   showLoginForm("start");
@@ -686,7 +687,7 @@ async function celebrate(next) {
   $("streak-title").textContent = `${m.streak} günlük seri!`;
   $("streak-text").textContent = MILESTONE_TEXT[m.streak] || "Böyle devam!";
   $("streak-gift").classList.toggle("hidden", !m.gift);
-  const ask = Push.supported && Notification.permission !== "denied" && !(await Push.current());
+  const ask = await Push.canAsk("streak");
   $("streak-ask").classList.toggle("hidden", !ask);
   $("btn-streak-push").classList.toggle("hidden", !ask);
   $("btn-streak-ok").textContent = ask ? "Şimdi değil" : "Devam";
@@ -703,7 +704,7 @@ function closeMilestone() {
 $("btn-streak-ok").addEventListener("click", closeMilestone);
 $("btn-streak-push").addEventListener("click", async (e) => {
   e.currentTarget.disabled = true;
-  const on = await Push.on();
+  const on = await Push.set("streak", true);
   $("btn-streak-push").disabled = false;
   if (on) toast("🔔 Tamam, serin biteceği akşam haber vereceğiz.", 3000);
   closeMilestone();
@@ -712,7 +713,22 @@ $("btn-streak-push").addEventListener("click", async (e) => {
 const Push = (() => {
   const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  // Bu cihazda açık olan türler (KEL-143): { streak, duels }. Eski kayıtta yoktur, eşitlemede sunucudan gelir.
+  const KEY = "ko-push";
+  const TEXT = {
+    streak: { on: "🔔 Hatırlatma açık", off: "🔕 Hatırlatma kapalı", unavailable: "Hatırlatma şu an kapalı.", row: "set-push", hint: "Serin o gece bitecekse akşam bir bildirim" },
+    duels: { on: "🔔 Düello bildirimleri açık", off: "🔕 Düello bildirimleri kapalı", unavailable: "Düello bildirimleri şu an kapalı.", row: "set-push-duel", hint: "Davet, sıra ve sonuç: günde en fazla 3 bildirim" },
+  };
   let synced = false;
+  const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+  const forget = () => { synced = false; localStorage.removeItem(KEY); };
+  const send = async (sub, kinds) => localStorage.setItem(KEY, JSON.stringify(await api("/players/me/push", { method: "POST", body: { ...body(sub), ...kinds } })));
+  /** Şu an gerçekten gelen türler. */
+  async function active() {
+    if (!supported || Notification.permission !== "granted" || !(await current())) return { streak: false, duels: false };
+    return stored() || { streak: true, duels: false };
+  }
+  const canAsk = async (kind) => supported && Notification.permission !== "denied" && !(await active())[kind];
   const registration = () => navigator.serviceWorker.getRegistration();
   async function current() {
     if (!supported) return null;
@@ -724,15 +740,16 @@ const Push = (() => {
   }
   const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
-  /** İzin ister ve hatırlatmayı açar; açıldıysa true. Dokunuşla çağrılmalı (iPhone başka türlü izin sormaz). */
-  async function on() {
+  /** İzin ister ve bu türü açar (diğeri değişmez); açıldıysa true. Dokunuşla çağrılmalı (iPhone başka türlü izin sormaz). */
+  async function on(kind) {
     try {
       if ((await Notification.requestPermission()) !== "granted") {
         toast("Bildirim izni verilmedi. Tarayıcının site ayarlarından açabilirsin.", 4000);
         return false;
       }
+      const before = await active();
       const info = await api("/players/me/push");
-      if (!info.enabled) { toast("Hatırlatma şu an kapalı.", 3000); return false; }
+      if (!(kind === "duels" ? info.duels : info.enabled)) { toast(TEXT[kind].unavailable, 3000); return false; }
       const reg = await registration();
       if (!reg) throw new Error("no service worker");
       const options = { userVisibleOnly: true, applicationServerKey: bytes(info.publicKey) };
@@ -743,7 +760,7 @@ const Push = (() => {
         await (await reg.pushManager.getSubscription())?.unsubscribe();
         sub = await reg.pushManager.subscribe(options);
       }
-      await api("/players/me/push", { method: "POST", body: body(sub) });
+      await send(sub, { ...before, [kind]: true });
       return true;
     } catch (err) {
       console.warn("Bildirim açılamadı", err);
@@ -751,7 +768,16 @@ const Push = (() => {
       return false;
     }
   }
+  /** Bir türü açar ya da kapatır; ikisi de kapanınca adres silinir. */
+  async function set(kind, value) {
+    if (value) return on(kind);
+    const kinds = { ...(await active()), [kind]: false }, sub = await current();
+    if (!sub || (!kinds.streak && !kinds.duels)) { await off(); return true; }
+    try { await send(sub, kinds); return true; }
+    catch (err) { toast(err.message, 3000); return false; }
+  }
   async function off() {
+    forget();
     const sub = await current();
     if (!sub) return;
     try { await api("/players/me/push/off", { method: "POST", body: { endpoint: sub.endpoint }, noAuthReset: true }); } catch { /* adres artık çalışmayınca sunucu da siler */ }
@@ -762,26 +788,26 @@ const Push = (() => {
     if (synced || !supported || Notification.permission !== "granted") return;
     synced = true;
     const sub = await current();
-    if (sub) api("/players/me/push", { method: "POST", body: body(sub) }).catch(() => {});
+    if (sub) send(sub, stored()).catch(() => {});
   }
   async function renderSwitch() {
     const needsInstall = !supported && ios;   // iPhone'da sadece ana ekrandaki uygulamada çalışır
-    $("set-push-row").classList.toggle("hidden", !supported && !needsInstall);
-    $("set-push").disabled = !supported;
-    $("set-push-text").textContent = needsInstall
-      ? "iPhone'da önce oyunu ana ekrana ekle (📲 Yükle), sonra buradan aç"
-      : "Serin o gece bitecekse akşam bir bildirim";
-    $("set-push").checked = supported && Notification.permission === "granted" && !!(await current());
+    const on = await active();
+    for (const [kind, { row, hint }] of Object.entries(TEXT)) {
+      $(row + "-row").classList.toggle("hidden", !supported && !needsInstall);
+      $(row).disabled = !supported;
+      $(row + "-text").textContent = needsInstall ? "iPhone'da önce oyunu ana ekrana ekle (📲 Yükle), sonra buradan aç" : hint;
+      $(row).checked = on[kind];
+    }
   }
-  $("set-push").addEventListener("change", async (e) => {
-    const box = e.target;
-    box.disabled = true;
-    if (box.checked) { if (await on()) toast("🔔 Hatırlatma açık", 2000); }
-    else { await off(); toast("🔕 Hatırlatma kapalı", 2000); }
-    box.disabled = false;
-    renderSwitch();
-  });
-  return { supported, current, on, off, sync, renderSwitch };
+  for (const [kind, text] of Object.entries(TEXT))
+    $(text.row).addEventListener("change", async (e) => {
+      const value = e.target.checked;
+      for (const t of Object.values(TEXT)) $(t.row).disabled = true;   // iki tür aynı anda değişmesin
+      if (await set(kind, value)) toast(value ? text.on : text.off, 2000);
+      renderSwitch();
+    });
+  return { canAsk, set, off, forget, sync, renderSwitch };
 })();
 
 // ---------------- Yıldız sandıkları ve dükkân (KEL-84) ----------------
@@ -1395,9 +1421,26 @@ async function sendDuelInvite(path, body, name) {
     if (r.state === "open") return await playDuel(`/duels/${r.id}/start`);
     if (r.token) await shareDuel(r.token);
     else toast(`⚔️ Davet gönderildi. ${name} kabul edince düello başlar`, 3500);
+    askDuelPush(`${name || "Arkadaşın"} kabul edince haber verelim mi?`);
   } catch (err) { if (player) toast(err.message, 3500); }
   await refreshDuels();
 }
+// KEL-143: bildirim izni bir kez sorulur; sonra Ayarlar'dan açılır
+const DUEL_ASK_KEY = "ko-duel-ask";
+async function askDuelPush(title) {
+  if (localStorage.getItem(DUEL_ASK_KEY) || !(await Push.canAsk("duels"))) return;
+  localStorage.setItem(DUEL_ASK_KEY, "1");
+  $("duel-ask-title").textContent = title;
+  $("duel-ask").classList.remove("hidden");
+}
+$("btn-duel-ask-no").addEventListener("click", () => $("duel-ask").classList.add("hidden"));
+$("btn-duel-ask-yes").addEventListener("click", async (e) => {
+  const b = e.currentTarget;
+  b.disabled = true;
+  if (await Push.set("duels", true)) toast("🔔 Tamam, haber vereceğiz.", 3000);
+  b.disabled = false;
+  $("duel-ask").classList.add("hidden");
+});
 async function acceptDuel(d) {
   try { await api(`/duels/${d.id}/accept`, { method: "POST" }); toast("✅ Düello başladı! Hazır olunca Oyna'ya dokun, 48 saatin var", 3500); }
   catch (err) { if (player) toast(err.message, 3500); }
@@ -1513,6 +1556,7 @@ function showDuel(d, r) {
   else if (d.rematchReady) next("🧠 Hafıza rövanşı", () => { closeDuel(); sendDuelInvite(`/duels/${d.id}/rematch`, null, name); });
   else if (d.state !== "waiting" && d.friendId) next("Bir daha ⚔️", () => { closeDuel(); sendDuelInvite("/duels", { friendId: d.friendId }, name); });
   else next(`Bölüm ${player.unlockedLevel} ▶`, () => { close(); askName(() => goLevel(player.unlockedLevel)); });
+  $("duel-done").dataset.state = d.state;
   $("duel-done").classList.remove("hidden");
   document.querySelector("#duel-done .card").scrollTop = 0;
 }
@@ -1520,7 +1564,11 @@ function closeDuel() {
   $("duel-done").classList.add("hidden");
   if ($("screen-friends").classList.contains("active")) loadFriends(); else openMap();
 }
-$("btn-du-close").addEventListener("click", closeDuel);
+$("btn-du-close").addEventListener("click", () => {
+  const waiting = $("duel-done").dataset.state === "waiting";
+  closeDuel();
+  if (waiting) askDuelPush("Sonuç hazır olunca haber verelim mi?");
+});
 
 async function shareDuel(token) {
   if (!friends) { try { friends = await api("/friends"); } catch (err) { return toast(err.message, 3000); } }

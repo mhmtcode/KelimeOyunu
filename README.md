@@ -127,6 +127,7 @@ Tarayıcıda: http://localhost:5080
 - **Bağlantıyla düello** `/davet/{InviteCode}/{Token}`: bağlantıyı ilk açıp kabul eden kişi rakip olur ve düello başlar.
 - Arkadaşlık bitince aralarındaki düellolar silinir; hepsi 180 gün sonra silinir.
 - Süre ve sonuç kontrolü günün bulmacasıyla ortaktır: `Services/WordRound.cs`.
+- **🔔 Bildirimler (KEL-143):** davet, kabul, "Sıra sende", "Sonuç hazır" (kimin kazandığı yazmaz), rövanş zamanı ve arkadaşlık isteği. Oyuncu Ayarlar'da ya da ilk düellosunda sorulunca açar; seri hatırlatmasından bağımsızdır. Almanya saatiyle 9–21 arası, günde en fazla 3; gece ve sınır yüzünden bekleyenler tek bildirimde birleşir. Oyunda zaten görülen olay için yazılmaz. Kod: `Services/DuelNotices.cs` (30 saniyede bir bakar).
 
 ## Konu dünyaları (KEL-83)
 
@@ -238,9 +239,9 @@ Oyuncuya ait uçlar `Authorization: Bearer <token>` ister, yoksa `401` döner.
 | POST | /api/players/me/review/{id}/answer | `{wordId, answer}` → `{ok, right, box, finished, correct, total, coins}` |
 | POST | /api/players/me/quiz/{id}/answer | `{wordId, article}` → `{ok, article, finished, correct, total, coins, points}` |
 | GET | /api/levels/{n} | bölüm üret (kilitli bölüm → `400`) |
-| GET | /api/players/me/push | seri hatırlatması açık mı, saati ve gönderici anahtarı (KEL-85) |
-| POST | /api/players/me/push | `{endpoint, p256dh, auth}` bu cihazda hatırlatmayı aç |
-| POST | /api/players/me/push/off | `{endpoint}` kapat |
+| GET | /api/players/me/push | seri hatırlatması (`enabled`) ve düello bildirimi (`duels`) sunucuda açık mı, saat ve gönderici anahtarı (KEL-85, KEL-143) |
+| POST | /api/players/me/push | `{endpoint, p256dh, auth, streak, duels}` bu cihazda bildirimi aç; boş bırakılan tür değişmez → `{streak, duels}` |
+| POST | /api/players/me/push/off | `{endpoint}` ikisini de kapat ve adresi sil |
 | GET | /api/players/me/shop | dükkân ürünleri, fiyatlar ve sahip olunanlar (KEL-84) |
 | POST | /api/players/me/shop/buy | `{itemId}` satın al ve kullan |
 | POST | /api/players/me/shop/use | `{itemId, type}` sahip olunanı kullan; `itemId` boşsa klasik görünüm |
@@ -528,6 +529,7 @@ Sadece bir içe aktarmayı geri almak için yedek gerekmez: **İçe aktar → Y�
 | 🥈 Gümüş: bölüm / ödül | 8 / 50 | Aynı gün bitirilecek toplam bölüm ve altını |
 | 🥇 Altın: tekrar kelimesi / ödül | 5 / 80 | İpucusuz tekrar edilecek kelime ve altını |
 | 🔔 Seri hatırlatması / saati | açık / 19 | Bildirimi açan oyunculara akşam hatırlatması (Almanya saati) |
+| 🔔 Arkadaş ve düello bildirimleri | açık | Kapatınca düello bildirimi kimseye gitmez (KEL-143) |
 | Bonus tur sıklığı | 5 | Her N bölümde bir der/die/das turu; 0 = kapalı |
 | Turdaki kelime sayısı | 5 | 3–10 |
 | Doğru cevap başına altın / puan | 5 / 10 | |

@@ -34,6 +34,8 @@ builder.Services.AddHttpClient(WebPush.HttpClientName, c => c.Timeout = TimeSpan
 builder.Services.AddSingleton<WebPush>();
 builder.Services.AddSingleton<Reminders>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<Reminders>());
+builder.Services.AddSingleton<DuelNotices>();   // arkadaş ve düello bildirimleri (KEL-143)
+builder.Services.AddHostedService(sp => sp.GetRequiredService<DuelNotices>());
 builder.Services.AddMemoryCache();
 builder.Services.AddResponseCompression(o =>
 {

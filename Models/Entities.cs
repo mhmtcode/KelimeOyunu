@@ -275,6 +275,16 @@ public class PushSubscription
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     /// <summary>Son hatırlatmanın günü (günde en fazla bir tane).</summary>
     public DateOnly? LastSentOn { get; set; }
+
+    // KEL-143: iki bildirim türü birbirinden bağımsız açılır
+    /// <summary>Seri hatırlatması açık mı?</summary>
+    public bool Streak { get; set; } = true;
+    /// <summary>Arkadaş ve düello bildirimleri açık mı?</summary>
+    public bool Duels { get; set; }
+    /// <summary>Bu andan sonraki arkadaş ve düello olayları bildirilir.</summary>
+    public DateTime DuelFrom { get; set; }
+    public DateOnly? DuelSentOn { get; set; }
+    public int DuelSentCount { get; set; }          // DuelSentOn gününde gönderilen
 }
 
 /// <summary>KEL-17: artikel bonus turu. Doğru artikeller sadece sunucuda; her kelime bir kez cevaplanır.</summary>

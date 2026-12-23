@@ -143,17 +143,19 @@ public class StreakReminderTests(TestApp app)
         var q = k.ExportParameters(false).Q;
         return new { endpoint, p256dh = WebPush.B64([4, .. q.X!, .. q.Y!]), auth = WebPush.B64(RandomNumberGenerator.GetBytes(16)) };
     }
-    private static string NewEndpoint() => "https://fcm.googleapis.com/fcm/send/" + Guid.NewGuid().ToString("N");
+    internal static string NewEndpoint() => "https://fcm.googleapis.com/fcm/send/" + Guid.NewGuid().ToString("N");
 
-    private sealed class FakePush : HttpMessageHandler, IHttpClientFactory
+    internal sealed class FakePush : HttpMessageHandler, IHttpClientFactory
     {
         public Func<string, HttpStatusCode> Answer = _ => HttpStatusCode.Created;
         public readonly List<HttpRequestMessage> Requests = [];
+        public readonly List<(string Endpoint, byte[] Body)> Bodies = [];
         public HttpClient CreateClient(string name) => new(this, false);
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct)
         {
             Requests.Add(r);
-            return Task.FromResult(new HttpResponseMessage(Answer(r.RequestUri!.ToString())));
+            Bodies.Add((r.RequestUri!.ToString(), await r.Content!.ReadAsByteArrayAsync(ct)));
+            return new HttpResponseMessage(Answer(r.RequestUri!.ToString()));
         }
         public int To(string endpoint) => Requests.Count(r => r.RequestUri!.ToString() == endpoint);
     }
@@ -169,7 +171,7 @@ public class StreakReminderTests(TestApp app)
     {
         var (c, id, _) = await app.PlayerAsync();
         var ep = NewEndpoint();
-        Assert.Equal(HttpStatusCode.NoContent, (await c.PostAsJsonAsync("/api/players/me/push", NewSub(ep))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await c.PostAsJsonAsync("/api/players/me/push", NewSub(ep))).StatusCode);
         var last = today.AddDays(-daysAgo);
         await app.WithDbAsync(db => db.Players.Where(p => p.Id == id).ExecuteUpdateAsync(u => u
             .SetProperty(p => p.StreakDays, streak).SetProperty(p => p.LastStreakDate, last).SetProperty(p => p.StreakShields, shields)));
