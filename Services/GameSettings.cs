@@ -74,6 +74,9 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         new("review.coinsPerCorrect", "Tekrar turu", "Doğru cevap başına altın", Kind.Int, "2", 0, 50),
         new("review.paidRounds", "Tekrar turu", "24 saatte altın veren tur sayısı", Kind.Int, "3", 0, 50, "Sonraki turlar da oynanır, sadece altın vermez."),
         // KEL-86: günün bulmacası
+        new("duel.coins", "Düello", "Bitirme ödülü (altın)", Kind.Int, "15", 0, 500, "Arkadaşla düello (KEL-141). Genel skor tablosuna puan yazmaz."),
+        new("duel.winCoins", "Düello", "Kazanana ek ödül (altın)", Kind.Int, "10", 0, 500),
+        new("duel.paidPerDay", "Düello", "Günde altın veren düello sayısı", Kind.Int, "5", 0, 50, "Sonraki düellolar da oynanır, sadece altın vermez."),
         new("puzzle.coins", "Günün bulmacası", "Bitirme ödülü (altın)", Kind.Int, "25", 0, 500),
         new("puzzle.wordPoints", "Günün bulmacası", "İpucusuz bulunan kelime başına puan", Kind.Int, "50", 0, 500),
         // KEL-84: dükkân fiyatları ve yıldız sandıkları

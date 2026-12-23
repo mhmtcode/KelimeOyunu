@@ -123,6 +123,11 @@
       <div><b id="puzzle-title">📅 Günün bulmacası</b><span id="puzzle-text"></span></div>
       <button class="btn primary" id="btn-puzzle" type="button">Oyna ▶</button>
     </div>
+    <!-- Düello: sıra sende, sonuç hazır (KEL-142) -->
+    <div id="duel-card" class="puzzle-card hidden" aria-live="polite">
+      <div><b id="duel-title"></b><span id="duel-text"></span></div>
+      <button class="btn primary" id="btn-duel" type="button"></button>
+    </div>
     <!-- Günlük seri ve hedef (KEL-18) -->
     <div id="daily-card" class="daily-card hidden" aria-live="polite">
       <div class="daily-streak" id="daily-streak" title="Art arda oynadığın gün sayısı"></div>
@@ -268,6 +273,7 @@
     <div class="card friends-card">
       <button class="btn big primary" id="btn-invite" type="button">📤 Arkadaşını davet et</button>
       <p class="muted" id="invite-note"></p>
+      <button class="btn" id="btn-duel-link" type="button">⚔️ Bağlantıyla düelloya çağır</button>
       <h3>Arkadaş kodun</h3>
       <div class="code-box" id="friend-code"></div>
       <div class="code-actions">
@@ -363,6 +369,24 @@
       <button class="btn" id="btn-done-map">Harita</button>
       <button class="btn primary big" id="btn-next">Sonraki bölüm ▶</button>
       <button class="btn primary big quiz-btn hidden" id="btn-quiz">🎁 Bonus tur ▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- Düello sonucu (KEL-142) -->
+<div id="duel-done" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="du-title">
+  <div class="card done-card">
+    <h2 id="du-title"></h2>
+    <p class="du-note" id="du-note"></p>
+    <table class="du-table" id="du-table"></table>
+    <div class="done-daily hidden" id="du-gain"></div>
+    <div class="du-react hidden" id="du-react"></div>
+    <ul class="done-words du-words" id="du-words"></ul>
+    <button class="btn" id="btn-du-practice" type="button"></button>
+    <p class="muted" id="du-later">🧠 3 gün sonra aynı kelimelerle hafıza rövanşı açılır</p>
+    <div class="done-actions">
+      <button class="btn" id="btn-du-close" type="button">Kapat</button>
+      <button class="btn primary big" id="btn-du-next" type="button"></button>
     </div>
   </div>
 </div>
@@ -473,7 +497,7 @@
   <div class="card ios-card friend-dialog">
     <div class="friend-face" id="inv-avatar" aria-hidden="true"></div>
     <h2 id="inv-title"></h2>
-    <p>Kabul edersen birbirinizin adını, bölümünü ve serisini görürsünüz.</p>
+    <p id="inv-text">Kabul edersen birbirinizin adını, bölümünü ve serisini görürsünüz.</p>
     <button class="btn primary" id="btn-inv-yes" type="button">Kabul et ▶</button>
     <button class="btn" id="btn-inv-no" type="button">Hayır</button>
     <div id="inv-new">

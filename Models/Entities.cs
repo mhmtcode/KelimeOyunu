@@ -424,3 +424,46 @@ public static class FriendshipStatus
     public const string Friends = "friends";
     public const string Blocked = "blocked";
 }
+
+/// <summary>KEL-141: iki arkadaşın aynı kelimelerle yarışı. OpponentId boşsa bağlantıyla davet, rakip daha belli değil.</summary>
+public class Duel
+{
+    public int Id { get; set; }
+    /// <summary>Davet bağlantısının ikinci parçası (/davet/{InviteCode}/{Token}).</summary>
+    public string Token { get; set; } = "";
+    public int ChallengerId { get; set; }
+    public int? OpponentId { get; set; }
+    public string WordIds { get; set; } = "";       // "12,57,301"
+    /// <summary>Karo dizilişi bundan üretilir, iki oyuncuda aynıdır.</summary>
+    public int Seed { get; set; }
+    public string Status { get; set; } = DuelStatus.Open;
+    public DateTime CreatedAt { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? DecidedAt { get; set; }
+    public int? WinnerId { get; set; }              // bittiği hâlde boşsa berabere
+    public int? RematchOfId { get; set; }           // hafıza rövanşı: hangi düellonun
+}
+
+public static class DuelStatus
+{
+    public const string Open = "open";
+    public const string Done = "done";
+    public const string Expired = "expired";
+}
+
+/// <summary>KEL-141: oyuncunun düellodaki tek denemesi. CompletedAt boşsa başladı ama bitirmedi.</summary>
+public class DuelResult
+{
+    public int DuelId { get; set; }
+    public int PlayerId { get; set; }
+    public DateTime StartedAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+    public int DurationMs { get; set; }             // kelime penceresi açıkken durur
+    public int Unaided { get; set; }
+    public int ArticlesRight { get; set; }
+    public int HintsUsed { get; set; }              // altınla alınan ipuçları (sunucu sayar)
+    public string Words { get; set; } = "";         // kelime başına sonuç (Duels.Pack)
+    public bool Paid { get; set; }                  // günlük altın sınırı içinde miydi
+    public DateTime? SeenAt { get; set; }           // düellonun sonucu görüldü
+    public string? Reaction { get; set; }
+}

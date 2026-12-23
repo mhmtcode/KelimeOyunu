@@ -850,3 +850,22 @@ body[data-tiles="tiles-neon"] .tile:not(.selected):not(.sample), .shop-pic[data-
 .friend-face { font-size: 54px; line-height: 1.2; }
 #inv-new { margin-top: 12px; }
 #inv-new .muted { margin: 10px 0 6px; font-size: 14px; }
+
+/* Düello (KEL-142) */
+#btn-duel-link { margin-top: 12px; }
+#duel-card b, #duel-card span { overflow: hidden; text-overflow: ellipsis; }
+.du-note { margin: 4px 0 10px; font-weight: 700; }
+.du-table { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; font-weight: 800; }
+.du-table th { font-size: 14px; color: #6b5d80; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.du-table td { padding: 6px 4px; border-radius: 10px; background: #f6f2fc; font-size: 18px; text-align: center; }
+.du-table tr:first-child td { background: none; }
+.du-table td.best { background: #fff59d; }
+.du-words { margin: 10px 0; }
+.du-words .tr { display: block; font-size: 14px; }
+.du-marks { display: flex; gap: 8px; align-items: center; flex: none; }
+.du-mark { width: 24px; text-align: center; }
+.du-react { display: flex; justify-content: center; gap: 8px; margin: 10px 0; }
+.du-react button { width: 48px; height: 44px; border: 2px solid transparent; border-radius: 12px; background: #f6f2fc; font-size: 24px; cursor: pointer; }
+.du-react button.on { border-color: #6b3fd1; background: #fff59d; }
+.du-react.hidden, #btn-du-practice.hidden, #du-later.hidden { display: none; }
+#btn-du-practice { width: 100%; }

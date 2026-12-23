@@ -29,6 +29,8 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<Improvement> Improvements => Set<Improvement>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
+    public DbSet<Duel> Duels => Set<Duel>();
+    public DbSet<DuelResult> DuelResults => Set<DuelResult>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -96,6 +98,18 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
         b.Entity<Friendship>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerBId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Friendship>().HasIndex(x => new { x.PlayerAId, x.PlayerBId }).IsUnique();
         b.Entity<Friendship>().HasIndex(x => x.PlayerBId);
+        // Düello (KEL-141)
+        b.Entity<Duel>().HasOne<Player>().WithMany().HasForeignKey(x => x.ChallengerId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Duel>().HasOne<Player>().WithMany().HasForeignKey(x => x.OpponentId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Duel>().HasIndex(x => x.Token).IsUnique();
+        b.Entity<Duel>().HasIndex(x => x.ChallengerId);
+        b.Entity<Duel>().HasIndex(x => x.OpponentId);
+        b.Entity<Duel>().HasIndex(x => x.RematchOfId).IsUnique();
+        b.Entity<Duel>().HasIndex(x => new { x.Status, x.ExpiresAt });
+        b.Entity<DuelResult>().HasKey(x => new { x.DuelId, x.PlayerId });
+        b.Entity<DuelResult>().HasOne<Duel>().WithMany().HasForeignKey(x => x.DuelId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<DuelResult>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<DuelResult>().HasIndex(x => new { x.PlayerId, x.CompletedAt });
         // Geri bildirim (KEL-75)
         b.Entity<Feedback>().Ignore(x => x.Code);
         b.Entity<Feedback>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);

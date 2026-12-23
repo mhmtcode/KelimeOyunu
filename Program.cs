@@ -355,6 +355,9 @@ me.MapPost("/spend", async (SpendRequest req, HttpContext ctx, GameDbContext db,
         await db.DailyPuzzleResults.Where(x => x.PlayerId == p.Id && x.Date == day && x.CompletedAt == null)
             .ExecuteUpdateAsync(u => u.SetProperty(x => x.HintsUsed, x => x.HintsUsed + 1));
     }
+    else if (req.SessionId?.StartsWith("duel-") == true && int.TryParse(req.SessionId[5..], out var duelId))   // düelloda alınan ipucu (KEL-141)
+        await db.DuelResults.Where(x => x.DuelId == duelId && x.PlayerId == p.Id && x.CompletedAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.HintsUsed, x => x.HintsUsed + 1));
     else if (!string.IsNullOrEmpty(req.SessionId))   // bölüm içinde alınan ipucu: yıldız hesabı için sunucu sayar (KEL-22)
     {
         var s = await db.LevelSessions.FirstOrDefaultAsync(x => x.Id == req.SessionId && x.PlayerId == p.Id && x.CompletedAt == null);
@@ -523,6 +526,7 @@ me.MapWorlds(PlayerView);           // konu dünyaları, sandıklar ve DTZ ilerl
 api.MapFeedback(AppInfo.Version);   // KEL-75
 api.MapDailyPuzzle(PlayerView);     // KEL-86
 api.MapFriends();                   // arkadaşlar ve davet (KEL-139, KEL-140)
+api.MapDuels(PlayerView);           // düello (KEL-141)
 
 // ---- Skor tablosu (KEL-46) ----
 // Sadece ad, puan, bölüm, seviye ve istatistik döner: oyuncu id'si, anahtar, kurtarma kodu ve altın asla.

@@ -16,7 +16,7 @@ public static class ReviewRounds
     /// <summary>Bir soru. Choices: seçeneklerin kelime numaraları (artikel sorusunda boş).</summary>
     public sealed record Question(int WordId, string Kind, int[] Choices);
 
-    public sealed record StartRequest(bool Listen);
+    public sealed record StartRequest(bool Listen, int[]? WordIds = null);   // WordIds: düelloda zorlanılan kelimeler (KEL-142)
     public sealed record AnswerRequest(int WordId, string? Answer);
 
     public static string Pack(IEnumerable<Question> qs) => string.Join(';', qs.Select(q => $"{q.WordId}:{q.Kind}:{string.Join('|', q.Choices)}"));
@@ -90,7 +90,8 @@ public static class ReviewRounds
             var active = await cache.GetAsync();
             var now = DateTime.UtcNow;
             var learned = (await db.LearnedWords.AsNoTracking().Where(l => l.PlayerId == p.Id).ToListAsync()).Where(l => active.ById.ContainsKey(l.WordId)).ToList();
-            if (learned.Count < MinWords) return Results.BadRequest("Tekrar turu için önce birkaç kelime bul.");
+            if (req.WordIds is { Length: > 0 } only) learned = learned.Where(l => only.Contains(l.WordId)).ToList();
+            if (learned.Count < (req.WordIds is { Length: > 0 } ? 1 : MinWords)) return Results.BadRequest("Tekrar turu için önce birkaç kelime bul.");
             var words = Pick(learned, settings.Int("review.size"), now, Random.Shared).Select(l => active.ById[l.WordId]).ToList();
             var questions = Build(words, active.ById.Values.ToList(), req.Listen, Random.Shared);
             // Yarım kalmış turlar bir işe yaramaz; bitenler günlük ödül sınırı için 2 gün durur

@@ -159,6 +159,48 @@ public static class DbUpgrader
             """CREATE UNIQUE INDEX IF NOT EXISTS "IX_Players_FriendCode" ON "Players" ("FriendCode");""",
             """CREATE UNIQUE INDEX IF NOT EXISTS "IX_Players_InviteCode" ON "Players" ("InviteCode");""",
             """CREATE INDEX IF NOT EXISTS "IX_Players_InvitedById" ON "Players" ("InvitedById");""",
+            // Düello (KEL-141)
+            """
+            CREATE TABLE IF NOT EXISTS "Duels" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_Duels" PRIMARY KEY AUTOINCREMENT,
+                "Token" TEXT NOT NULL,
+                "ChallengerId" INTEGER NOT NULL,
+                "OpponentId" INTEGER NULL,
+                "WordIds" TEXT NOT NULL,
+                "Seed" INTEGER NOT NULL,
+                "Status" TEXT NOT NULL,
+                "CreatedAt" TEXT NOT NULL,
+                "ExpiresAt" TEXT NOT NULL,
+                "DecidedAt" TEXT NULL,
+                "WinnerId" INTEGER NULL,
+                "RematchOfId" INTEGER NULL,
+                CONSTRAINT "FK_Duels_Players_ChallengerId" FOREIGN KEY ("ChallengerId") REFERENCES "Players" ("Id") ON DELETE CASCADE,
+                CONSTRAINT "FK_Duels_Players_OpponentId" FOREIGN KEY ("OpponentId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
+            """,
+            """CREATE UNIQUE INDEX IF NOT EXISTS "IX_Duels_Token" ON "Duels" ("Token");""",
+            """CREATE INDEX IF NOT EXISTS "IX_Duels_ChallengerId" ON "Duels" ("ChallengerId");""",
+            """CREATE INDEX IF NOT EXISTS "IX_Duels_OpponentId" ON "Duels" ("OpponentId");""",
+            """CREATE UNIQUE INDEX IF NOT EXISTS "IX_Duels_RematchOfId" ON "Duels" ("RematchOfId");""",
+            """CREATE INDEX IF NOT EXISTS "IX_Duels_Status_ExpiresAt" ON "Duels" ("Status", "ExpiresAt");""",
+            """
+            CREATE TABLE IF NOT EXISTS "DuelResults" (
+                "DuelId" INTEGER NOT NULL,
+                "PlayerId" INTEGER NOT NULL,
+                "StartedAt" TEXT NOT NULL,
+                "CompletedAt" TEXT NULL,
+                "DurationMs" INTEGER NOT NULL,
+                "Unaided" INTEGER NOT NULL,
+                "ArticlesRight" INTEGER NOT NULL,
+                "HintsUsed" INTEGER NOT NULL,
+                "Words" TEXT NOT NULL,
+                "Paid" INTEGER NOT NULL,
+                "SeenAt" TEXT NULL,
+                "Reaction" TEXT NULL,
+                CONSTRAINT "PK_DuelResults" PRIMARY KEY ("DuelId", "PlayerId"),
+                CONSTRAINT "FK_DuelResults_Duels_DuelId" FOREIGN KEY ("DuelId") REFERENCES "Duels" ("Id") ON DELETE CASCADE,
+                CONSTRAINT "FK_DuelResults_Players_PlayerId" FOREIGN KEY ("PlayerId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
+            """,
+            """CREATE INDEX IF NOT EXISTS "IX_DuelResults_PlayerId_CompletedAt" ON "DuelResults" ("PlayerId", "CompletedAt");""",
         ];
         foreach (var s in sql) await db.Database.ExecuteSqlRawAsync(s);
     }

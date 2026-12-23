@@ -22,6 +22,8 @@ public sealed class DailyGoals(GameSettings settings, IConfiguration config)
     public DateTime LocalTime(DateTime utcNow) => TimeZoneInfo.ConvertTimeFromUtc(utcNow, Zone);
     public DateOnly Today(DateTime? utcNow = null) => DateOnly.FromDateTime(LocalTime(utcNow ?? DateTime.UtcNow));
 
+    public DateTime StartOfDayUtc(DateOnly day) => TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue), Zone);
+
     /// <summary>Bugün dahil geçerli seri: atlanan günler seri korumadan fazlaysa seri kopmuştur (0).</summary>
     public static int EffectiveStreak(Player p, DateOnly today) =>
         MissedDays(p, today) <= p.StreakShields ? p.StreakDays : 0;

@@ -86,6 +86,7 @@ public static class Friends
 
     public static async Task DeletePlayerAsync(GameDbContext db, int id)
     {
+        await Duels.DeletePlayerAsync(db, id);
         await db.Friendships.Where(f => f.PlayerAId == id || f.PlayerBId == id).ExecuteDeleteAsync();
         await db.Players.Where(p => p.InvitedById == id).ExecuteUpdateAsync(u => u.SetProperty(p => p.InvitedById, (int?)null));
     }
@@ -193,11 +194,11 @@ public static class Friends
         {
             if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
             var mine = db.Friendships.Where(f => f.Id == id && (f.PlayerAId == p.Id || f.PlayerBId == p.Id));
+            var row = await mine.AsNoTracking().FirstOrDefaultAsync();
             int changed;
             switch (action)
             {
                 case "accept":
-                    var row = await mine.AsNoTracking().FirstOrDefaultAsync();
                     if (row is not null && await CountAsync(db, p.Id) >= MaxFriends) return Results.BadRequest(new { error = $"En fazla {MaxFriends} arkadaşın olabilir." });
                     if (row is not null && await CountAsync(db, row.ActorId) >= MaxFriends) return Results.BadRequest(new { error = "Bu oyuncunun arkadaş listesi dolu." });
                     changed = await mine.Where(f => f.Status == FriendshipStatus.Pending && f.ActorId != p.Id)
@@ -215,6 +216,7 @@ public static class Friends
                     break;
                 default: return Results.NotFound();
             }
+            if (changed == 1 && action is ("remove" or "block")) await Duels.DeleteBetweenAsync(db, row!.PlayerAId, row.PlayerBId);
             return changed == 1 ? Results.NoContent() : Results.NotFound(new { error = "Bu istek artık yok. Listeyi yenile." });
         });
     }

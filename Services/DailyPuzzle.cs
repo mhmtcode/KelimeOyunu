@@ -15,10 +15,7 @@ public static class DailyPuzzles
     public static readonly DateOnly FirstDay = new(2026, 12, 22);
     /// <summary>Günün kelimelerinin seviyeleri: kolaydan zora.</summary>
     public static readonly string[] Plan = ["A1", "A1", "A2", "A2", "B1"];
-    const int MinLetters = 3, MaxLetters = 7;
-    const int MaxTotalLetters = 26;             // küçük telefonda da rahat sığar
     const int NoRepeatDays = 60;                // bir kelime bu kadar gün geçmeden yine çıkmaz
-    const int MinMsPerLetter = 80;              // bundan hızlı sonuç kabul edilmez
     const int RankingSize = 20;
 
     public static int NumberOf(DateOnly day) => Math.Max(1, day.DayNumber - FirstDay.DayNumber + 1);
@@ -48,10 +45,7 @@ public static class DailyPuzzles
         var chosen = new List<Word>();
         for (var i = 0; i < Plan.Length; i++)
         {
-            var room = MaxTotalLetters - chosen.Sum(w => w.German.Length) - (Plan.Length - 1 - i) * 4;
-            bool Fits(Word w) => ArticleQuizService.Articles.Contains(w.Article) && w.German.Length >= MinLetters
-                && w.German.Length <= Math.Min(MaxLetters, room) && w.German.All(char.IsLetter)
-                && chosen.All(c => !c.German.Equals(w.German, StringComparison.OrdinalIgnoreCase));
+            bool Fits(Word w) => ArticleQuizService.Articles.Contains(w.Article) && WordRound.Fits(w, chosen, Plan.Length - 1 - i);
             var pool = active.ByCefr[Plan[i]].Where(Fits).ToList();
             if (pool.Count == 0) pool = active.ById.Values.Where(Fits).ToList();   // liste çok küçükse
             var fresh = pool.Where(w => !used.Contains(w.Id)).ToList();
@@ -123,19 +117,16 @@ public static class DailyPuzzles
             if (mine.CompletedAt is not null)
                 return Results.Conflict(new { error = "Bugünün bulmacasını çözdün. Yenisi gece yarısı gelir.", done = true });
 
-            var letters = words.SelectMany(w => LevelGenerator.ToLetters(w.German)).ToArray();
-            Random.Shared.Shuffle(letters);
             return Results.Ok(new
             {
                 date = day, no = NumberOf(day), kind = "puzzle", stage = "Günün bulmacası", themeIndex = day.DayNumber % 8,
                 elapsedMs = Math.Max(0, (long)(DateTime.UtcNow - mine.StartedAt).TotalMilliseconds),
                 words = words.Select(w => new LevelWordDto(w.Id, w.Cefr, w.Article, w.German, w.Turkish, w.Type,
                                                            LevelGenerator.ToLetters(w.German), false, false, ShowMeaning: true)),
-                tiles = letters.Select((l, i) => new TileDto(i, l, LevelGenerator.PointsFor(l))),
+                tiles = WordRound.Tiles(words, Random.Shared),
             });
         });
 
-        // Süreyi oyun ölçer (bağlantı koparsa sonuç sonradan da gelebilir); sunucu üst ve alt sınırı kontrol eder
         g.MapPost("/complete", async (DailyPuzzleRequest req, HttpContext ctx, GameDbContext db, WordCache cache, DailyGoals daily,
                                       GameSettings settings, Microsoft.Extensions.Caching.Memory.IMemoryCache mem) =>
         {
@@ -146,15 +137,10 @@ public static class DailyPuzzles
                 return Results.Ok(new { result = await ResultViewAsync(db, cache, mine), points = 0, coins = 0, player = await playerView(db, p) });
 
             var words = await WordsAsync(db, cache, req.Date);
-            var results = (req.Results ?? []).GroupBy(r => r.WordId).ToDictionary(x => x.Key, x => x.First());
-            if (words.Any(w => !results.ContainsKey(w.Id))) return Results.BadRequest("Bulmacanın bütün kelimeleri bulunmadı.");
             var now = DateTime.UtcNow;
-            var max = (long)(now - mine.StartedAt).TotalMilliseconds + 5_000;
-            var min = words.Sum(w => w.German.Length) * (long)MinMsPerLetter;
-            if (req.DurationMs < min || req.DurationMs > max) return Results.BadRequest("Bulmaca süresi geçersiz.");
-
-            var hinted = Math.Max(words.Count(w => results[w.Id].Hinted), Math.Min(mine.HintsUsed, 1));
-            var unaided = words.Count - hinted;
+            var (results, error) = WordRound.Check(words, req.Results, req.DurationMs, mine.StartedAt, now);
+            if (error is not null) return Results.BadRequest(error);
+            var unaided = WordRound.Unaided(words, results, mine.HintsUsed);
             await using var tx = await db.Database.BeginTransactionAsync();
             if (await db.DailyPuzzleResults.Where(x => x.PlayerId == p.Id && x.Date == req.Date && x.CompletedAt == null)
                     .ExecuteUpdateAsync(u => u.SetProperty(x => x.CompletedAt, now).SetProperty(x => x.DurationMs, req.DurationMs)
@@ -167,17 +153,7 @@ public static class DailyPuzzles
             p.Score += points;
             p.LastPlayedAt = now;
             if (points > 0) db.ScoreEvents.Add(new ScoreEvent { PlayerId = p.Id, Points = points, At = now });
-            var repeats = 0;   // KEL-85
-            foreach (var w in words)   // kelimeler sözlüğe ve tekrar listesine girer
-            {
-                var lw = await db.LearnedWords.FindAsync(p.Id, w.Id);
-                if (lw is null) db.LearnedWords.Add(lw = new LearnedWord { PlayerId = p.Id, WordId = w.Id });
-                var hard = SpacedRepetition.IsHard(results[w.Id].Hinted, results[w.Id].Seconds);
-                if (DailyGoals.IsRepeat(lw, hard, now)) repeats++;
-                lw.TimesFound++;
-                lw.LastSeen = now;
-                SpacedRepetition.Apply(lw, hard, now);
-            }
+            var (repeats, _) = await WordRound.LearnAsync(db, p.Id, words, w => SpacedRepetition.IsHard(results[w.Id].Hinted, results[w.Id].Seconds), now);
             var goal = await daily.OnLevelCompletedAsync(db, p, words.Count, repeats: repeats);   // seri ve günlük hedef için bir bölüm sayılır
             await db.SaveChangesAsync();
             await tx.CommitAsync();
@@ -211,5 +187,4 @@ public static class DailyPuzzles
     }
 }
 
-public record DailyPuzzleWord(int WordId, bool Hinted, int Seconds);
-public record DailyPuzzleRequest(DateOnly Date, int DurationMs, List<DailyPuzzleWord>? Results);
+public record DailyPuzzleRequest(DateOnly Date, int DurationMs, List<RoundWord>? Results);

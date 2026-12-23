@@ -38,12 +38,13 @@ public static class Guests
         return names.Where(n => !taken.Contains(Auth.NameKey(n))).ToList();
     }
 
-    /// <summary>Hiç bölüm ya da günün bulmacasını bitirmemiş, 30 günden eski misafir hesaplarını siler.</summary>
+    /// <summary>Hiç bölüm, günün bulmacası ya da düello bitirmemiş, 30 günden eski misafir hesaplarını siler.</summary>
     public static async Task<int> PurgeAsync(GameDbContext db, CancellationToken ct = default)
     {
         var cutoff = DateTime.UtcNow.AddDays(-DeleteAfterDays);
         var old = await db.Players.Where(p => p.IsGuest && p.CreatedAt < cutoff && !db.LevelResults.Any(r => r.PlayerId == p.Id)
-                                                && !db.DailyPuzzleResults.Any(r => r.PlayerId == p.Id && r.CompletedAt != null)).ToListAsync(ct);
+                                                && !db.DailyPuzzleResults.Any(r => r.PlayerId == p.Id && r.CompletedAt != null)
+                                                && !db.DuelResults.Any(r => r.PlayerId == p.Id && r.CompletedAt != null)).ToListAsync(ct);
         foreach (var p in old) await Admin.AdminPlayersApi.DeletePlayerAsync(db, p);
         await db.SaveChangesAsync(ct);
         return old.Count;

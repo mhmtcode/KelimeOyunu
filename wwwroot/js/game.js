@@ -41,6 +41,7 @@ const KINDS = {
   listen: { icon: "🎧", short: "Dinle", name: "Dinle ve bul", intro: "🎧 Dinle ve bul: 🔊 işaretine dokun, duyduğun kelimeyi yaz." },
   article: { icon: "🎨", short: "Artikel", name: "Artikel avı", intro: "🎨 Artikel avı: kelimeyi bul, sonra der, die ya da das seç. Doğruysa puan iki kat!" },
   puzzle: { icon: "📅", short: "Günün bulmacası", name: "Günün bulmacası", intro: "📅 Bugün herkese aynı 5 kelime. Tek deneme, süre işliyor!" },   // KEL-86
+  duel: { icon: "⚔️", short: "Düello", name: "Düello", intro: "⚔️ İpucusuz bul, artikelini bil! Kelime penceresi açıkken süre durur." },   // KEL-142
   speed: { icon: "⏱️", short: "Hız", name: "Hız bölümü", intro: "⏱️ Hız bölümü: süre bitmeden kelimeleri bul, ödülü kap. Süre biterse ceza yok!" },   // KEL-105
   exam: { icon: "👑", short: "Sınav", name: "Sınav", intro: "👑 Sınav: son bölümlerde zorlandığın kelimeler. Bitirince sandık senin!" },
 };
@@ -582,6 +583,7 @@ function openMap() {
   Push.sync();
   loadPuzzle();
   loadFriendCount();
+  loadDuelCard();
   loadWorlds();
   flushPending().finally(loadBadges);   // bekleyen bölüm sonucu da rozete sayılsın
 
@@ -1185,7 +1187,7 @@ async function openFriends() {
   if (await loadFriends()) show("friends");
 }
 async function loadFriends() {
-  try { friends = await api("/friends"); }
+  try { [friends, duels] = await Promise.all([api("/friends"), api("/duels")]); }
   catch (err) { if (player) toast(err.message, 3000); return false; }
   const { list, inviteCoins } = friends;
   $("friend-code").textContent = list.code;
@@ -1201,9 +1203,13 @@ async function loadFriends() {
     smallBtn("Kabul", "primary", `${f.name}: isteği kabul et`, (e) => friendAction(f, "accept", e.currentTarget, `🎉 ${f.name} artık arkadaşın`)),
     smallBtn("✕", "", `${f.name}: isteği reddet`, () => askFriend(f, "İsteği reddet", `${f.name} arkadaşın olmak istiyor. Reddettiğin ona söylenmez.`))))));
   boxes.push(group(`Arkadaşların (${list.friends.length})`, list.friends.length
-    ? list.friends.map((f) => personRow(f, `Bölüm ${f.level}` + (f.streak ? ` · 🔥 ${f.streak} gün` : ""),
+    ? list.friends.map((f) => personRow(f, duelText(duelWith(f.id)) || `Bölüm ${f.level}` + (f.streak ? ` · 🔥 ${f.streak} gün` : ""),
+        duelButton(f, duelWith(f.id)),
         smallBtn("⋯", "", `${f.name}: seçenekler`, () => askFriend(f, "Arkadaşlıktan çıkar", "Çıkarırsan birbirinizin listesinden silinirsiniz. Engellersen sana yeniden istek de gönderemez."))))
     : [el("li", "empty", "Henüz arkadaşın yok. İlk daveti gönder! 👆")]));
+  const links = duels.filter((d) => d.state === "waiting" && d.token);
+  if (links.length) boxes.push(group("⚔️ Rakip bekleyen davetlerin", links.map((d) => personRow({ name: "Bağlantıyla düello", avatar: "⚔️" }, `${d.hoursLeft} saat açık`,
+    smallBtn("📤 Gönder", "primary", "Düello davetini gönder", () => shareDuel(d.token))))));
   if (list.outgoing.length) boxes.push(group("⏳ Cevap bekleyenler", list.outgoing.map((f) => personRow(f, "Henüz cevap vermedi",
     smallBtn("Geri al", "", `${f.name}: isteği geri al`, (e) => friendAction(f, "remove", e.currentTarget))))));
   if (list.blocked.length) boxes.push(group("🚫 Engellediklerin", list.blocked.map((f) => personRow(f, null,
@@ -1241,8 +1247,8 @@ async function loadFriendCount() {
   } catch { dot.classList.add("hidden"); }
 }
 
-async function shareInvite() {
-  const text = `Benimle Almanca kelime öğren! 🇩🇪 Kayıt gerekmez:\n${location.origin}${friends.list.invitePath}`;
+const shareInvite = () => shareText(`Benimle Almanca kelime öğren! 🇩🇪 Kayıt gerekmez:\n${location.origin}${friends.list.invitePath}`);
+async function shareText(text) {
   if (navigator.share) {
     try { await navigator.share({ text }); return; }
     catch (err) { if (err.name === "AbortError") return; }   // vazgeçti
@@ -1252,9 +1258,11 @@ async function shareInvite() {
 $("btn-friends").addEventListener("click", openFriends);
 $("btn-friends-back").addEventListener("click", () => openMap());
 // Misafirin adı "Oyuncu4821": arkadaşı onu tanısın diye önce isim sorulur
-$("btn-invite").addEventListener("click", () => (player.isGuest
-  ? openNameDialog(() => { if (!player.isGuest) toast("Şimdi davetini gönderebilirsin 📤", 3000); else shareInvite(); }, "👋 Adın ne?", "Arkadaşın davetin kimden geldiğini bilsin diye bir isim seç.")
-  : shareInvite()));
+const withName = (then, saved) => (player.isGuest
+  ? openNameDialog(() => { if (!player.isGuest && saved) toast(saved, 3000); else then(); }, "👋 Adın ne?", "Arkadaşın davetin kimden geldiğini bilsin diye bir isim seç.")
+  : then());
+$("btn-invite").addEventListener("click", () => withName(shareInvite, "Şimdi davetini gönderebilirsin 📤"));   // paylaşma penceresi yeni bir dokunuş ister
+$("btn-duel-link").addEventListener("click", () => withName(() => playDuel("/duels", {})));
 $("btn-friend-copy").addEventListener("click", () => copyText($("friend-code").textContent));
 $("btn-friend-renew").addEventListener("click", () => openFriendDialog("Kodun yenilensin mi?",
   "Eski kodun ve daha önce gönderdiğin davet bağlantıları artık çalışmaz. Arkadaşların listende kalır.", "🔄 Yenile", async () => {
@@ -1278,28 +1286,30 @@ $("friend-form").addEventListener("submit", async (e) => {
 });
 
 // Davet bağlantısı (/davet/KOD). Açılması hiçbir şey kaydetmez; hesap ve arkadaşlık "Kabul et" ile oluşur.
-let inviteCode = location.pathname.match(/^\/davet\/([\w-]{1,20})\/?$/i)?.[1] || null;
+// İkinci parça varsa davet eden sırasını oynamış, aynı kelimelerle rakip bekliyordur (KEL-142).
+let [, inviteCode, inviteDuel] = location.pathname.match(/^\/davet\/([\w-]{1,20})(?:\/([\w-]{1,20}))?\/?$/i) || [null, null, null];
 let invite = null, afterInvite = null;
 async function showInvite(next) {
   if (!invite) {
     try { invite = await api("/friends/invite/" + encodeURIComponent(inviteCode), { noAuthReset: true }); }
     catch (err) { closeInvite(); toast(err.message, 4500); return next?.(); }
   }
-  if (invite.relation) {   // kendi bağlantısı ya da zaten arkadaş
+  if (invite.relation === "self" || (invite.relation && !inviteDuel)) {   // kendi bağlantısı ya da zaten arkadaş
     toast(invite.relation === "self" ? "Bu senin davet bağlantın. Arkadaşına gönder 📤" : `👥 ${invite.name} zaten arkadaşın`, 3500);
     closeInvite();
     return next?.();
   }
   afterInvite = next;
   $("inv-avatar").textContent = invite.avatar || "👋";
-  $("inv-title").textContent = `${invite.name} seni arkadaş olarak eklemek istiyor`;
+  $("inv-title").textContent = inviteDuel ? `${invite.name} seni kelime düellosuna çağırıyor ⚔️` : `${invite.name} seni arkadaş olarak eklemek istiyor`;
+  $("inv-text").textContent = (inviteDuel ? "Aynı 5 kelime, kim daha iyi hatırlar? " : "") + "Kabul edersen birbirinizin adını, bölümünü ve serisini görürsünüz.";
   $("inv-code").textContent = invite.code;
   $("inv-new").classList.toggle("hidden", !!player);
-  $("btn-inv-yes").textContent = player ? "Kabul et ▶" : "Kabul et ve oyna ▶";
+  $("btn-inv-yes").textContent = player && !inviteDuel ? "Kabul et ▶" : "Kabul et ve oyna ▶";
   $("invite-dialog").classList.remove("hidden");
 }
 function closeInvite() {
-  inviteCode = invite = null;
+  inviteCode = inviteDuel = invite = null;
   $("invite-dialog").classList.add("hidden");
   if (location.pathname !== "/") history.replaceState(null, "", "/");
 }
@@ -1310,9 +1320,10 @@ $("btn-inv-yes").addEventListener("click", async (e) => {
     const isNew = !player;
     if (isNew) await startGuest();
     const r = await api("/friends/invite", { method: "POST", body: { code: inviteCode } });
-    const next = isNew ? async () => { if (!(await startLevel(1))) openMap(); } : afterInvite;
+    const token = inviteDuel, otherwise = isNew ? async () => { if (!(await startLevel(1))) openMap(); } : afterInvite || openMap;
+    const next = token ? async () => { if (!(await claimDuel(token))) otherwise(); } : otherwise;
     closeInvite();
-    toast(r.status === "friends" ? `🎉 ${r.name} artık arkadaşın` : `📨 İstek gönderildi: ${r.name}`, 3000);
+    if (!token || r.status !== "friends") toast(r.status === "friends" ? `🎉 ${r.name} artık arkadaşın` : `📨 İstek gönderildi: ${r.name}`, 3000);
     if (player.isGuest) openNameDialog(next, "👋 Adın ne?", `${r.name} seni tanısın diye bir isim seç.`);
     else next?.();
   } catch (err) {
@@ -1323,6 +1334,202 @@ $("btn-inv-yes").addEventListener("click", async (e) => {
 $("btn-inv-no").addEventListener("click", () => { const next = afterInvite; closeInvite(); next?.(); });
 // Hesabına girince davet yeniden sorulur (enterGame)
 $("btn-inv-recover").addEventListener("click", () => { invite = null; $("invite-dialog").classList.add("hidden"); $("btn-show-recover").click(); });
+
+// ---------------- Düello (KEL-141, KEL-142) ----------------
+// İki arkadaş aynı 5 kelimeyi aynı karolarla oynar. Kelimeyi hatırlayan kazanır, en hızlı parmak değil.
+const DUEL_KEY = "ko-duels-pending";
+let duels = [];   // /api/duels cevabı, yeniden eskiye
+
+// Düelloda kelime penceresinin açık kaldığı süre sayılmaz; bulmacada readMs hep 0'dır
+const roundClock = (g) => Date.now() - g.puzzleStart - g.readMs - (g.readSince ? Date.now() - g.readSince : 0);
+
+const readDuels = () => { try { return JSON.parse(localStorage.getItem(DUEL_KEY)) || []; } catch { return []; } };
+const writeDuels = (list) => { try { localStorage.setItem(DUEL_KEY, JSON.stringify(list.slice(-10))); } catch { /* depolama dolu: sonuç yine de hemen gönderilir */ } };
+const duelEntry = (g) => ({ playerId: player.id, duelId: g.data.duelId, body: { durationMs: g.duelMs, results: g.words.map((w) => ({ wordId: w.id, hinted: w.hinted, seconds: w.seconds, article: w.articlePick })) } });
+const storeDuel = (g) => { const e = duelEntry(g); writeDuels([...readDuels().filter((x) => x.duelId !== e.duelId), e]); };
+
+async function sendDuel(entry) {
+  const drop = () => writeDuels(readDuels().filter((x) => x.duelId !== entry.duelId));
+  try {
+    const r = await api(`/duels/${entry.duelId}/complete`, { method: "POST", body: entry.body });
+    drop();
+    player = r.player;
+    return { r };
+  } catch (err) {
+    if ([400, 404, 409].includes(err.status)) { drop(); return { rejected: err.message }; }
+    return { offline: true };
+  }
+}
+// İnternetsiz biten düellolar. Şu an ekranda biten düelloyu kendi akışı gönderir.
+async function flushDuels() {
+  if (!player) return;
+  for (const entry of readDuels().filter((x) => x.playerId === player.id)) {
+    if (G?.data.duelId === entry.duelId && !G.sent) continue;
+    const res = await sendDuel(entry);
+    if (!player || res.offline) return;
+    toast(res.r ? "✅ Düello sonucun kaydedildi" : "Düello kaydedilemedi: " + res.rejected, 3000);
+  }
+}
+
+async function playDuel(path, body) {
+  let data;
+  try {
+    await flushDuels();
+    data = await api(path, { method: "POST", body });
+  } catch (err) {
+    if (err.data?.done) return openDuel(err.data.id);
+    if (player) toast(err.message || "Düello açılamadı", 3500);
+    return false;
+  }
+  data.sessionId = "duel-" + data.duelId;   // ipucu alınca sunucu düelloya yazar
+  beginGame(data, 0);
+  G.puzzleStart = Date.now() - data.elapsedMs;
+  $("g-stage").textContent = "⏱️ " + clock(data.elapsedMs);
+  return true;
+}
+async function claimDuel(token) {
+  try { return await playDuel(`/duels/${(await api("/duels/claim", { method: "POST", body: { token } })).id}/start`); }
+  catch (err) { if (player) toast(err.message, 3500); return false; }
+}
+
+async function finishDuel() {
+  const g = G;
+  g.finishing = true;
+  const res = await sendDuel(duelEntry(g));
+  g.sent = true;
+  const wait = (g.introUntil || 0) - Date.now();
+  if (wait > 0) await new Promise((ok) => setTimeout(ok, wait));
+  $("level-done").classList.add("hidden");
+  if (G !== g || !player) return;
+  if (res.r) {
+    showDuel(res.r.result, res.r);
+    if (res.r.result.outcome !== "lose") { confetti(); Sfx.levelUp(); }
+    return;
+  }
+  openMap();
+  toast(res.rejected ? "Düello kaydedilemedi: " + res.rejected : "📡 Bağlantı yok. Sonucun saklandı, internet gelince gönderilir.", 5000);
+}
+
+async function openDuel(id) {
+  try { showDuel(await api("/duels/" + id)); return true; }
+  catch (err) { if (player) toast(err.message, 3000); return false; }
+}
+
+const DUEL_REACTIONS = ["👏", "😄", "💪", "🔥"];
+// r: az önce biten turun ödülleri; listeden açılınca yok
+function showDuel(d, r) {
+  const { mine, theirs } = d, name = d.opponent?.name;
+  $("du-title").textContent = d.state === "waiting" ? (name ? "✅ Sıra arkadaşında" : "✅ Şimdi arkadaşını çağır")
+    : d.state === "expired" ? "⌛ Cevap gelmedi" : { win: "🏆 Kazandın!", draw: "🤝 Berabere!" }[d.outcome] || `${name} bu sefer önde`;
+  const learned = d.newWords ? `${d.newWords} yeni kelime öğrendin 💪` : `${mine.unaided} kelimeyi ipucusuz buldun 💪`;
+  $("du-note").textContent = d.before != null ? `🧠 İlk seferde ${d.before}/${d.total}, şimdi ${mine.unaided}/${d.total} kelimeyi hatırladın`
+    : d.state === "waiting" ? (name ? `${name} oynayınca sonuç ikinize de açılır.` : "Bağlantıyı gönder. Açan kişi aynı 5 kelimeyi oynar, sonuç ikinize de açılır.")
+    : d.state === "expired" ? "Kimse kaybetmedi. " + learned : learned;
+
+  const cell = (text, best) => el("td", best ? "best" : "", text);
+  const row = (label, f, better) => {
+    const tr = el("tr");
+    tr.append(el("th", null, label), cell(f(mine), theirs && better(mine, theirs)));
+    if (theirs) tr.append(cell(f(theirs), better(theirs, mine)));
+    return tr;
+  };
+  const head = el("tr");
+  head.append(el("td"), el("th", null, "Sen"));
+  if (theirs) head.append(el("th", null, name + (theirs.reaction ? " " + theirs.reaction : "")));
+  $("du-table").replaceChildren(head,
+    row("İpucusuz", (s) => `${s.unaided}/${d.total}`, (a, b) => a.unaided > b.unaided),
+    ...(d.nouns ? [row("Artikel", (s) => `${s.articlesRight}/${d.nouns}`, (a, b) => a.articlesRight > b.articlesRight)] : []),
+    row("Süre", (s) => clock(s.durationMs), (a, b) => a.durationMs < b.durationMs));
+
+  const gain = $("du-gain");
+  gain.replaceChildren();
+  if (r?.coins) gain.append(el("div", null, `+${r.coins} 🪙`));
+  if (r?.daily?.streakUp) gain.append(el("div", "streak-up", `🔥 Seri: ${r.daily.streak} gün`));
+  if (r?.daily) { gain.append(...goalLines(r.daily)); noteMilestone(r.daily); }
+  gain.classList.toggle("hidden", !gain.childElementCount);
+
+  const mark = (c, who) => { const s = el("span", "du-mark", c.ok ? "✅" : "🔁"); s.title = `${who}: ${c.ok ? "bildi" : "zorlandı"}`; return s; };
+  $("du-words").replaceChildren(...d.words.map((w) => {
+    const li = el("li"), de = el("span"), marks = el("span", "du-marks");
+    if (w.article) de.append(el("b", "art " + w.article, w.article + " "));
+    de.append(el("b", null, w.german), el("small", "tr", w.turkish));
+    marks.append(mark(w.mine, "Sen"));
+    if (w.theirs) marks.append(mark(w.theirs, name));
+    li.append(de, marks);
+    li.addEventListener("click", () => speak(w));
+    return li;
+  }));
+  const hard = d.words.filter((w) => !w.mine.ok).map((w) => w.id);
+  $("btn-du-practice").textContent = `🔁 Zorlandığım ${hard.length} kelimeyi çalış`;
+  $("btn-du-practice").classList.toggle("hidden", !hard.length);
+  $("btn-du-practice").onclick = () => startReview(hard);
+
+  $("du-react").classList.toggle("hidden", !theirs);
+  $("du-react").replaceChildren(...DUEL_REACTIONS.map((emoji) => {
+    const b = el("button", mine.reaction === emoji ? "on" : "", emoji);
+    b.type = "button";
+    b.setAttribute("aria-label", "Tepki gönder: " + emoji);
+    b.addEventListener("click", async () => {
+      try { await api(`/duels/${d.id}/reaction`, { method: "POST", body: { emoji } }); document.querySelectorAll("#du-react button").forEach((x) => x.classList.toggle("on", x === b)); }
+      catch (err) { toast(err.message, 2500); }
+    });
+    return b;
+  }));
+  $("du-later").classList.toggle("hidden", !d.rematchLater);
+
+  const close = () => $("duel-done").classList.add("hidden");
+  const next = (text, go) => { $("btn-du-next").textContent = text; $("btn-du-next").onclick = go; };
+  if (d.state === "waiting" && d.token) next("📤 Daveti gönder", () => shareDuel(d.token));
+  else if (d.rematchReady) next("🧠 Hafıza rövanşı", () => { close(); playDuel(`/duels/${d.id}/rematch`); });
+  else if (d.state !== "waiting" && d.friendId) next("Bir daha ⚔️", () => { close(); playDuel("/duels", { friendId: d.friendId }); });
+  else next(`Bölüm ${player.unlockedLevel} ▶`, () => { close(); askName(() => goLevel(player.unlockedLevel)); });
+  $("duel-done").classList.remove("hidden");
+  document.querySelector("#duel-done .card").scrollTop = 0;
+}
+$("btn-du-close").addEventListener("click", () => {
+  $("duel-done").classList.add("hidden");
+  if ($("screen-friends").classList.contains("active")) loadFriends(); else openMap();
+});
+
+async function shareDuel(token) {
+  if (!friends) { try { friends = await api("/friends"); } catch (err) { return toast(err.message, 3000); } }
+  shareText(`Seni Almanca kelime düellosuna çağırıyorum! ⚔️ Aynı 5 kelime, kim daha iyi hatırlar? Kayıt gerekmez:\n${location.origin}${friends.list.invitePath}/${token}`);
+}
+
+// Bir arkadaşla ilgili en önemli düello: önce açık olan, sonra görülmemiş sonuç, sonra rövanş
+const DUEL_ORDER = [(d) => d.state === "started" || d.state === "your_turn", (d) => d.state === "waiting", (d) => d.isNew, (d) => d.rematchReady];
+const duelWith = (friendId) => DUEL_ORDER.map((test) => duels.find((d) => d.friendId === friendId && test(d))).find(Boolean);
+function duelText(d) {
+  if (!d) return "";
+  if (d.state === "started") return "⚔️ Başladın, süre işliyor";
+  if (d.state === "your_turn") return `⚔️ Sıra sende · ${d.hoursLeft} saat kaldı`;
+  if (d.state === "waiting") return `⏳ Oynaması bekleniyor · ${d.hoursLeft} saat`;
+  return d.isNew ? (d.state === "expired" ? "⌛ Düelloya cevap gelmedi" : "🏁 Düello sonucu hazır") : "🧠 Hafıza rövanşı zamanı";
+}
+function duelAction(d) {
+  if (d.state === "started" || d.state === "your_turn") return ["Oyna ▶", () => playDuel(`/duels/${d.id}/start`)];
+  if (d.state === "waiting" || d.isNew) return ["Sonuç", () => openDuel(d.id)];
+  return ["Rövanş", () => playDuel(`/duels/${d.id}/rematch`)];
+}
+function duelButton(f, d) {
+  const [text, go] = d ? duelAction(d) : ["⚔️ Düello", () => playDuel("/duels", { friendId: f.id })];
+  return smallBtn(text, d?.state === "waiting" ? "" : "primary", `${f.name}: ${text}`, async (e) => { const b = e.currentTarget; b.disabled = true; await go(); b.disabled = false; });
+}
+
+// Haritadaki kart: oyuncudan bir şey bekleyen düello varsa görünür
+async function loadDuelCard() {
+  const card = $("duel-card");
+  try { await flushDuels(); duels = await api("/duels"); } catch { card.classList.add("hidden"); return; }
+  const todo = [DUEL_ORDER[0], DUEL_ORDER[2], DUEL_ORDER[3]].flatMap((test) => duels.filter(test));
+  const d = todo[0];
+  card.classList.toggle("hidden", !d);
+  if (!d) return;
+  $("duel-title").textContent = d.name || "Bağlantıyla düello";
+  $("duel-text").textContent = duelText(d) + (todo.length > 1 ? ` · +${todo.length - 1} düello` : "");
+  const [text, go] = duelAction(d);
+  $("btn-duel").textContent = text;
+  $("btn-duel").onclick = async () => { $("btn-duel").disabled = true; await go(); $("btn-duel").disabled = false; };
+}
 
 // ---------------- Artikel bonus turu (KEL-17) ----------------
 let Q = null;   // aktif tur: { id, level, words, i, correct, results, busy }
@@ -1417,16 +1624,17 @@ document.addEventListener("keydown", (e) => {
 // Doğru cevap istemcide yoktur, her cevap sunucuda kontrol edilir ve kelimenin kutusunu değiştirir.
 let R = null;   // aktif tur: { id, questions, i, correct, results, busy, timer }
 const RV_ASK = { meaning: "Türkçesi hangisi?", article: "der, die oder das?", listen: "Hangi kelimeyi duydun?" };
-async function startReview() {
+async function startReview(wordIds) {
   if (R?.busy) return;
   Sfx.unlock();
   const btns = [$("btn-review"), $("btn-rv-again")];
   btns.forEach((b) => (b.disabled = true));
   try {
-    const r = await api("/players/me/review", { method: "POST", body: { listen: soundOn && Speech.available } });
+    const r = await api("/players/me/review", { method: "POST", body: { listen: soundOn && Speech.available, wordIds: Array.isArray(wordIds) ? wordIds : null } });
     R = { id: r.roundId, questions: r.questions, i: 0, correct: 0, results: [], busy: false };
     $("rv-play").classList.remove("hidden");
     $("rv-result").classList.add("hidden");
+    $("btn-rv-done").textContent = Array.isArray(wordIds) ? "Geri" : "Sözlük";
     $("review-dialog").classList.remove("hidden");
     showReviewQuestion();
   } catch (err) { toast(err.message, 3000); }
@@ -1790,15 +1998,17 @@ function beginGame(data, n) {
     lastProgress: Date.now(),
     nextAutoHint: Date.now() + AUTO_HINT_FIRST,
     lastSolve: 0,
+    readMs: 0, readSince: 0,   // düello: kelime penceresinin açık kaldığı süre
     combo: 0,
     popupQueue: [],
     popupBusy: false,
     done: false,
-    guide: n === 1 && !player.stars[1],   // ilk kelimenin üzerinden geçen parmak (KEL-78)
+    guide: (n === 1 || data.kind === "duel") && !player.stars[1],   // ilk kelimenin üzerinden geçen parmak (KEL-78)
   };
+  if (data.seed) G.rand = seededRandom(data.seed);   // düelloda iki oyuncunun karoları aynı dizilsin
   setTheme(data.themeIndex);
-  document.querySelector("#screen-game .lvl-word").textContent = n ? "Bölüm " : "Günlük ";
-  $("g-level").textContent = n || "#" + data.no;
+  document.querySelector("#screen-game .lvl-word").textContent = n ? "Bölüm " : G.kind === "duel" ? "Düello " : "Günlük ";
+  $("g-level").textContent = n || (G.kind === "duel" ? "⚔️" : "#" + data.no);
   $("current").dataset.hint = n <= 5 ? "1" : "0"; // yönlendirme yazısı sadece ilk bölümlerde
   const kind = KINDS[G.kind];
   $("g-stage").textContent = kind ? `${kind.icon} ${kind.short}` : data.stage;
@@ -1906,9 +2116,18 @@ function renderSlots() {
 // ---- Karo yerleşimi ----
 // Her kelimenin harfleri ızgarada birbirine yatay/dikey komşu bir yol olarak yerleştirilir (çapraz yok, KEL-42).
 // Böylece kelime, parmağı başka harflerin üzerinden geçirmeden tek hamlede sürüklenebilir.
+function seededRandom(a) {   // mulberry32
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 function shuffleArr(a) {
+  const rand = G?.rand || Math.random;
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rand() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
@@ -2339,7 +2558,7 @@ function solve(w) {
 
   const base = G.selected.reduce((s, id) => s + G.tiles[id].points, 0) * 10;
   const mult = 1 + Math.min(G.combo, 4) * 0.25;
-  const pts = Math.round(base * mult);
+  const pts = G.kind === "duel" ? 0 : Math.round(base * mult);   // düello puan yazmaz
   // KEL-79: anlamı gizli gelen tekrar kelimesini ipucusuz bulmak = hatırlamak
   w.recalled = w.isReview && !w.clue && !w.hinted;
   G.wordPoints += pts + (w.recalled ? RECALL_BONUS : 0);
@@ -2353,7 +2572,7 @@ function solve(w) {
   });
   G.selected = [];
   w.solved = true;
-  w.asking = G.kind === "article" && ["der", "die", "das"].includes(w.article);
+  w.asking = (G.kind === "article" || G.kind === "duel") && ["der", "die", "das"].includes(w.article);
 
   renderCurrent("right");
   $("current").textContent = w.key;
@@ -2376,6 +2595,15 @@ function solve(w) {
     hidePopup();
     showLastWord(w, pts);
     finishPuzzle();
+    return;
+  }
+  if (G.kind === "duel") {   // KEL-142: son artikel sorulmadan da saklanır, uygulama kapansa sonuç kaybolmaz
+    G.duelMs = roundClock(G);
+    storeDuel(G);
+    if (G.popupQueue.length || G.asking || w.asking) return queuePopup(w, pts);
+    hidePopup();
+    showLastWord(w, pts);
+    finishDuel();
     return;
   }
   G.result = buildResult();   // hemen saklanır: pencereler açıkken uygulama kapansa da kaybolmaz (KEL-77)
@@ -2434,11 +2662,13 @@ function nextPopup() {
   const item = G.popupQueue.shift();
   if (!item) {
     G.popupBusy = false;
-    if (G.done && !G.finishing) finishLevel();
+    if (G.readSince) { G.readMs += Date.now() - G.readSince; G.readSince = 0; }
+    if (G.done && !G.finishing) G.kind === "duel" ? finishDuel() : finishLevel();
     else sayNext();
     return;
   }
   G.popupBusy = true;
+  if (G.kind === "duel" && !G.readSince) G.readSince = Date.now();   // okumak zaman kaybettirmez
   $("toast").classList.add("hidden");   // KEL-19: bölüm başı ipucu bulunan kelimenin üstünü kapatmasın
   if (item.w.asking) askArticle(item);
   else openPopup(item);
@@ -2452,10 +2682,10 @@ function fillWord({ w, pts }, ids) {
   $(ids.word).textContent = w.german;
   $(ids.turkish).textContent = w.turkish;
   $(ids.recall).textContent = [
-    w.articlePick ? (w.articlePick === w.article ? "🎨 Artikel doğru, puan ×2" : "") : "",
+    w.articlePick ? (w.articlePick === w.article ? "🎨 Artikel doğru" + (pts ? ", puan ×2" : "!") : "") : "",
     w.recalled ? "Hatırladın! 💪" + (RECALL_BONUS ? ` +${RECALL_BONUS}` : "") : "",
   ].filter(Boolean).join(" · ");
-  $(ids.points).textContent = `+${pts} puan`;
+  $(ids.points).textContent = pts ? `+${pts} puan` : "";
 }
 const POPUP_IDS = { cefr: "wp-cefr", article: "wp-article", word: "wp-word", turkish: "wp-turkish", recall: "wp-recall", points: "wp-points" };
 
@@ -2516,7 +2746,7 @@ $("wp-ask").addEventListener("click", (e) => {
   if (G.done && G.result) {
     G.result.body.results = resultWords();
     storePending(G.result);
-  }
+  } else if (G.done && G.kind === "duel") storeDuel(G);
   renderSlots();
   updateScore();
   openPopup(item);
@@ -2635,7 +2865,7 @@ function showCountdown() {
 function tick() {
   if (!G || G.done || G.pausedAt || G.asking) return;
   const now = Date.now();
-  if (G.puzzleStart) $("g-stage").textContent = "⏱️ " + clock(now - G.puzzleStart);
+  if (G.puzzleStart) $("g-stage").textContent = "⏱️ " + clock(roundClock(G));
   showCountdown();
   const idle = now - G.lastProgress;
   if (idle > 15000) $("btn-letter").classList.add("attention");
@@ -2715,8 +2945,8 @@ async function flushPending() {
     else if ($("screen-game").classList.contains("active")) { setPill("g-coins", player.coins); updateScore(); }
   }
 }
-addEventListener("online", () => flushPending());
-setInterval(() => { if (!document.hidden) flushPending(); }, 30000);
+addEventListener("online", () => { flushPending(); flushDuels(); });
+setInterval(() => { if (!document.hidden) { flushPending(); flushDuels(); } }, 30000);
 
 // ---- Bölüm sonu ----
 async function finishLevel() {

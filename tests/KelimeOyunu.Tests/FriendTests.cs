@@ -221,7 +221,7 @@ public class FriendTests(TestApp app)
             await db.SaveChangesAsync();
             foreach (var sql in new[]
             {
-                "DROP TABLE \"Friendships\"", "DROP INDEX \"IX_Players_FriendCode\"", "DROP INDEX \"IX_Players_InviteCode\"", "DROP INDEX \"IX_Players_InvitedById\"",
+                "DROP TABLE \"DuelResults\"", "DROP TABLE \"Duels\"", "DROP TABLE \"Friendships\"", "DROP INDEX \"IX_Players_FriendCode\"", "DROP INDEX \"IX_Players_InviteCode\"", "DROP INDEX \"IX_Players_InvitedById\"",
                 "ALTER TABLE Players DROP COLUMN \"FriendCode\"", "ALTER TABLE Players DROP COLUMN \"InviteCode\"",
                 "ALTER TABLE Players DROP COLUMN \"InvitedById\"", "ALTER TABLE Players DROP COLUMN \"InviteRewardAt\"",
             }) await db.Database.ExecuteSqlRawAsync(sql);
@@ -234,6 +234,8 @@ public class FriendTests(TestApp app)
             Assert.Equal(77, p.Score);
             Assert.Null(p.FriendCode);
             Assert.Empty(await db.Friendships.ToListAsync());
+            Assert.Empty(await db.Duels.ToListAsync());
+            Assert.Empty(await db.DuelResults.ToListAsync());
         }
         SqliteConnection.ClearAllPools();
     }

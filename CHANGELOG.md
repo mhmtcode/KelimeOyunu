@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-141 / KEL-142 ⚔️ Düello: arkadaşınla aynı 5 kelimeyi aynı karolarla oyna. Kazananı önce ipucusuz kelime, sonra doğru artikel, en son süre belirler; zorlanılan kelimeler sonuç ekranından çalışılır, 3 gün sonra hafıza rövanşı açılır. Bağlantıyla da düelloya çağrılabilir
 - KEL-137 21. bölümden sonra her bölümde en az bir A1 ve bir A2 kelimesi var (özel bölümler dahil); en az sayılar panelden değiştirilebilir
 - KEL-139 👥 Arkadaşlar: arkadaş koduyla istek gönderme, kabul, reddetme, çıkarma ve engelleme; listede arkadaşın bölümü ve serisi; Datenschutz metni güncellendi
 - KEL-140 Davet bağlantısı (`/davet/KOD`): açan kişi kayıtsız "Kabul et" der ve oynamaya başlar; yeni oyuncu 3. bölümü bitirince ikisine de 50 🪙
