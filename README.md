@@ -108,6 +108,14 @@ Tarayıcıda: http://localhost:5080
 - **Paylaş:** `Wordfinde #42 · 5/5 · 1:38` ve artikel renkleri (🟦 der, 🟥 die, 🟩 das). Telefonun paylaşım menüsü açılır, yoksa metin kopyalanır. Bağlantı `/gunluk`: oturumu olmayan kişi tek dokunuşla misafir olarak aynı bulmacayı oynar.
 - Panelde İstatistik → **Günün bulmacası**: başlayan, bitiren, paylaşan, ortalama süre.
 
+## Arkadaşlar ve davet (KEL-139, KEL-140)
+
+- **Davet bağlantısı** `/davet/{InviteCode}`: gönderen onaylamış sayılır, açan kişi kabul edince arkadaş olunur. Sayfayı açmak hiçbir şey kaydetmez; önizlemede isim yazmaz, arama motoruna kapalıdır.
+- **Arkadaş kodu** (`ABCD-2345`): elle yazılır, karşı taraf onaylar. İki kod ayrıdır, birlikte yenilenir ve eskileri hemen geçersiz olur.
+- Arkadaş sadece ad, profil simgesi, bölüm ve seriyi görür. Oyuncular isimle aranamaz. Engellenen kişiye engellendiği söylenmez.
+- Sınırlar: en fazla 100 arkadaş, günde 20 kod denemesi. İki oyuncu arasında tek kayıt vardır (`Friendships`).
+- Ödül: davetle gelen **yeni** oyuncu 3. bölümü bitirince ikisi de `invite.coins` (50 🪙) alır; davet eden en fazla 10 kez.
+
 ## Konu dünyaları (KEL-83)
 
 Harita 12 konu dünyasına bölünür (10–15 bölüm). Bölüm numaraları ve yıldızlar değişmez, sadece gruplama ve kelime seçimi değişir.
@@ -230,6 +238,13 @@ Oyuncuya ait uçlar `Authorization: Bearer <token>` ister, yoksa `401` döner.
 | POST | /api/daily-puzzle/complete | `{date, durationMs, results}` sonucu kaydet |
 | GET | /api/daily-puzzle/ranking | günün ilk 20 oyuncusu |
 | POST | /api/daily-puzzle/share | Paylaş düğmesi sayacı |
+| GET | /api/friends | kodum, davet yolum, arkadaşlar, gelen ve giden istekler, engellediklerim (KEL-139) |
+| GET | /api/friends/count | cevap bekleyen istek sayısı |
+| POST | /api/friends/request | `{code}` arkadaş koduyla istek gönder |
+| POST | /api/friends/code | kodu ve davet bağlantısını yenile |
+| POST | /api/friends/{id}/{işlem} | `accept`, `remove`, `block`, `unblock` |
+| GET | /api/friends/invite/{kod} | davet edenin adı ve simgesi (oturum gerekmez, KEL-140) |
+| POST | /api/friends/invite | `{code}` daveti kabul et |
 | POST | /api/levels/{n}/complete | bölüm sonucu kaydet; cevapta `daily` (seri ve hedef) ve `quiz` (bonus tur var mı). Aynı sonuç ikinci kez gelirse `409` + `{saved, stars, score}`, puan bir kez yazılır (KEL-77) |
 | POST | /api/feedback | `{text, screen, platform}` geri bildirim (5–1000 karakter, oyuncu başına günde 5) → `{code: "MSJ-12"}` (KEL-75) |
 | GET | /api/leaderboard?period=all\|week&take=50 | skor tablosu (**sadece giriş yapmış oyuncuya**, oturumsuz 401; KEL-74): `{rank, name, score, level, cefr, learnedCount, stars}`; id, anahtar ve altın dönmez |

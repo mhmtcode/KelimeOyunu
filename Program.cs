@@ -95,7 +95,8 @@ app.Use(async (ctx, next) =>
     {
         "/" or "/index.html" or DailyPuzzlePath => "index.html", "/sw.js" => "sw.js",
         "/robots.txt" => "robots", "/sitemap.xml" => "sitemap", "/ads.txt" => "ads",
-        "/impressum" => "impressum", "/datenschutz" => "datenschutz", _ => null,
+        "/impressum" => "impressum", "/datenschutz" => "datenschutz",
+        _ => path?.StartsWith(Friends.InvitePath, StringComparison.OrdinalIgnoreCase) == true ? "index.html" : null,   // davet bağlantısı (KEL-140)
     };
     if (file is null || !HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method)) { await next(); return; }
     var s = ctx.RequestServices.GetRequiredService<GameSettings>();
@@ -132,6 +133,12 @@ app.Use(async (ctx, next) =>
     var html = assets.Render(file).Replace("{{base}}", baseUrl).Replace("{{adsmeta}}", adsMeta);
     if (path == DailyPuzzlePath)   // KEL-86: paylaşılan bağlantının WhatsApp önizlemesi
         html = SiteFiles.WithOpenGraph(html, "Wordfinde – Günün bulmacası", "Bugün herkese aynı 5 Almanca kelime. Kaç dakikada bulursun? Kayıt gerekmez.");
+    if (path!.StartsWith(Friends.InvitePath, StringComparison.OrdinalIgnoreCase))   // KEL-140: aramada çıkmaz, önizlemede isim yazmaz
+    {
+        ctx.Response.Headers["X-Robots-Tag"] = "noindex";
+        html = SiteFiles.WithOpenGraph(html, "Wordfinde – Arkadaş daveti", "Almanca kelimeleri birlikte öğrenelim. Kayıt gerekmez, hemen oyna.")
+            .Replace("content=\"index, follow, max-image-preview:large\"", "content=\"noindex\"");
+    }
     await ctx.Response.WriteAsync(html);
 });
 
@@ -498,6 +505,7 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
         lw.LastSeen = now;
         SpacedRepetition.Apply(lw, hard, now);
     }
+    var inviteReward = firstTime ? await Friends.RewardInviteAsync(db, settings, p, level) : 0;   // KEL-140
     var day = await daily.OnLevelCompletedAsync(db, p, sessionIds.Distinct().Count(), repeats: repeats);   // KEL-18
     await db.SaveChangesAsync();
     await tx.CommitAsync();
@@ -506,7 +514,7 @@ api.MapPost("/levels/{level:int}/complete", async (int level, CompleteRequest re
 
     return Results.Ok(new { score, stars, coinsEarned, levelBonus, speedBonus, wordPoints, calc.RecallBonus, kind = session.Kind, kindReward, inTime, retry,
                             worldDone = firstTime && Worlds.Of(level)?.To == level,   // KEL-83
-                            hintsUsed = Math.Max(session.HintsUsed, req.HintsUsed), wrongTries, daily = day, quiz, player = await PlayerView(db, p) });
+                            hintsUsed = Math.Max(session.HintsUsed, req.HintsUsed), wrongTries, inviteReward, daily = day, quiz, player = await PlayerView(db, p) });
 });
 
 me.MapBadges();                    // rozetler (KEL-87)
@@ -514,6 +522,7 @@ me.MapReviewRounds(PlayerView);     // sözlükten tekrar turu (KEL-88)
 me.MapWorlds(PlayerView);           // konu dünyaları, sandıklar ve DTZ ilerlemesi (KEL-83)
 api.MapFeedback(AppInfo.Version);   // KEL-75
 api.MapDailyPuzzle(PlayerView);     // KEL-86
+api.MapFriends();                   // arkadaşlar ve davet (KEL-139, KEL-140)
 
 // ---- Skor tablosu (KEL-46) ----
 // Sadece ad, puan, bölüm, seviye ve istatistik döner: oyuncu id'si, anahtar, kurtarma kodu ve altın asla.

@@ -826,3 +826,27 @@ body[data-tiles="tiles-neon"] .tile:not(.selected):not(.sample), .shop-pic[data-
   .lb-row .row-avatar { width: 26px; height: 26px; font-size: 17px; }
   .lb-row .lb-score { font-size: 14px; }
 }
+
+/* Arkadaşlar ve davet (KEL-139, KEL-140) */
+.count-dot { display: inline-block; min-width: 22px; margin-left: 6px; padding: 1px 6px; border-radius: 99px; background: var(--die); color: #fff; font-size: 14px; line-height: 20px; }
+.count-dot.hidden, #btn-fd-block.hidden, #inv-new.hidden { display: none; }
+#screen-friends .player-name { margin: 0; font-size: 18px; }
+.friends-card { max-width: 520px; margin: 12px auto; color: var(--ink); text-align: center; }
+.friends-card > .btn { width: 100%; }
+.friends-card h3 { margin: 16px 0 6px; font-size: 16px; }
+.friends-card .muted { margin: 10px 0 0; font-size: 14px; font-weight: 700; }
+.friend-group { max-width: 520px; margin: 0 auto 16px; }
+.friend-group h3 { margin: 0 0 8px; font-size: 16px; color: #fff; }
+.friend-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.friend-group .empty { text-align: center; padding: 14px; opacity: 0.9; }
+.friend-row { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 14px; background: #fff; color: var(--ink); }
+.friend-info { flex: 1; min-width: 0; }
+.friend-info small { display: block; font-size: 13px; font-weight: 700; color: #6b5d80; }
+.friend-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 900; }
+.friend-name .row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-row .btn { flex: none; min-width: 44px; min-height: 40px; }
+.friend-dialog { text-align: center; }
+.friend-dialog > .btn { width: 100%; margin-top: 8px; }
+.friend-face { font-size: 54px; line-height: 1.2; }
+#inv-new { margin-top: 12px; }
+#inv-new .muted { margin: 10px 0 6px; font-size: 14px; }

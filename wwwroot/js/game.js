@@ -272,16 +272,19 @@ document.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("cli
 // ---------------- Hemen oyna ve isim seçme (KEL-78) ----------------
 const OLD_CODE_KEY = "ko-recovery-old", NAME_ASKED_KEY = "ko-name-asked";
 const ASK_NAME_FROM = 3, ASK_NAME_AGAIN = 5;   // 3. bölümden sonra sorulur, "Sonra" denirse 5 bölümde bir
+async function startGuest() {
+  const r = await api("/players/guest", { method: "POST" });
+  const old = localStorage.getItem(CODE_KEY);   // oturumu kapanmış eski hesabın kodu kaybolmasın
+  if (old) localStorage.setItem(OLD_CODE_KEY, old);
+  localStorage.removeItem(CODE_KEY);
+  localStorage.removeItem(NAME_ASKED_KEY);
+  saveSession(r);
+}
 $("btn-guest").addEventListener("click", async (e) => {
   const btn = e.currentTarget;
   btn.disabled = true;
   try {
-    const r = await api("/players/guest", { method: "POST" });
-    const old = localStorage.getItem(CODE_KEY);   // oturumu kapanmış eski hesabın kodu kaybolmasın
-    if (old) localStorage.setItem(OLD_CODE_KEY, old);
-    localStorage.removeItem(CODE_KEY);
-    localStorage.removeItem(NAME_ASKED_KEY);
-    saveSession(r);
+    await startGuest();
     await enterGame(async () => { if (!(await startLevel(1))) openMap(); });
   } catch (err) { toast(err.message || "Oyun başlatılamadı", 3500); }
   finally { btn.disabled = false; }
@@ -310,11 +313,17 @@ async function saveName(name) {
 }
 
 let afterName = null;
+const NAME_TEXT = [$("nd-title").textContent, $("nd-text").textContent];
 function askName(next) {
   const done = player ? player.unlockedLevel - 1 : 0;
   const last = +(localStorage.getItem(NAME_ASKED_KEY) || 0);
   if (!player?.isGuest || done < ASK_NAME_FROM || (last && done < last + ASK_NAME_AGAIN)) return next();
   localStorage.setItem(NAME_ASKED_KEY, done);
+  openNameDialog(next, ...NAME_TEXT);
+}
+function openNameDialog(next, title, text) {
+  $("nd-title").textContent = title;
+  $("nd-text").textContent = text;
   afterName = next;
   $("install-prompt").classList.add("hidden");
   $("nd-err").classList.add("hidden");
@@ -348,7 +357,7 @@ $("login-form").addEventListener("submit", async (e) => {
   try {
     const r = await api("/players", { method: "POST", body: { name: $("name").value } });
     saveSession(r);
-    if (fromPuzzleLink) showCodeDialog(r.recoveryCode, () => enterGame(openMap));   // süre, kod kapatılınca başlasın
+    if (fromPuzzleLink || inviteCode) showCodeDialog(r.recoveryCode, () => enterGame(openMap));   // süre, kod kapatılınca başlasın
     else { openMap(); showCodeDialog(r.recoveryCode); }
   } catch (err) {
     toast(err.message || "Giriş yapılamadı", 3500);
@@ -572,6 +581,7 @@ function openMap() {
   loadDaily();
   Push.sync();
   loadPuzzle();
+  loadFriendCount();
   loadWorlds();
   flushPending().finally(loadBadges);   // bekleyen bölüm sonucu da rozete sayılsın
 
@@ -1146,12 +1156,173 @@ if (fromPuzzleLink) {
 }
 // Oturum açıldıktan sonra gidilecek yer; bağlantı bir kez kullanılır
 async function enterGame(otherwise) {
+  if (inviteCode) return showInvite(otherwise);   // KEL-140
   if (!fromPuzzleLink) return otherwise();
   fromPuzzleLink = false;
   history.replaceState(null, "", "/");
   $("btn-guest").textContent = "Hemen oyna ▶";
   if (!(await startPuzzle())) otherwise();
 }
+
+// ---------------- Arkadaşlar ve davet (KEL-139, KEL-140) ----------------
+const personRow = (f, sub, ...buttons) => {
+  const li = el("li", "friend-row"), info = el("div", "friend-info");
+  info.append(nameWithAvatar("friend-name", f.avatar, f.name));
+  if (sub) info.append(el("small", null, sub));
+  li.append(info, ...buttons);
+  return li;
+};
+function smallBtn(text, cls, label, onClick) {
+  const b = el("button", "btn small " + cls, text);
+  b.type = "button";
+  b.setAttribute("aria-label", label);
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+let friends = null;   // /api/friends cevabı
+async function openFriends() {
+  if (await loadFriends()) show("friends");
+}
+async function loadFriends() {
+  try { friends = await api("/friends"); }
+  catch (err) { if (player) toast(err.message, 3000); return false; }
+  const { list, inviteCoins } = friends;
+  $("friend-code").textContent = list.code;
+  $("invite-note").textContent = inviteCoins ? `Arkadaşın 3. bölümü bitirince ikiniz de ${inviteCoins} 🪙 kazanırsınız.` : "";
+  const group = (title, rows) => {
+    const box = el("section", "friend-group"), ul = el("ul");
+    ul.append(...rows);
+    box.append(el("h3", null, title), ul);
+    return box;
+  };
+  const boxes = [];
+  if (list.incoming.length) boxes.push(group("📩 Seni eklemek isteyenler", list.incoming.map((f) => personRow(f, null,
+    smallBtn("Kabul", "primary", `${f.name}: isteği kabul et`, (e) => friendAction(f, "accept", e.currentTarget, `🎉 ${f.name} artık arkadaşın`)),
+    smallBtn("✕", "", `${f.name}: isteği reddet`, () => askFriend(f, "İsteği reddet", `${f.name} arkadaşın olmak istiyor. Reddettiğin ona söylenmez.`))))));
+  boxes.push(group(`Arkadaşların (${list.friends.length})`, list.friends.length
+    ? list.friends.map((f) => personRow(f, `Bölüm ${f.level}` + (f.streak ? ` · 🔥 ${f.streak} gün` : ""),
+        smallBtn("⋯", "", `${f.name}: seçenekler`, () => askFriend(f, "Arkadaşlıktan çıkar", "Çıkarırsan birbirinizin listesinden silinirsiniz. Engellersen sana yeniden istek de gönderemez."))))
+    : [el("li", "empty", "Henüz arkadaşın yok. İlk daveti gönder! 👆")]));
+  if (list.outgoing.length) boxes.push(group("⏳ Cevap bekleyenler", list.outgoing.map((f) => personRow(f, "Henüz cevap vermedi",
+    smallBtn("Geri al", "", `${f.name}: isteği geri al`, (e) => friendAction(f, "remove", e.currentTarget))))));
+  if (list.blocked.length) boxes.push(group("🚫 Engellediklerin", list.blocked.map((f) => personRow(f, null,
+    smallBtn("Engeli kaldır", "", `${f.name}: engeli kaldır`, (e) => friendAction(f, "unblock", e.currentTarget))))));
+  $("friend-lists").replaceChildren(...boxes);
+  return true;
+}
+async function friendAction(f, action, btn, done) {
+  btn.disabled = true;
+  try { await api(`/friends/${f.id}/${action}`, { method: "POST" }); if (done) toast(done, 2600); }
+  catch (err) { if (!player) return; toast(err.message, 3000); }
+  await loadFriends();
+  btn.disabled = false;
+}
+function openFriendDialog(title, text, okText, onOk, onBlock) {
+  $("fd-title").textContent = title;
+  $("fd-text").textContent = text;
+  $("btn-fd-ok").textContent = okText;
+  $("btn-fd-block").classList.toggle("hidden", !onBlock);
+  const close = (then) => async (e) => { const b = e.currentTarget; await then?.(b); $("friend-dialog").classList.add("hidden"); };
+  $("btn-fd-ok").onclick = close(onOk);
+  $("btn-fd-block").onclick = close(onBlock);
+  $("btn-fd-cancel").onclick = close();
+  $("friend-dialog").classList.remove("hidden");
+}
+const askFriend = (f, okText, text) => openFriendDialog(f.name, text, okText,
+  (b) => friendAction(f, "remove", b), (b) => friendAction(f, "block", b, `🚫 ${f.name} engellendi`));
+
+async function loadFriendCount() {
+  const dot = $("friends-count");
+  try {
+    const { incoming } = await api("/friends/count");
+    dot.textContent = incoming;
+    dot.classList.toggle("hidden", !incoming);
+  } catch { dot.classList.add("hidden"); }
+}
+
+async function shareInvite() {
+  const text = `Benimle Almanca kelime öğren! 🇩🇪 Kayıt gerekmez:\n${location.origin}${friends.list.invitePath}`;
+  if (navigator.share) {
+    try { await navigator.share({ text }); return; }
+    catch (err) { if (err.name === "AbortError") return; }   // vazgeçti
+  }
+  copyText(text, "📋 Davet kopyalandı, arkadaşına gönder");
+}
+$("btn-friends").addEventListener("click", openFriends);
+$("btn-friends-back").addEventListener("click", () => openMap());
+// Misafirin adı "Oyuncu4821": arkadaşı onu tanısın diye önce isim sorulur
+$("btn-invite").addEventListener("click", () => (player.isGuest
+  ? openNameDialog(() => { if (!player.isGuest) toast("Şimdi davetini gönderebilirsin 📤", 3000); else shareInvite(); }, "👋 Adın ne?", "Arkadaşın davetin kimden geldiğini bilsin diye bir isim seç.")
+  : shareInvite()));
+$("btn-friend-copy").addEventListener("click", () => copyText($("friend-code").textContent));
+$("btn-friend-renew").addEventListener("click", () => openFriendDialog("Kodun yenilensin mi?",
+  "Eski kodun ve daha önce gönderdiğin davet bağlantıları artık çalışmaz. Arkadaşların listende kalır.", "🔄 Yenile", async () => {
+    try { await api("/friends/code", { method: "POST" }); await loadFriends(); toast("🔄 Yeni kodun hazır"); }
+    catch (err) { if (player) toast(err.message, 3000); }
+  }));
+$("friend-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = e.submitter; if (btn) btn.disabled = true;
+  $("friend-err").classList.add("hidden");
+  try {
+    const r = await api("/friends/request", { method: "POST", body: { code: $("friend-input").value } });
+    $("friend-input").value = "";
+    toast(r.status === "friends" ? `🎉 ${r.name} artık arkadaşın` : `📨 İstek gönderildi: ${r.name}`, 3000);
+    await loadFriends();
+  } catch (err) {
+    if (!player) return;
+    $("friend-err").textContent = err.message;
+    $("friend-err").classList.remove("hidden");
+  } finally { if (btn) btn.disabled = false; }
+});
+
+// Davet bağlantısı (/davet/KOD). Açılması hiçbir şey kaydetmez; hesap ve arkadaşlık "Kabul et" ile oluşur.
+let inviteCode = location.pathname.match(/^\/davet\/([\w-]{1,20})\/?$/i)?.[1] || null;
+let invite = null, afterInvite = null;
+async function showInvite(next) {
+  if (!invite) {
+    try { invite = await api("/friends/invite/" + encodeURIComponent(inviteCode), { noAuthReset: true }); }
+    catch (err) { closeInvite(); toast(err.message, 4500); return next?.(); }
+  }
+  if (invite.relation) {   // kendi bağlantısı ya da zaten arkadaş
+    toast(invite.relation === "self" ? "Bu senin davet bağlantın. Arkadaşına gönder 📤" : `👥 ${invite.name} zaten arkadaşın`, 3500);
+    closeInvite();
+    return next?.();
+  }
+  afterInvite = next;
+  $("inv-avatar").textContent = invite.avatar || "👋";
+  $("inv-title").textContent = `${invite.name} seni arkadaş olarak eklemek istiyor`;
+  $("inv-code").textContent = invite.code;
+  $("inv-new").classList.toggle("hidden", !!player);
+  $("btn-inv-yes").textContent = player ? "Kabul et ▶" : "Kabul et ve oyna ▶";
+  $("invite-dialog").classList.remove("hidden");
+}
+function closeInvite() {
+  inviteCode = invite = null;
+  $("invite-dialog").classList.add("hidden");
+  if (location.pathname !== "/") history.replaceState(null, "", "/");
+}
+$("btn-inv-yes").addEventListener("click", async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  try {
+    const isNew = !player;
+    if (isNew) await startGuest();
+    const r = await api("/friends/invite", { method: "POST", body: { code: inviteCode } });
+    const next = isNew ? async () => { if (!(await startLevel(1))) openMap(); } : afterInvite;
+    closeInvite();
+    toast(r.status === "friends" ? `🎉 ${r.name} artık arkadaşın` : `📨 İstek gönderildi: ${r.name}`, 3000);
+    if (player.isGuest) openNameDialog(next, "👋 Adın ne?", `${r.name} seni tanısın diye bir isim seç.`);
+    else next?.();
+  } catch (err) {
+    toast(err.message || "Davet kabul edilemedi", 3500);
+    if (player && err.status) { const next = afterInvite || openMap; closeInvite(); next(); }
+  } finally { btn.disabled = false; }
+});
+$("btn-inv-no").addEventListener("click", () => { const next = afterInvite; closeInvite(); next?.(); });
+// Hesabına girince davet yeniden sorulur (enterGame)
+$("btn-inv-recover").addEventListener("click", () => { invite = null; $("invite-dialog").classList.add("hidden"); $("btn-show-recover").click(); });
 
 // ---------------- Artikel bonus turu (KEL-17) ----------------
 let Q = null;   // aktif tur: { id, level, words, i, correct, results, busy }
@@ -2611,6 +2782,7 @@ function showLevelDone(res) {
   $("d-total").textContent = r.score ?? "";
   renderDoneDaily(r.daily);
   noteMilestone(r.daily);
+  if (r.inviteReward) toast(`🎁 Davet ödülü: +${r.inviteReward} 🪙`, 4000);   // KEL-140
   if (r.worldDone) worldDone = worldIndex(G.level);
   // Bonus tur (KEL-17): varsa "Sonraki bölüm" yerine önce der/die/das turu önerilir
   $("btn-quiz").classList.toggle("hidden", !r.quiz);
@@ -2866,4 +3038,5 @@ document.addEventListener("keydown", (e) => {
     }
   }
   show("login");
+  if (inviteCode) showInvite();
 })();

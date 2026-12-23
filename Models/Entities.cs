@@ -66,6 +66,15 @@ public class Player
     public string? Background { get; set; }
     public string? Avatar { get; set; }
 
+    // KEL-139: ilk kez Arkadaşlar ekranı açılınca üretilir, oyuncu isterse yeniler
+    /// <summary>Elle yazılan arkadaş kodu; karşı tarafın onayı gerekir.</summary>
+    public string? FriendCode { get; set; }
+    /// <summary>Davet bağlantısındaki kod (/davet/…); açan kişi kabul edince arkadaş olunur.</summary>
+    public string? InviteCode { get; set; }
+    /// <summary>KEL-140: bu oyuncuyu davet eden; ödül için.</summary>
+    public int? InvitedById { get; set; }
+    public DateTime? InviteRewardAt { get; set; }
+
     public List<LevelResult> LevelResults { get; set; } = [];
     public List<PlayerToken> Tokens { get; set; } = [];
     public List<LearnedWord> LearnedWords { get; set; } = [];
@@ -395,4 +404,23 @@ public class PlayerItem
     public string ItemId { get; set; } = "";
     public int Price { get; set; }
     public DateTime At { get; set; }
+}
+
+/// <summary>KEL-139: iki oyuncu arasında tek kayıt; küçük id her zaman PlayerAId.</summary>
+public class Friendship
+{
+    public int Id { get; set; }
+    public int PlayerAId { get; set; }
+    public int PlayerBId { get; set; }
+    public string Status { get; set; } = FriendshipStatus.Pending;
+    /// <summary>İsteği gönderen ya da engelleyen oyuncu.</summary>
+    public int ActorId { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public static class FriendshipStatus
+{
+    public const string Pending = "pending";
+    public const string Friends = "friends";
+    public const string Blocked = "blocked";
 }

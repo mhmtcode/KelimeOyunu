@@ -24,6 +24,7 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
     public static readonly Def[] Defs =
     [
         new("game.startCoins", "Ekonomi", "Başlangıç altını", Kind.Int, "150", 0, 10_000, "Yeni oyuncunun ilk altını."),
+        new("invite.coins", "Ekonomi", "Davet ödülü (altın)", Kind.Int, "50", 0, 1000, "Davetle gelen yeni oyuncu 3. bölümü bitirince ikisine de verilir. Davet eden en fazla 10 kez alır (KEL-140)."),
         new("hint.meaningCost", "Ekonomi", "Anlam ipucu fiyatı (altın)", Kind.Int, "10", 0, 500),
         new("hint.letterCost", "Ekonomi", "Harf ipucu fiyatı (altın)", Kind.Int, "25", 0, 500),
         new("hint.autoSeconds", "İpucu", "Otomatik ipucu (sn)", Kind.Int, "25", 5, 300, "Oyuncu bu kadar saniye ilerleyemezse ücretsiz ipucu gelir."),

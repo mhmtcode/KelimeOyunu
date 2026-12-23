@@ -7,6 +7,8 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-139 👥 Arkadaşlar: arkadaş koduyla istek gönderme, kabul, reddetme, çıkarma ve engelleme; listede arkadaşın bölümü ve serisi; Datenschutz metni güncellendi
+- KEL-140 Davet bağlantısı (`/davet/KOD`): açan kişi kayıtsız "Kabul et" der ve oynamaya başlar; yeni oyuncu 3. bölümü bitirince ikisine de 50 🪙
 - Oyuna girmeden okunabilen sayfalar: Hakkımızda (`/hakkimizda`), İletişim (`/iletisim`) ve 12 konuda Almanca kelime listeleri (`/almanca-kelimeler`), artikel, çoğul, Türkçe ve örnek cümlelerle; giriş ekranından, Ayarlar'dan ve sitemap'ten bağlantı
 - KEL-43 Ayarlar: "Kelime penceresi" anahtarı, bulunan kelimenin ortada çıkan penceresini kapatır (varsayılan açık)
 - KEL-46 Skor tablosunda ve günün bulmacası sıralamasında her oyuncunun profil simgesi görünüyor (seçmeyende 👋)

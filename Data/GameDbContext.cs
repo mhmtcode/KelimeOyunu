@@ -28,6 +28,7 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<Improvement> Improvements => Set<Improvement>();
+    public DbSet<Friendship> Friendships => Set<Friendship>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -87,6 +88,14 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
         b.Entity<PushSubscription>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<PushSubscription>().HasIndex(x => x.Endpoint).IsUnique();
         b.Entity<PushSubscription>().HasIndex(x => x.PlayerId);
+        // Arkadaşlar (KEL-139)
+        b.Entity<Player>().HasIndex(p => p.FriendCode).IsUnique();
+        b.Entity<Player>().HasIndex(p => p.InviteCode).IsUnique();
+        b.Entity<Player>().HasIndex(p => p.InvitedById);
+        b.Entity<Friendship>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerAId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Friendship>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerBId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Friendship>().HasIndex(x => new { x.PlayerAId, x.PlayerBId }).IsUnique();
+        b.Entity<Friendship>().HasIndex(x => x.PlayerBId);
         // Geri bildirim (KEL-75)
         b.Entity<Feedback>().Ignore(x => x.Code);
         b.Entity<Feedback>().HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);

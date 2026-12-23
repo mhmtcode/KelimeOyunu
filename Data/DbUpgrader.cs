@@ -36,6 +36,7 @@ public static class DbUpgrader
         await UpgradeDailyAsync(db, conn);
         await UpgradeGuestsAndFeedbackAsync(db, conn);
         await UpgradeImprovementsAsync(db);
+        await UpgradeFriendsAsync(db, conn);
         await UpgradePlayersAsync(db, conn);
         await UpgradeScoresAsync(db, conn);
         await UpgradeWordsAsync(db, conn);
@@ -128,6 +129,36 @@ public static class DbUpgrader
             """,
             """CREATE INDEX IF NOT EXISTS "IX_Feedbacks_PlayerId_CreatedAt" ON "Feedbacks" ("PlayerId", "CreatedAt");""",
             """CREATE INDEX IF NOT EXISTS "IX_Feedbacks_Status" ON "Feedbacks" ("Status");""",
+        ];
+        foreach (var s in sql) await db.Database.ExecuteSqlRawAsync(s);
+    }
+
+    /// <summary>KEL-139/140: arkadaş kodları, davet bilgisi ve Friendships tablosu.</summary>
+    private static async Task UpgradeFriendsAsync(GameDbContext db, System.Data.Common.DbConnection conn)
+    {
+        var players = await ColumnsAsync(conn, "Players");
+        var adds = new List<string>();
+        foreach (var (name, type) in new[] { ("FriendCode", "TEXT"), ("InviteCode", "TEXT"), ("InvitedById", "INTEGER"), ("InviteRewardAt", "TEXT") })
+            if (!players.Contains(name)) adds.Add($"ALTER TABLE Players ADD COLUMN \"{name}\" {type} NULL;");
+        foreach (var add in adds) await db.Database.ExecuteSqlRawAsync(add);
+        string[] sql =
+        [
+            """
+            CREATE TABLE IF NOT EXISTS "Friendships" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_Friendships" PRIMARY KEY AUTOINCREMENT,
+                "PlayerAId" INTEGER NOT NULL,
+                "PlayerBId" INTEGER NOT NULL,
+                "Status" TEXT NOT NULL,
+                "ActorId" INTEGER NOT NULL,
+                "CreatedAt" TEXT NOT NULL,
+                CONSTRAINT "FK_Friendships_Players_PlayerAId" FOREIGN KEY ("PlayerAId") REFERENCES "Players" ("Id") ON DELETE CASCADE,
+                CONSTRAINT "FK_Friendships_Players_PlayerBId" FOREIGN KEY ("PlayerBId") REFERENCES "Players" ("Id") ON DELETE CASCADE);
+            """,
+            """CREATE UNIQUE INDEX IF NOT EXISTS "IX_Friendships_PlayerAId_PlayerBId" ON "Friendships" ("PlayerAId", "PlayerBId");""",
+            """CREATE INDEX IF NOT EXISTS "IX_Friendships_PlayerBId" ON "Friendships" ("PlayerBId");""",
+            """CREATE UNIQUE INDEX IF NOT EXISTS "IX_Players_FriendCode" ON "Players" ("FriendCode");""",
+            """CREATE UNIQUE INDEX IF NOT EXISTS "IX_Players_InviteCode" ON "Players" ("InviteCode");""",
+            """CREATE INDEX IF NOT EXISTS "IX_Players_InvitedById" ON "Players" ("InvitedById");""",
         ];
         foreach (var s in sql) await db.Database.ExecuteSqlRawAsync(s);
     }

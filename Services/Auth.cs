@@ -18,12 +18,13 @@ public static class Auth
     public static string NewToken() =>
         Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
+    /// <summary>Karışan harfleri olmayan rastgele kod.</summary>
+    public static string NewCode(int length) => RandomNumberGenerator.GetString(CodeAlphabet, length);
+
     /// <summary>KELI-XXXX-XXXX-XXXX (12 karakter, ~59 bit)</summary>
     public static string NewRecoveryCode()
     {
-        var chars = new char[12];
-        for (var i = 0; i < chars.Length; i++) chars[i] = CodeAlphabet[RandomNumberGenerator.GetInt32(CodeAlphabet.Length)];
-        var s = new string(chars);
+        var s = NewCode(12);
         return $"KELI-{s[..4]}-{s[4..8]}-{s[8..]}";
     }
 

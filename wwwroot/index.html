@@ -113,6 +113,7 @@
       <button class="btn" id="btn-dict">📖 Sözlüğüm (<span id="learned-count">0</span>)</button>
       <button class="btn" id="btn-shop" type="button">🛍️ Dükkân</button>
       <button class="btn" id="btn-lb">🏆 Skorlar</button>
+      <button class="btn" id="btn-friends" type="button">👥 Arkadaşlar<span class="count-dot hidden" id="friends-count"></span></button>
       <button class="btn" id="btn-feedback" type="button">💬 Fikrini yaz</button>
       <button class="btn install-btn hidden" type="button">📲 Yükle</button>
     </div>
@@ -255,6 +256,34 @@
     </div>
     <ol id="lb-list" class="lb-list"></ol>
     <div id="lb-me" class="lb-row lb-me-bar hidden"></div>
+  </section>
+
+  <!-- Arkadaşlar (KEL-139, KEL-140) -->
+  <section id="screen-friends" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" id="btn-friends-back" type="button" aria-label="Haritaya dön">←</button>
+      <h2 class="player-name">👥 Arkadaşlar</h2>
+      <div></div>
+    </header>
+    <div class="card friends-card">
+      <button class="btn big primary" id="btn-invite" type="button">📤 Arkadaşını davet et</button>
+      <p class="muted" id="invite-note"></p>
+      <h3>Arkadaş kodun</h3>
+      <div class="code-box" id="friend-code"></div>
+      <div class="code-actions">
+        <button class="btn small" id="btn-friend-copy" type="button">📋 Kopyala</button>
+        <button class="btn small" id="btn-friend-renew" type="button">🔄 Yenile</button>
+      </div>
+      <form id="friend-form">
+        <h3><label for="friend-input">Arkadaşının kodu</label></h3>
+        <div class="name-edit">
+          <input id="friend-input" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" required>
+          <button class="btn small primary" type="submit">Ekle</button>
+        </div>
+        <p class="field-err hidden" id="friend-err" role="alert"></p>
+      </form>
+    </div>
+    <div id="friend-lists" aria-live="polite"></div>
   </section>
 
   <section id="screen-dict" class="screen">
@@ -428,7 +457,7 @@
 <div id="name-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="nd-title">
   <form class="card ios-card" id="nd-form">
     <h2 id="nd-title">💾 İlerlemeni kaydet</h2>
-    <p>Güzel gidiyorsun! Bir isim seç: skor tablosuna gir ve hesabını kaybetme.</p>
+    <p id="nd-text">Güzel gidiyorsun! Bir isim seç: skor tablosuna gir ve hesabını kaybetme.</p>
     <input id="nd-name" class="text-input" maxlength="20" autocomplete="nickname" placeholder="Adın, ör. Mehmet" aria-label="Adın" required>
     <p class="field-err hidden" id="nd-err" role="alert"></p>
     <div class="name-suggest hidden" id="nd-suggest"></div>
@@ -437,6 +466,33 @@
       <button class="btn primary" type="submit">Kaydet ▶</button>
     </div>
   </form>
+</div>
+
+<!-- Davet bağlantısı açıldı (KEL-140) -->
+<div id="invite-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="inv-title">
+  <div class="card ios-card friend-dialog">
+    <div class="friend-face" id="inv-avatar" aria-hidden="true"></div>
+    <h2 id="inv-title"></h2>
+    <p>Kabul edersen birbirinizin adını, bölümünü ve serisini görürsünüz.</p>
+    <button class="btn primary" id="btn-inv-yes" type="button">Kabul et ▶</button>
+    <button class="btn" id="btn-inv-no" type="button">Hayır</button>
+    <div id="inv-new">
+      <button class="link-btn" id="btn-inv-recover" type="button">🔑 Hesabım var: kurtarma koduyla gir</button>
+      <p class="muted">Oyun telefonunda zaten yüklüyse onu aç ve 👥 Arkadaşlar ekranına bu kodu yaz:</p>
+      <div class="code-box small" id="inv-code"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Arkadaşı çıkar / engelle, kodu yenile (KEL-139) -->
+<div id="friend-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="fd-title">
+  <div class="card ios-card friend-dialog">
+    <h2 id="fd-title"></h2>
+    <p id="fd-text"></p>
+    <button class="btn danger" id="btn-fd-ok" type="button"></button>
+    <button class="btn" id="btn-fd-block" type="button">🚫 Engelle</button>
+    <button class="btn" id="btn-fd-cancel" type="button">Vazgeç</button>
+  </div>
 </div>
 
 <!-- KEL-75: tek kutulu geri bildirim -->
