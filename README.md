@@ -118,12 +118,13 @@ Tarayıcıda: http://localhost:5080
 
 ## Düello (KEL-141, KEL-142)
 
-- İki arkadaş aynı 5 kelimeyi aynı karo dizilişiyle (`Duel.Seed`) oynar. Biri oynar, diğerinin 48 saati başlar; sonuç ikisi de bitirince açılır. Süre dolarsa düello kapanır, kimse kaybetmez.
+- Önce davet gider (48 saat geçerli). Arkadaş **kabul edince** kelimeler seçilir ve düello başlar; ikisi de 48 saat içinde kendi vaktinde oynar. Reddedilen davet silinir.
+- İki oyuncu aynı 5 kelimeyi aynı karo dizilişiyle (`Duel.Seed`) oynar; sonuç ikisi de bitirince açılır. Süre dolarsa düello kapanır, kimse kaybetmez.
 - **Kelimeler** (`Duels.PickWords`): en fazla 3 kelime ikisinin de gördüğü ve en az birinin zorlandığı ya da tekrar zamanı gelen kelimelerden, kalanlar ikisi için de yeni. Seviye geride olan oyuncuya göre; KEL-137 kuralı geçerlidir. En fazla 26 harf.
 - **Kazanan:** ipucusuz kelime → doğru artikel → süre. Kelime penceresi açıkken süre durur.
-- **Hafıza rövanşı:** 3 gün sonra (14. güne kadar) aynı kelimelerle, düello başına bir kez.
+- **Hafıza rövanşı** (yine davetle): 3 gün sonra (14. güne kadar) aynı kelimelerle, düello başına bir kez.
 - Ödül: bitirene 15 🪙, kazanana +10 🪙, günde 5 düelloya kadar (panel → Düello). Skor tablosuna puan yazmaz; seri ve günlük hedef için bir bölüm sayılır.
-- **Bağlantıyla düello** `/davet/{InviteCode}/{Token}`: davet eden önce oynar, bağlantıyı ilk açıp kabul eden kişi rakip olur.
+- **Bağlantıyla düello** `/davet/{InviteCode}/{Token}`: bağlantıyı ilk açıp kabul eden kişi rakip olur ve düello başlar.
 - Arkadaşlık bitince aralarındaki düellolar silinir; hepsi 180 gün sonra silinir.
 - Süre ve sonuç kontrolü günün bulmacasıyla ortaktır: `Services/WordRound.cs`.
 
@@ -257,12 +258,13 @@ Oyuncuya ait uçlar `Authorization: Bearer <token>` ister, yoksa `401` döner.
 | POST | /api/friends/{id}/{işlem} | `accept`, `remove`, `block`, `unblock` |
 | GET | /api/friends/invite/{kod} | davet edenin adı ve simgesi (oturum gerekmez, KEL-140) |
 | POST | /api/friends/invite | `{code}` daveti kabul et |
-| GET | /api/duels | düellolarım: `started`, `your_turn`, `waiting`, `done`, `expired` (KEL-141) |
-| POST | /api/duels | `{friendId}` düello başlat ya da açık olanı sürdür; `friendId` yoksa bağlantıyla düello |
+| GET | /api/duels | düellolarım: `invited`, `inviting`, `started`, `your_turn`, `waiting`, `done`, `expired` (KEL-141) |
+| POST | /api/duels | `{friendId}` düelloya davet et; `friendId` yoksa bağlantı için `token` döner |
+| POST | /api/duels/{id}/accept, /decline | daveti kabul et; reddet ya da geri al |
 | POST | /api/duels/{id}/start | sıramı oyna; bitirildiyse `409` |
 | POST | /api/duels/{id}/complete | `{durationMs, results}` sonucu kaydet |
 | GET | /api/duels/{id} | sonuç (sadece kendi turunu bitirene) |
-| POST | /api/duels/{id}/rematch | hafıza rövanşı |
+| POST | /api/duels/{id}/rematch | hafıza rövanşına davet et |
 | POST | /api/duels/{id}/reaction | `{emoji}` hazır tepki |
 | POST | /api/duels/claim | `{token}` bağlantıdaki düelloyu kabul et |
 | POST | /api/levels/{n}/complete | bölüm sonucu kaydet; cevapta `daily` (seri ve hedef) ve `quiz` (bonus tur var mı). Aynı sonuç ikinci kez gelirse `409` + `{saved, stars, score}`, puan bir kez yazılır (KEL-77) |

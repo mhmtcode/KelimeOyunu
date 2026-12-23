@@ -853,6 +853,9 @@ body[data-tiles="tiles-neon"] .tile:not(.selected):not(.sample), .shop-pic[data-
 
 /* Düello (KEL-142) */
 #btn-duel-link { margin-top: 12px; }
+#duel-card > div { flex: 1; }
+#btn-duel-no { min-width: 44px; }
+#btn-duel-no.hidden { display: none; }
 #duel-card b, #duel-card span { overflow: hidden; text-overflow: ellipsis; }
 .du-note { margin: 4px 0 10px; font-weight: 700; }
 .du-table { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; font-weight: 800; }

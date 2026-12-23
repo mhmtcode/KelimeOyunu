@@ -446,6 +446,8 @@ public class Duel
 
 public static class DuelStatus
 {
+    /// <summary>Davet gönderildi, kabul bekliyor; kelimeler kabul edilince seçilir.</summary>
+    public const string Invited = "invited";
     public const string Open = "open";
     public const string Done = "done";
     public const string Expired = "expired";

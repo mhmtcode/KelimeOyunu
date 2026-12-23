@@ -1205,11 +1205,12 @@ async function loadFriends() {
   boxes.push(group(`Arkadaşların (${list.friends.length})`, list.friends.length
     ? list.friends.map((f) => personRow(f, duelText(duelWith(f.id)) || `Bölüm ${f.level}` + (f.streak ? ` · 🔥 ${f.streak} gün` : ""),
         duelButton(f, duelWith(f.id)),
-        smallBtn("⋯", "", `${f.name}: seçenekler`, () => askFriend(f, "Arkadaşlıktan çıkar", "Çıkarırsan birbirinizin listesinden silinirsiniz. Engellersen sana yeniden istek de gönderemez."))))
+        duelWith(f.id)?.state === "invited" ? smallBtn("✕", "", `${f.name}: düello davetini reddet`, () => declineDuel(duelWith(f.id))) : smallBtn("⋯", "", `${f.name}: seçenekler`, () => askFriend(f, "Arkadaşlıktan çıkar", "Çıkarırsan birbirinizin listesinden silinirsiniz. Engellersen sana yeniden istek de gönderemez."))))
     : [el("li", "empty", "Henüz arkadaşın yok. İlk daveti gönder! 👆")]));
-  const links = duels.filter((d) => d.state === "waiting" && d.token);
+  const links = duels.filter((d) => d.token);
   if (links.length) boxes.push(group("⚔️ Rakip bekleyen davetlerin", links.map((d) => personRow({ name: "Bağlantıyla düello", avatar: "⚔️" }, `${d.hoursLeft} saat açık`,
-    smallBtn("📤 Gönder", "primary", "Düello davetini gönder", () => shareDuel(d.token))))));
+    smallBtn("📤 Gönder", "primary", "Düello davetini gönder", () => shareDuel(d.token)),
+    ...(d.state === "inviting" ? [smallBtn("✕", "", "Düello davetini geri al", () => declineDuel(d))] : [])))));
   if (list.outgoing.length) boxes.push(group("⏳ Cevap bekleyenler", list.outgoing.map((f) => personRow(f, "Henüz cevap vermedi",
     smallBtn("Geri al", "", `${f.name}: isteği geri al`, (e) => friendAction(f, "remove", e.currentTarget))))));
   if (list.blocked.length) boxes.push(group("🚫 Engellediklerin", list.blocked.map((f) => personRow(f, null,
@@ -1262,7 +1263,7 @@ const withName = (then, saved) => (player.isGuest
   ? openNameDialog(() => { if (!player.isGuest && saved) toast(saved, 3000); else then(); }, "👋 Adın ne?", "Arkadaşın davetin kimden geldiğini bilsin diye bir isim seç.")
   : then());
 $("btn-invite").addEventListener("click", () => withName(shareInvite, "Şimdi davetini gönderebilirsin 📤"));   // paylaşma penceresi yeni bir dokunuş ister
-$("btn-duel-link").addEventListener("click", () => withName(() => playDuel("/duels", {})));
+$("btn-duel-link").addEventListener("click", () => withName(() => sendDuelInvite("/duels", {}), "Şimdi düello davetini gönderebilirsin ⚔️"));
 $("btn-friend-copy").addEventListener("click", () => copyText($("friend-code").textContent));
 $("btn-friend-renew").addEventListener("click", () => openFriendDialog("Kodun yenilensin mi?",
   "Eski kodun ve daha önce gönderdiğin davet bağlantıları artık çalışmaz. Arkadaşların listende kalır.", "🔄 Yenile", async () => {
@@ -1286,7 +1287,7 @@ $("friend-form").addEventListener("submit", async (e) => {
 });
 
 // Davet bağlantısı (/davet/KOD). Açılması hiçbir şey kaydetmez; hesap ve arkadaşlık "Kabul et" ile oluşur.
-// İkinci parça varsa davet eden sırasını oynamış, aynı kelimelerle rakip bekliyordur (KEL-142).
+// İkinci parça varsa düello davetidir: kabul edilince düello başlar (KEL-142).
 let [, inviteCode, inviteDuel] = location.pathname.match(/^\/davet\/([\w-]{1,20})(?:\/([\w-]{1,20}))?\/?$/i) || [null, null, null];
 let invite = null, afterInvite = null;
 async function showInvite(next) {
@@ -1387,6 +1388,35 @@ async function playDuel(path, body) {
   $("g-stage").textContent = "⏱️ " + clock(data.elapsedMs);
   return true;
 }
+// Önce davet gider, düello kabul edilince başlar. Arkadaşı da davet ettiyse ya da açık düello varsa hemen oynanır.
+async function sendDuelInvite(path, body, name) {
+  try {
+    const r = await api(path, { method: "POST", body });
+    if (r.state === "open") return await playDuel(`/duels/${r.id}/start`);
+    if (r.token) await shareDuel(r.token);
+    else toast(`⚔️ Davet gönderildi. ${name} kabul edince düello başlar`, 3500);
+  } catch (err) { if (player) toast(err.message, 3500); }
+  await refreshDuels();
+}
+async function acceptDuel(d) {
+  try { await api(`/duels/${d.id}/accept`, { method: "POST" }); toast("✅ Düello başladı! Hazır olunca Oyna'ya dokun, 48 saatin var", 3500); }
+  catch (err) { if (player) toast(err.message, 3500); }
+  await refreshDuels();
+}
+async function declineDuel(d) {
+  try { await api(`/duels/${d.id}/decline`, { method: "POST" }); }
+  catch (err) { if (player) toast(err.message, 3000); }
+  await refreshDuels();
+}
+// Açık ekran kendiliğinden yenilenir: davet ve sonuç, oyunu kapatıp açmadan görünür
+async function refreshDuels() {
+  if (!player) return;
+  if ($("screen-friends").classList.contains("active")) await loadFriends();
+  else if ($("screen-map").classList.contains("active")) await loadDuelCard();
+}
+setInterval(() => { if (!document.hidden) refreshDuels(); }, 20000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshDuels(); });
+
 async function claimDuel(token) {
   try { return await playDuel(`/duels/${(await api("/duels/claim", { method: "POST", body: { token } })).id}/start`); }
   catch (err) { if (player) toast(err.message, 3500); return false; }
@@ -1480,16 +1510,17 @@ function showDuel(d, r) {
   const close = () => $("duel-done").classList.add("hidden");
   const next = (text, go) => { $("btn-du-next").textContent = text; $("btn-du-next").onclick = go; };
   if (d.state === "waiting" && d.token) next("📤 Daveti gönder", () => shareDuel(d.token));
-  else if (d.rematchReady) next("🧠 Hafıza rövanşı", () => { close(); playDuel(`/duels/${d.id}/rematch`); });
-  else if (d.state !== "waiting" && d.friendId) next("Bir daha ⚔️", () => { close(); playDuel("/duels", { friendId: d.friendId }); });
+  else if (d.rematchReady) next("🧠 Hafıza rövanşı", () => { closeDuel(); sendDuelInvite(`/duels/${d.id}/rematch`, null, name); });
+  else if (d.state !== "waiting" && d.friendId) next("Bir daha ⚔️", () => { closeDuel(); sendDuelInvite("/duels", { friendId: d.friendId }, name); });
   else next(`Bölüm ${player.unlockedLevel} ▶`, () => { close(); askName(() => goLevel(player.unlockedLevel)); });
   $("duel-done").classList.remove("hidden");
   document.querySelector("#duel-done .card").scrollTop = 0;
 }
-$("btn-du-close").addEventListener("click", () => {
+function closeDuel() {
   $("duel-done").classList.add("hidden");
   if ($("screen-friends").classList.contains("active")) loadFriends(); else openMap();
-});
+}
+$("btn-du-close").addEventListener("click", closeDuel);
 
 async function shareDuel(token) {
   if (!friends) { try { friends = await api("/friends"); } catch (err) { return toast(err.message, 3000); } }
@@ -1497,23 +1528,27 @@ async function shareDuel(token) {
 }
 
 // Bir arkadaşla ilgili en önemli düello: önce açık olan, sonra görülmemiş sonuç, sonra rövanş
-const DUEL_ORDER = [(d) => d.state === "started" || d.state === "your_turn", (d) => d.state === "waiting", (d) => d.isNew, (d) => d.rematchReady];
+const DUEL_ORDER = [(d) => d.state === "invited" || d.state === "started" || d.state === "your_turn", (d) => d.state === "waiting" || d.state === "inviting", (d) => d.isNew, (d) => d.rematchReady];
 const duelWith = (friendId) => DUEL_ORDER.map((test) => duels.find((d) => d.friendId === friendId && test(d))).find(Boolean);
 function duelText(d) {
   if (!d) return "";
+  if (d.state === "invited") return d.isRematch ? "🧠 Seni hafıza rövanşına çağırıyor" : "⚔️ Seni düelloya çağırıyor";
+  if (d.state === "inviting") return `📨 Davet gitti, kabul bekleniyor · ${d.hoursLeft} saat`;
   if (d.state === "started") return "⚔️ Başladın, süre işliyor";
   if (d.state === "your_turn") return `⚔️ Sıra sende · ${d.hoursLeft} saat kaldı`;
   if (d.state === "waiting") return `⏳ Oynaması bekleniyor · ${d.hoursLeft} saat`;
   return d.isNew ? (d.state === "expired" ? "⌛ Düelloya cevap gelmedi" : "🏁 Düello sonucu hazır") : "🧠 Hafıza rövanşı zamanı";
 }
 function duelAction(d) {
+  if (d.state === "invited") return ["Kabul et", () => acceptDuel(d)];
+  if (d.state === "inviting") return ["Geri al", () => declineDuel(d)];
   if (d.state === "started" || d.state === "your_turn") return ["Oyna ▶", () => playDuel(`/duels/${d.id}/start`)];
   if (d.state === "waiting" || d.isNew) return ["Sonuç", () => openDuel(d.id)];
-  return ["Rövanş", () => playDuel(`/duels/${d.id}/rematch`)];
+  return ["Rövanş", () => sendDuelInvite(`/duels/${d.id}/rematch`, null, d.name)];
 }
 function duelButton(f, d) {
-  const [text, go] = d ? duelAction(d) : ["⚔️ Düello", () => playDuel("/duels", { friendId: f.id })];
-  return smallBtn(text, d?.state === "waiting" ? "" : "primary", `${f.name}: ${text}`, async (e) => { const b = e.currentTarget; b.disabled = true; await go(); b.disabled = false; });
+  const [text, go] = d ? duelAction(d) : ["⚔️ Düello", () => sendDuelInvite("/duels", { friendId: f.id }, f.name)];
+  return smallBtn(text, ["waiting", "inviting"].includes(d?.state) ? "" : "primary", `${f.name}: ${text}`, async (e) => { const b = e.currentTarget; b.disabled = true; await go(); b.disabled = false; });
 }
 
 // Haritadaki kart: oyuncudan bir şey bekleyen düello varsa görünür
@@ -1528,6 +1563,8 @@ async function loadDuelCard() {
   $("duel-text").textContent = duelText(d) + (todo.length > 1 ? ` · +${todo.length - 1} düello` : "");
   const [text, go] = duelAction(d);
   $("btn-duel").textContent = text;
+  $("btn-duel-no").classList.toggle("hidden", d.state !== "invited");
+  $("btn-duel-no").onclick = () => declineDuel(d);
   $("btn-duel").onclick = async () => { $("btn-duel").disabled = true; await go(); $("btn-duel").disabled = false; };
 }
 

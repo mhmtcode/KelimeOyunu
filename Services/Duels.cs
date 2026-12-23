@@ -5,7 +5,8 @@ using Microsoft.EntityFrameworkCore;
 namespace KelimeOyunu.Services;
 
 /// <summary>
-/// KEL-141: iki arkadaş aynı 5 kelimeyi aynı karolarla oynar; aynı anda çevrimiçi olmaları gerekmez.
+/// KEL-141: iki arkadaş aynı 5 kelimeyi aynı karolarla oynar. Önce davet gider, kabul edilince düello başlar;
+/// sonra ikisi de kendi vaktinde oynar, aynı anda çevrimiçi olmaları gerekmez.
 /// Kazananı hız değil hatırlamak belirler: önce ipucusuz kelime, sonra doğru artikel, en son süre.
 /// Rakibin sonucu, oyuncu kendi turunu bitirmeden hiçbir cevapta yer almaz.
 /// </summary>
@@ -71,19 +72,28 @@ public static class Duels
         return chosen.OrderBy(w => w.German.Length).ToList();
     }
 
-    static async Task<Duel> CreateAsync(GameDbContext db, WordCache cache, GameSettings settings, Player me, Player? other, DateTime now)
+    /// <summary>Daveti kabul eder: kelimeler o anki bilgilerine göre seçilir ve ikisinin de 48 saati başlar.</summary>
+    static async Task AcceptAsync(GameDbContext db, WordCache cache, GameSettings settings, Duel d, int opponentId, DateTime now)
     {
-        async Task<Dictionary<int, LearnedWord>> Learned(int? id) => await db.LearnedWords.AsNoTracking().Where(l => l.PlayerId == id).ToDictionaryAsync(l => l.WordId);
+        d.OpponentId = opponentId;
+        if (d.WordIds == "") d.WordIds = await PickForAsync(db, cache, settings, d.ChallengerId, opponentId, now);   // rövanşta kelimeler bellidir
+        (d.Status, d.ExpiresAt) = (DuelStatus.Open, now + PlayTime);
+        await db.SaveChangesAsync();
+    }
+
+    static async Task<string> PickForAsync(GameDbContext db, WordCache cache, GameSettings settings, int x, int y, DateTime now)
+    {
+        async Task<Dictionary<int, LearnedWord>> Learned(int id) => await db.LearnedWords.AsNoTracking().Where(l => l.PlayerId == id).ToDictionaryAsync(l => l.WordId);
         var since = now - RematchAfter - PlayTime;   // rövanşı beklenen kelimeler araya girmesin
-        var recent = other is null ? [] : (await Between(db, me.Id, other.Id).AsNoTracking().Where(d => d.CreatedAt > since).Select(d => d.WordIds).ToListAsync()).SelectMany(Ids).ToHashSet();
-        var level = Math.Min(me.UnlockedLevel, other?.UnlockedLevel ?? 1);   // bağlantıyı kimin açacağı bilinmez: kolay kelimeler
-        var words = PickWords(await cache.GetAsync(), await Learned(me.Id), await Learned(other?.Id), settings.MixFor(level), settings.EasyWordsFor(level), recent, now, Random.Shared);
-        return New(me.Id, other?.Id, string.Join(',', words.Select(w => w.Id)), now);
+        var recent = (await Between(db, x, y).AsNoTracking().Where(d => d.CreatedAt > since && d.WordIds != "").Select(d => d.WordIds).ToListAsync()).SelectMany(Ids).ToHashSet();
+        var level = await db.Players.Where(p => p.Id == x || p.Id == y).MinAsync(p => p.UnlockedLevel);
+        var words = PickWords(await cache.GetAsync(), await Learned(x), await Learned(y), settings.MixFor(level), settings.EasyWordsFor(level), recent, now, Random.Shared);
+        return string.Join(',', words.Select(w => w.Id));
     }
 
     static Duel New(int me, int? other, string wordIds, DateTime now) => new()
     {
-        Token = Auth.NewCode(10), ChallengerId = me, OpponentId = other, WordIds = wordIds,
+        Status = DuelStatus.Invited, Token = Auth.NewCode(10), ChallengerId = me, OpponentId = other, WordIds = wordIds,
         Seed = Random.Shared.Next(1, int.MaxValue), CreatedAt = now, ExpiresAt = now + PlayTime,
     };
 
@@ -105,6 +115,7 @@ public static class Duels
     public static async Task CloseExpiredAsync(GameDbContext db, CancellationToken ct = default)
     {
         var now = DateTime.UtcNow;
+        await db.Duels.Where(d => d.Status == DuelStatus.Invited && d.ExpiresAt < now).ExecuteDeleteAsync(ct);   // cevaplanmayan davet
         await db.Duels.Where(d => d.Status == DuelStatus.Open && d.ExpiresAt < now).ExecuteUpdateAsync(u => u.SetProperty(d => d.Status, DuelStatus.Expired), ct);
     }
     public static async Task PurgeAsync(GameDbContext db, CancellationToken ct = default)
@@ -168,6 +179,7 @@ public static class Duels
         var now = DateTime.UtcNow;
         var mine = await db.DuelResults.AsNoTracking().FirstOrDefaultAsync(x => x.DuelId == d.Id && x.PlayerId == p.Id);
         if (mine?.CompletedAt is not null) return Results.Conflict(new { error = "Bu düelloda sıranı oynadın.", done = true, d.Id });
+        if (d.Status == DuelStatus.Invited) return Results.BadRequest(new { error = "Düello, davet kabul edilince başlar." });
         if (d.Status != DuelStatus.Open || d.ExpiresAt < now) return Results.BadRequest(new { error = "Bu düellonun süresi doldu. Yenisini başlat!" });
         if (mine is null)
         {
@@ -219,12 +231,12 @@ public static class Duels
                 var otherId = d.ChallengerId == p.Id ? d.OpponentId : d.ChallengerId;
                 if (otherId is { } o && !players.ContainsKey(o)) continue;   // engelli hesap
                 var mine = results[d.Id].FirstOrDefault(r => r.PlayerId == p.Id);
-                var theirsDone = results[d.Id].Any(r => r.PlayerId != p.Id && r.CompletedAt is not null);
                 var state = (d.Status, mine) switch
                 {
+                    (DuelStatus.Invited, _) => d.ChallengerId == p.Id ? "inviting" : "invited",
                     (DuelStatus.Open, { CompletedAt: not null }) => "waiting",
                     (DuelStatus.Open, not null) => "started",
-                    (DuelStatus.Open, null) => theirsDone ? "your_turn" : null,   // arkadaşı daha oynamadı: henüz haber verilmez
+                    (DuelStatus.Open, null) => "your_turn",
                     (_, { CompletedAt: not null }) => d.Status,
                     _ => null,
                 };
@@ -234,14 +246,14 @@ public static class Duels
                 {
                     d.Id, state, friendId = otherId is null ? null : friends.TryGetValue(otherId.Value, out var f) ? f : (int?)null,
                     name = other?.Name, avatar = Shop.AvatarIcon(other?.Avatar), hoursLeft = HoursLeft(d), token = d.OpponentId is null ? d.Token : null,
-                    outcome = Outcome(d, p.Id), isNew = d.Status != DuelStatus.Open && mine!.SeenAt is null,
+                    outcome = Outcome(d, p.Id), isNew = d.Status is DuelStatus.Done or DuelStatus.Expired && mine!.SeenAt is null,
                     isRematch = d.RematchOfId is not null, rematchReady = RematchReady(d, rematched.Contains(d.Id), now),
                 });
             }
             return Results.Ok(items);
         });
 
-        // Yeni düello. Aynı arkadaşla açık düello varsa o sürer. friendId yoksa bağlantıyla davet: ilk açan rakip olur.
+        // Düello daveti. Arkadaşı zaten davet ettiyse kabul sayılır; açık düello varsa o sürer. friendId yoksa bağlantıyla davet: ilk açan rakip olur.
         g.MapPost("", async (StartRequest req, HttpContext ctx, GameDbContext db, WordCache cache, GameSettings settings) =>
         {
             if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
@@ -255,19 +267,39 @@ public static class Duels
                 if (other is null) return Results.NotFound(new { error = "Bu oyuncu artık arkadaş listende değil." });
             }
             await using var tx = await db.Database.BeginTransactionAsync();   // iki dokunuş iki düello açmasın
-            var duel = other is not null
-                ? await Between(db, p.Id, other.Id).AsNoTracking().FirstOrDefaultAsync(d => d.Status == DuelStatus.Open)
-                : await db.Duels.AsNoTracking().FirstOrDefaultAsync(d => d.ChallengerId == p.Id && d.OpponentId == null && d.Status == DuelStatus.Open
-                                                                        && !db.DuelResults.Any(r => r.DuelId == d.Id && r.CompletedAt != null));
+            var duel = other is null ? null : await Between(db, p.Id, other.Id).FirstOrDefaultAsync(d => d.Status == DuelStatus.Open || d.Status == DuelStatus.Invited);
             if (duel is null)
             {
-                if (await db.Duels.CountAsync(d => d.ChallengerId == p.Id && d.Status == DuelStatus.Open) >= MaxOpen)
-                    return Results.BadRequest(new { error = $"Aynı anda en fazla {MaxOpen} düello açabilirsin. Önce arkadaşlarının oynamasını bekle." });
-                db.Duels.Add(duel = await CreateAsync(db, cache, settings, p, other, DateTime.UtcNow));
+                if (await db.Duels.CountAsync(d => d.ChallengerId == p.Id && (d.Status == DuelStatus.Open || d.Status == DuelStatus.Invited)) >= MaxOpen)
+                    return Results.BadRequest(new { error = $"Aynı anda en fazla {MaxOpen} düello açabilirsin. Önce arkadaşlarının cevabını bekle." });
+                db.Duels.Add(duel = New(p.Id, other?.Id, "", DateTime.UtcNow));
                 await db.SaveChangesAsync();
             }
+            else if (duel.Status == DuelStatus.Invited && duel.OpponentId == p.Id) await AcceptAsync(db, cache, settings, duel, p.Id, DateTime.UtcNow);
             await tx.CommitAsync();
-            return await PlayAsync(db, duel, p);
+            return Results.Ok(Sent(duel));
+        });
+
+        g.MapPost("/{id:int}/accept", async (int id, HttpContext ctx, GameDbContext db, WordCache cache, GameSettings settings) =>
+        {
+            if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
+            var now = DateTime.UtcNow;
+            await using var tx = await db.Database.BeginTransactionAsync();
+            if (await db.Duels.FirstOrDefaultAsync(x => x.Id == id && x.OpponentId == p.Id) is not { } d) return Gone();
+            if (d.Status == DuelStatus.Invited)
+            {
+                if (d.ExpiresAt < now) return Gone();
+                await AcceptAsync(db, cache, settings, d, p.Id, now);
+            }
+            await tx.CommitAsync();
+            return Results.Ok(Sent(d));
+        });
+
+        // Daveti reddet ya da geri al; başlamış düelloya dokunmaz
+        g.MapPost("/{id:int}/decline", async (int id, HttpContext ctx, GameDbContext db) =>
+        {
+            if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
+            return await db.Duels.Where(d => d.Id == id && d.Status == DuelStatus.Invited && (d.ChallengerId == p.Id || d.OpponentId == p.Id)).ExecuteDeleteAsync() == 1 ? Results.NoContent() : Gone();
         });
 
         g.MapPost("/{id:int}/start", async (int id, HttpContext ctx, GameDbContext db) =>
@@ -276,13 +308,13 @@ public static class Duels
             return await MineAsync(db, id, p.Id) is { } d ? await PlayAsync(db, d, p) : Gone();
         });
 
-        // Hafıza rövanşı: 3 gün sonra aynı kelimeler, düello başına bir kez
-        g.MapPost("/{id:int}/rematch", async (int id, HttpContext ctx, GameDbContext db) =>
+        // Hafıza rövanşı daveti: 3 gün sonra aynı kelimeler, düello başına bir kez. İkisi de isterse kabul sayılır.
+        g.MapPost("/{id:int}/rematch", async (int id, HttpContext ctx, GameDbContext db, WordCache cache, GameSettings settings) =>
         {
             if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
             if (await MineAsync(db, id, p.Id) is not { } d) return Gone();
             await using var tx = await db.Database.BeginTransactionAsync();
-            var again = await db.Duels.AsNoTracking().FirstOrDefaultAsync(x => x.RematchOfId == id);
+            var again = await db.Duels.FirstOrDefaultAsync(x => x.RematchOfId == id);
             if (again is null)
             {
                 if (!RematchReady(d, false, DateTime.UtcNow)) return Results.BadRequest(new { error = "Rövanş, düellodan 3 gün sonra açılır." });
@@ -291,24 +323,27 @@ public static class Duels
                 db.Duels.Add(again);
                 await db.SaveChangesAsync();
             }
+            else if (again.Status == DuelStatus.Invited && again.OpponentId == p.Id) await AcceptAsync(db, cache, settings, again, p.Id, DateTime.UtcNow);
             await tx.CommitAsync();
-            return await PlayAsync(db, again, p);
+            return Results.Ok(Sent(again));
         });
 
-        // Düello bağlantısını açan arkadaş rakip olur; yalnız ilk açan
-        g.MapPost("/claim", async (ClaimRequest req, HttpContext ctx, GameDbContext db) =>
+        // Düello bağlantısını açan arkadaş rakip olur ve daveti kabul etmiş sayılır; yalnız ilk açan
+        g.MapPost("/claim", async (ClaimRequest req, HttpContext ctx, GameDbContext db, WordCache cache, GameSettings settings) =>
         {
             if (await Auth.CurrentPlayerAsync(ctx, db) is not { } p) return Results.Unauthorized();
             var now = DateTime.UtcNow;
-            var d = await db.Duels.AsNoTracking().FirstOrDefaultAsync(x => x.Token == req.Token);
+            await using var tx = await db.Database.BeginTransactionAsync();
+            var d = await db.Duels.FirstOrDefaultAsync(x => x.Token == req.Token);
             if (d is null || d.ChallengerId == p.Id || await FriendshipIdAsync(db, p.Id, d.ChallengerId) is null) return Gone();
             if (d.OpponentId == p.Id) return Results.Ok(new { d.Id });
-            await using var tx = await db.Database.BeginTransactionAsync();
+            if (d.OpponentId is not null || d.ExpiresAt < now || d.Status is not (DuelStatus.Invited or DuelStatus.Open)) return Gone();
             if (await Between(db, p.Id, d.ChallengerId).AsNoTracking().FirstOrDefaultAsync(x => x.Status == DuelStatus.Open && x.ExpiresAt > now) is { } open) return Results.Ok(new { open.Id });
-            var won = await db.Duels.Where(x => x.Id == d.Id && x.OpponentId == null && x.Status == DuelStatus.Open && x.ExpiresAt > now)
-                .ExecuteUpdateAsync(u => u.SetProperty(x => x.OpponentId, p.Id));
+            // Arkadaş listesinden bekleyen davet varsa bu bağlantı onun yerine geçer
+            await Between(db, p.Id, d.ChallengerId).Where(x => x.Status == DuelStatus.Invited && x.RematchOfId == null).ExecuteDeleteAsync();
+            await AcceptAsync(db, cache, settings, d, p.Id, now);
             await tx.CommitAsync();
-            return won == 1 ? Results.Ok(new { d.Id }) : Gone();
+            return Results.Ok(new { d.Id });
         }).RequireRateLimiting("auth");
 
         g.MapPost("/{id:int}/complete", async (int id, CompleteRequest req, HttpContext ctx, GameDbContext db, DailyGoals daily, GameSettings settings) =>
@@ -383,5 +418,6 @@ public static class Duels
         });
     }
 
-    static IResult Gone() => Results.NotFound(new { error = "Bu düello artık yok ya da başkası kabul etti." });
+    static object Sent(Duel d) => new { d.Id, state = d.Status, token = d.OpponentId is null ? d.Token : null };
+    static IResult Gone() => Results.NotFound(new { error = "Bu davet ya da düello artık yok." });
 }
