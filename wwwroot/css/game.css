@@ -37,6 +37,18 @@ body {
 .theme-9 { --bg1: #ff8a5c; --bg2: #8e2de2; }
 .theme-10 { --bg1: #56ab2f; --bg2: #12574b; }
 .theme-11 { --bg1: #e39a1b; --bg2: #a83279; }
+.theme-12 { --bg1: #e8850f; --bg2: #b5390a; }
+.theme-13 { --bg1: #ff7e5f; --bg2: #b3245e; }
+.theme-14 { --bg1: #36d1dc; --bg2: #1c4fa0; }
+.theme-15 { --bg1: #c471ed; --bg2: #4a2a9a; }
+.theme-16 { --bg1: #ff5fa2; --bg2: #7b1fa2; }
+.theme-17 { --bg1: #4facfe; --bg2: #20409a; }
+.theme-18 { --bg1: #ff758c; --bg2: #a3195b; }
+.theme-19 { --bg1: #2bc0a4; --bg2: #134e6f; }
+.theme-20 { --bg1: #8e9eab; --bg2: #34495e; }
+.theme-21 { --bg1: #ff512f; --bg2: #8a1a72; }
+.theme-22 { --bg1: #667eea; --bg2: #4b2a86; }
+.theme-23 { --bg1: #3cba92; --bg2: #0b5a55; }
 
 #app {
   max-width: 560px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; overflow-x: hidden;

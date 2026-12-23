@@ -3,12 +3,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace KelimeOyunu.Tests;
 
-/// <summary>A1 ve A2 aşamaları 2 katına çıktı: 1–20 A1, 21–40 A1–A2, 41–70 A2–B1, 71–85 B1, 86–105 B1–B2, 106–135 B2.</summary>
+/// <summary>KEL-126: 1–20 A1, 21–60 A1–A2, 61–150 A2, 151–300 A2–B1, sonra (Sonsuz) B1–B2.</summary>
 public class LevelPlanUnitTests
 {
     [Theory]
-    [InlineData(1, "A1"), InlineData(20, "A1"), InlineData(21, "A2"), InlineData(70, "A2")]
-    [InlineData(71, "B1"), InlineData(105, "B1"), InlineData(106, "B2"), InlineData(500, "B2")]
+    [InlineData(1, "A1"), InlineData(20, "A1"), InlineData(21, "A2"), InlineData(150, "A2")]
+    [InlineData(151, "B1"), InlineData(300, "B1"), InlineData(301, "B2"), InlineData(500, "B2")]
     public void Cefr_badge_follows_new_stages(int level, string cefr) => Assert.Equal(cefr, LevelGenerator.CefrOf(level));
 
     [Theory]
@@ -26,10 +26,10 @@ public class LevelPlanUnitTests
     [Fact]
     public void Stage_names_cover_every_level()
     {
-        for (var l = 1; l <= 300; l++) Assert.False(string.IsNullOrEmpty(LevelGenerator.StageName(l)));
+        for (var l = 1; l <= 400; l++) Assert.False(string.IsNullOrEmpty(LevelGenerator.StageName(l)));
         Assert.Equal("Ailem ve evim", LevelGenerator.StageName(1));
         Assert.Equal("Kariyer ve eğitim", LevelGenerator.StageName(135));
-        Assert.Equal("Sonsuz", LevelGenerator.StageName(136));
+        Assert.Equal("Sonsuz", LevelGenerator.StageName(301));
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class LevelPlanUnitTests
         var counts = GameSettings.Find("level.wordCount")!.Default;
         var parsed = GameSettings.ParseMix(mix);
         var words = GameSettings.ParseCounts(counts, 2, 8);
-        for (var level = 1; level <= 140; level++)
+        for (var level = 1; level <= 310; level++)
         {
             Assert.Equal(LevelGenerator.MixFor(level), parsed.First(r => level <= r.Upto).Value);
             Assert.Equal(LevelGenerator.WordCountFor(level), words.First(r => level <= r.Upto).Value);

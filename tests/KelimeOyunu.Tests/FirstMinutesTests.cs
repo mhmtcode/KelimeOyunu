@@ -142,12 +142,12 @@ public class FirstMinutesTests(TestApp app)
         var admin = await app.AdminAsync();
         var settings = app.Services.GetRequiredService<GameSettings>();
         bool Shown(int level) => settings.ShowsMeaning(level, isNew: true);
-        Assert.True(Shown(70));
-        Assert.False(Shown(71));
+        Assert.True(Shown(150));
+        Assert.False(Shown(151));
         try
         {
             (await admin.PutAsJsonAsync("/api/admin/settings/hint.showNewMeaning", new { value = "all" })).EnsureSuccessStatusCode();
-            Assert.True(Shown(120));
+            Assert.True(Shown(220));
             (await admin.PutAsJsonAsync("/api/admin/settings/hint.showNewMeaning", new { value = "off" })).EnsureSuccessStatusCode();
             Assert.True(Shown(3));
             Assert.False(Shown(4));

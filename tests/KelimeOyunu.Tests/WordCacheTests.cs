@@ -108,12 +108,12 @@ public class WordCacheTests(TestApp app)
     }
 
     [Fact]
-    public async Task Level_75_brings_B2_words()
+    public async Task Endless_levels_bring_B2_words()
     {
         using var scope = app.Services.CreateScope();
         var gen = scope.ServiceProvider.GetRequiredService<LevelGenerator>();
         var withB2 = 0;
-        for (var i = 0; i < 100; i++) if ((await gen.GenerateAsync(75, null)).Words.Any(w => w.Cefr == "B2")) withB2++;
-        Assert.InRange(withB2, 35, 85);   // beklenen yaklaşık %60
+        for (var i = 0; i < 100; i++) if ((await gen.GenerateAsync(310, null)).Words.Any(w => w.Cefr == "B2")) withB2++;
+        Assert.InRange(withB2, 60, 100);   // 5 kelimede %30 B2, A1/A2 yerleri ayrıldıktan sonra
     }
 }

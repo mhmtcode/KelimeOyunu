@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <None Update="Data\kelimeler.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Data\siklik.txt" CopyToOutputDirectory="PreserveNewest" />
     <!-- Yönetim paneli sayfaları wwwroot dışında: sadece giriş yapmış admin'e sunulur (KEL-50) -->
     <None Include="AdminUi\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

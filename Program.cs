@@ -82,6 +82,7 @@ using (var scope = app.Services.CreateScope())
     await db.Database.EnsureCreatedAsync();
     await DbUpgrader.UpgradeAsync(db);
     await WordSeeder.SeedAsync(db, Path.Combine(app.Environment.ContentRootPath, "Data", "kelimeler.txt"), app.Logger);
+    WordFrequency.Load(Path.Combine(app.Environment.ContentRootPath, "Data", "siklik.txt"), app.Logger);   // KEL-122
 }
 
 // index.html ve sw.js içindeki {{v}} yerine dosyaların özetinden üretilen sürüm yazılır.

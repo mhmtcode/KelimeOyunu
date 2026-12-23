@@ -16,7 +16,7 @@ namespace KelimeOyunu.Tests;
 public class WorldTests(TestApp app, ITestOutputHelper output)
 {
     [Fact]
-    public void Worlds_cover_levels_1_to_135_without_gaps()
+    public void Worlds_cover_levels_1_to_300_without_gaps()
     {
         var next = 1;
         foreach (var w in Worlds.All)
@@ -25,8 +25,8 @@ public class WorldTests(TestApp app, ITestOutputHelper output)
             Assert.InRange(w.To - w.From + 1, 10, 15);
             next = w.To + 1;
         }
-        Assert.Equal(136, next);
-        Assert.Equal((0, 0, 1, 11, -1), (Worlds.IndexOf(1), Worlds.IndexOf(10), Worlds.IndexOf(11), Worlds.IndexOf(135), Worlds.IndexOf(136)));
+        Assert.Equal(301, next);
+        Assert.Equal((0, 0, 1, 11, 12, 23, -1), (Worlds.IndexOf(1), Worlds.IndexOf(10), Worlds.IndexOf(11), Worlds.IndexOf(135), Worlds.IndexOf(136), Worlds.IndexOf(300), Worlds.IndexOf(301)));
     }
 
     [Fact]
@@ -45,7 +45,43 @@ public class WorldTests(TestApp app, ITestOutputHelper output)
         Assert.All(Worlds.All.SelectMany(w => w.Topics), t => Assert.Contains(t, topics));
     }
 
-    /// <summary>Bir oyuncu 135 bölümü sırayla bitirir: yeni kelimelerin çoğu dünyanın konusundan gelmeli.</summary>
+    /// <summary>
+    /// KEL-126: sanal oyuncu haritanın tamamını günde 8 bölümle oynar, tekrar kelimeleri de zamanı gelince araya girer.
+    /// </summary>
+    [Fact]
+    public async Task The_map_teaches_enough_different_words()
+    {
+        var (_, id, _) = await app.PlayerAsync();
+        var seen = new Dictionary<int, string>();
+        int frequent = 0, longWords = 0, atOldEnd = 0;
+        for (var level = 1; level <= 300; level++)
+        {
+            using var scope = app.Services.CreateScope();
+            var dto = await scope.ServiceProvider.GetRequiredService<LevelGenerator>().GenerateAsync(level, id);
+            Assert.Equal(scope.ServiceProvider.GetRequiredService<GameSettings>().WordCountFor(level), dto.Words.Count);
+            await app.WithDbAsync(async db =>
+            {
+                foreach (var w in dto.Words)
+                {
+                    var known = await db.LearnedWords.FindAsync(id, w.Id);
+                    if (known is null) db.LearnedWords.Add(known = new LearnedWord { PlayerId = id, WordId = w.Id });
+                    SpacedRepetition.Apply(known, hard: known.TimesFound++ == 0 && w.Id % 6 == 0, DateTime.UtcNow);   // altı kelimeden biri ilk seferde zor gelir
+                    if (!seen.TryAdd(w.Id, w.Cefr)) continue;
+                    if (WordFrequency.Of(w.German) <= 2) frequent++;
+                    if (w.German.Length >= 10) longWords++;
+                }
+                await db.SaveChangesAsync();
+                // 8 bölümde bir gün geçer
+                if (level % 8 == 0) await db.LearnedWords.Where(l => l.PlayerId == id).ExecuteUpdateAsync(u => u.SetProperty(l => l.NextReview, l => l.NextReview.AddDays(-1)));
+            });
+            if (level == 135) atOldEnd = seen.Count;
+        }
+        var a2 = seen.Values.Count(c => c == "A2");
+        output.WriteLine($"135. bölüm: {atOldEnd}, 300. bölüm: {seen.Count} kelime (A1 {seen.Values.Count(c => c == "A1")}, A2 {a2}, B1 {seen.Values.Count(c => c == "B1")}), sık {frequent}, 10+ harf {longWords}");
+        Assert.True(seen.Count >= 900 && a2 >= 500, $"{seen.Count} kelime, {a2} A2");
+    }
+
+    /// <summary>Bir oyuncu haritayı sırayla bitirir: yeni kelimelerin çoğu dünyanın konusundan gelmeli.</summary>
     [Fact]
     public async Task Most_new_words_come_from_the_topic_of_the_world()
     {
@@ -70,7 +106,8 @@ public class WorldTests(TestApp app, ITestOutputHelper output)
                 });
             }
             output.WriteLine($"{world.Name}: {onTopic}/{fresh} = %{100 * onTopic / Math.Max(1, fresh)}");
-            Assert.True(onTopic * 100 >= fresh * 45, $"{world.Name}: {onTopic}/{fresh}");   // seçim rastgele: beklenen %60 ve üstü
+            // Seçim rastgele: ilk yarıda beklenen %70 ve üstü; ikinci yarıda aynı konular ikinci kez geldiği için %50 ve üstü
+            Assert.True(onTopic * 100 >= fresh * (world.From > 135 ? 33 : 45), $"{world.Name}: {onTopic}/{fresh}");
             allFresh += fresh; allOnTopic += onTopic;
         }
         Assert.True(allOnTopic * 100 >= allFresh * 60, $"Toplam: {allOnTopic}/{allFresh}");

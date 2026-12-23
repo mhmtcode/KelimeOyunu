@@ -27,9 +27,22 @@ public static class Worlds
         new(96, 105, "İletişim ve medya", ["Kommunikation", "Medien"]),
         new(106, 120, "Toplum ve çevre", ["Gesellschaft", "Umwelt", "Kultur"]),
         new(121, 135, "Kariyer ve eğitim", ["Arbeit", "Schule", "Kommunikation"]),
+        // KEL-126: haritanın ikinci yarısı, aynı konular yeni kelimelerle
+        new(136, 149, "Günlük hayat", ["Alltag"]),
+        new(150, 163, "Mutfakta", ["Essen", "Wohnen"]),
+        new(164, 177, "Doktorda", ["Gesundheit", "Körper"]),
+        new(178, 191, "Ev arıyorum", ["Wohnen", "Behörden"]),
+        new(192, 205, "Alışveriş ve para", ["Einkaufen", "Kleidung"]),
+        new(206, 219, "Yolda", ["Verkehr", "Reisen"]),
+        new(220, 233, "Arkadaşlar ve duygular", ["Gefühle", "Familie"]),
+        new(234, 247, "Kurs ve sınav", ["Schule", "Kommunikation"]),
+        new(248, 261, "İş arıyorum", ["Arbeit", "Behörden", "Kommunikation"]),
+        new(262, 274, "Boş zaman ve kutlama", ["Freizeit", "Feste", "Kultur"]),
+        new(275, 287, "Telefon ve internet", ["Medien", "Kommunikation"]),
+        new(288, 300, "Hava, doğa, çevre", ["Wetter", "Natur", "Umwelt"]),
     ];
 
-    /// <summary>Bölümün dünyası (0'dan başlar); 135'ten sonra yok (-1, "Sonsuz").</summary>
+    /// <summary>Bölümün dünyası (0'dan başlar); son dünyadan (300) sonra yok (-1, "Sonsuz").</summary>
     public static int IndexOf(int level) => Array.FindIndex(All, w => level >= w.From && level <= w.To);
     public static World? Of(int level) => IndexOf(level) is >= 0 and var i ? All[i] : null;
 

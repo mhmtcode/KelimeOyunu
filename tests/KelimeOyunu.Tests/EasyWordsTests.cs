@@ -100,7 +100,9 @@ public class EasyWordsTests(TestApp app)
             await settings.SetAsync(db, "level.minA1", "0");
             await settings.SetAsync(db, "level.minA2", "0");
             var gen = scope.ServiceProvider.GetRequiredService<LevelGenerator>();
-            for (var i = 0; i < 20; i++) Assert.DoesNotContain((await gen.GenerateAsync(121, null)).Words, w => w.Cefr == "A1");
+            var withA1 = 0;
+            for (var i = 0; i < 40; i++) if ((await gen.GenerateAsync(311, null)).Words.Any(w => w.Cefr == "A1")) withA1++;
+            Assert.True(withA1 < 30, $"40 bölümün {withA1} tanesinde A1 var");   // karışımda %5 A1: beklenen yaklaşık 10
         }
         finally
         {

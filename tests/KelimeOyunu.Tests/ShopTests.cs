@@ -131,7 +131,7 @@ public class ShopTests(TestApp app)
         Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsync("/api/players/me/worlds/99/chest", null)).StatusCode);
         Assert.Equal(200, Load(id).Coins);
         var chests = (await c.GetFromJsonAsync<JsonElement>("/api/players/me/worlds")).GetProperty("worlds");
-        Assert.Equal(12, chests.GetArrayLength());
+        Assert.Equal(Worlds.All.Length, chests.GetArrayLength());
         Assert.True(chests[0].GetProperty("opened").GetBoolean());
         Assert.False(chests[1].GetProperty("opened").GetBoolean());
     }

@@ -131,7 +131,7 @@ Tarayıcıda: http://localhost:5080
 
 ## Konu dünyaları (KEL-83)
 
-Harita 12 konu dünyasına bölünür (10–15 bölüm). Bölüm numaraları ve yıldızlar değişmez, sadece gruplama ve kelime seçimi değişir.
+Harita 24 konu dünyasına bölünür (10–15 bölüm, toplam 300). Bölüm numaraları ve yıldızlar değişmez, sadece gruplama ve kelime seçimi değişir.
 
 | Bölüm | Dünya | Bölüm | Dünya |
 |---|---|---|---|
@@ -141,9 +141,17 @@ Harita 12 konu dünyasına bölünür (10–15 bölüm). Bölüm numaraları ve 
 | 31–40 | 🎒 Okul ve boş zaman | 96–105 | İletişim ve medya |
 | 41–50 | Şehir ve yolculuk | 106–120 | Toplum ve çevre |
 | 51–60 | Sağlık ve duygular | 121–135 | Kariyer ve eğitim |
+| 136–149 | Günlük hayat | 220–233 | Arkadaşlar ve duygular |
+| 150–163 | Mutfakta | 234–247 | Kurs ve sınav |
+| 164–177 | Doktorda | 248–261 | İş arıyorum |
+| 178–191 | Ev arıyorum | 262–274 | Boş zaman ve kutlama |
+| 192–205 | Alışveriş ve para | 275–287 | Telefon ve internet |
+| 206–219 | Yolda | 288–300 | Hava, doğa, çevre |
 
-- Yeni kelimeler %80 olasılıkla dünyanın konusundan seçilir (panel → `level.topicPercent`). O seviyede uygun kelime kalmadıysa başka konudan gelir; gerçekte dünya başına yaklaşık %50–90 konu içidir. Seviye karışımı değişmez.
+- Yeni kelimeler %80 olasılıkla dünyanın konusundan seçilir (panel → `level.topicPercent`). O seviyede uygun kelime kalmadıysa başka konudan gelir; gerçekte dünya başına yaklaşık %50–85 konu içidir. Seviye karışımı değişmez.
 - 21. bölümden sonra her bölümde (özel bölümler ve "Sonsuz" dahil) en az 1 A1 ve 1 A2 kelimesi vardır (panel → `level.minA1`, `level.minA2`). Yeni kolay kelime kalmayınca en uzun süredir görülmeyen tekrar gelir.
+- Yeni kelimelerin %80'i, uygun adaylar içinde günlük hayatta en çok kullanılanlardan seçilir (panel → `level.frequentPercent`). Sıklık (1–5) `Data/siklik.txt` dosyasındadır; orada olmayan kelime 3 sayılır.
+  Kaynak: [wordfreq](https://github.com/rspeer/wordfreq) 3.1.1 (Robyn Speer), veri lisansı [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Değerler günlük konular öne alınarak uyarlandı; `Data/siklik.txt` aynı lisansla paylaşılır.
 - Konu, kelimenin `Topic` alanıdır (`Data/kelimeler.txt` ya da panel). Dünyaların konuları `Services/Worlds.cs`, ad ve resimleri `wwwroot/js/game.js` → `WORLDS`; ikisinin aynı olduğunu test denetler.
 - **🎓 DTZ çubuğu** (harita ve Hesabım): A1–B1 kelimelerinden en son zorlanmadan bulunanların oranı. Sınav puanı tahmini değildir.
 
@@ -151,14 +159,12 @@ Harita 12 konu dünyasına bölünür (10–15 bölüm). Bölüm numaraları ve 
 | Bölüm | Seviye | Kelime karışımı | Kelime sayısı |
 |---|---|---|---|
 | 1–20 | A1 | %100 A1 | 3–4 (4. bölümden sonra 4) |
-| 21–40 | A1–A2 | %65 A1, %35 A2 | 4–5 |
-| 41–70 | A2–B1 | %25 A1, %50 A2, %25 B1 | 5 |
-| 71–85 | B1 | %10 A1, %30 A2, %50 B1, %10 B2 | 5 |
-| 86–105 | B1–B2 | %20 A2, %50 B1, %30 B2 | 5 |
-| 106–135 | B2 | %15 A2, %40 B1, %45 B2 | 5 |
-| 136+ | ♾️ Sonsuz | %15 A2, %40 B1, %45 B2 | 5 |
+| 21–60 | A1–A2 | %60 A1, %40 A2 | 4–5 |
+| 61–150 | A2 | %30 A1, %70 A2 | 5 |
+| 151–300 | A2–B1 | %15 A1, %60 A2, %25 B1 | 5 |
+| 301+ | ♾️ Sonsuz | %5 A1, %25 A2, %40 B1, %30 B2 | 5 |
 
-A1 ve A2 aşamaları 2 katına çıkarıldı (A1 10 → 20, A1–A2 10 → 20, A2–B1 15 → 30 bölüm); B1 ve sonrası aynı kaldı, sadece 35 bölüm ileri kaydı. Kelime uzunluğu ve harf sayısı A1/A2 aşamalarında 2 kat yavaş artar (`LevelGenerator.DifficultyLevel`), yani 20. bölüm eski 10. bölüm kadar zordur. Kelime uzunluğu ve toplam harf sayısı da bölümle birlikte artar. Seçimde öğrenilmemiş kelimelere ve isimlere (artikel öğrenmek için) öncelik verilir; her bölümde 1 adet "tekrar" kelimesi gelebilir.
+KEL-126 ile harita 135'ten 300 bölüme çıktı ve B1/B2 kelimeleri daha geriye alındı. Kelime uzunluğu ve harf sayısı yaklaşık 45. bölüme kadar artar, sonra aynı kalır (en fazla 15 harfli kelime, bölümde 30 harf). Kelime uzunluğu ve toplam harf sayısı da bölümle birlikte artar. Seçimde öğrenilmemiş kelimelere ve isimlere (artikel öğrenmek için) öncelik verilir; her bölümde 1 adet "tekrar" kelimesi gelebilir.
 
 ## Proje yapısı
 ```
@@ -171,6 +177,7 @@ Data/DbUpgrader.cs         eski veritabanına yeni sütunları ekler
 Services/SpacedRepetition.cs Leitner kutusu / tekrar aralıkları
 Services/Auth.cs           oyuncu anahtarı, kurtarma kodu, benzersiz isim
 Data/kelimeler.txt         4614 kelime (A1 899, A2 2061, B1 1020, B2 634; DTZ / günlük hayat)
+Data/siklik.txt            kelimelerin kullanım sıklığı (1–5)
 Services/LevelGenerator.cs Bölüm üretimi, zorluk karışımı, karo puanları
 Services/ScoreCalculator.cs sunucu tarafı puan hesabı (KEL-22)
 Services/StatsService.cs   istatistik: günlük özet, eski kayıt temizliği (KEL-56)

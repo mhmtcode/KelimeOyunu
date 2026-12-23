@@ -32,6 +32,9 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
         ['Ö'] = 8, ['X'] = 8, ['ß'] = 8, ['Q'] = 10, ['Y'] = 10,
     };
 
+    /// <summary>Bu bölümden sonra tek bir kelime harf bütçesinin daha büyük kısmını kullanabilir (KEL-126).</summary>
+    private const int LongWordsFrom = 135;
+
     public static int PointsFor(string letter) =>
         letter.Length == 1 && LetterPoints.TryGetValue(letter[0], out var p) ? p : 2;
 
@@ -45,7 +48,7 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
     public static int ThemeOf(int level) => Worlds.IndexOf(level) is >= 0 and var i ? i : (level - 1) % Worlds.All.Length;
 
     /// <summary>Oyuncunun o bölümdeki dil seviyesi rozeti (skor tablosu, admin istatistikleri).</summary>
-    public static string CefrOf(int level) => level <= 20 ? "A1" : level <= 70 ? "A2" : level <= 105 ? "B1" : "B2";
+    public static string CefrOf(int level) => level <= 20 ? "A1" : level <= 150 ? "A2" : level <= 300 ? "B1" : "B2";
 
     /// <summary>
     /// Zorluk eğrisi için "eski numara": A1/A2 aşamaları 2 katına çıkınca kelime uzunluğu ve harf sayısı da
@@ -63,11 +66,10 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
     public static Dictionary<string, int> MixFor(int level) => level switch
     {
         <= 20 => new() { ["A1"] = 100 },
-        <= 40 => new() { ["A1"] = 65, ["A2"] = 35 },
-        <= 70 => new() { ["A1"] = 25, ["A2"] = 50, ["B1"] = 25 },
-        <= 85 => new() { ["A1"] = 10, ["A2"] = 30, ["B1"] = 50, ["B2"] = 10 },
-        <= 105 => new() { ["A2"] = 20, ["B1"] = 50, ["B2"] = 30 },
-        _ => new() { ["A2"] = 15, ["B1"] = 40, ["B2"] = 45 }
+        <= 60 => new() { ["A1"] = 60, ["A2"] = 40 },
+        <= 150 => new() { ["A1"] = 30, ["A2"] = 70 },
+        <= 300 => new() { ["A1"] = 15, ["A2"] = 60, ["B1"] = 25 },
+        _ => new() { ["A1"] = 5, ["A2"] = 25, ["B1"] = 40, ["B2"] = 30 }
     };
 
     public static int WordCountFor(int level) => level switch
@@ -141,6 +143,7 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
         if (kind == LevelKinds.Speed) maxLen = Math.Min(maxLen, LevelKinds.SpeedMaxLetters);   // KEL-105
         var topics = Worlds.Of(level)?.Topics ?? [];   // KEL-83
         var topicPercent = settings.Int("level.topicPercent");
+        var frequentPercent = settings.Int("level.frequentPercent");   // KEL-122
 
         var now = DateTime.UtcNow;
         var learned = playerId is null
@@ -211,7 +214,8 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
             if (candidates.Count == 0) candidates = pool.Where(Fits).ToList();
             if (candidates.Count == 0) break;
             // KEL-83: ilk kelime bütçeyi yemesin; "Bewerbung" gibi uzun konu kelimelerine her sırada yer kalsın
-            var fair = (maxTotal - totalLetters) * 3 / (2 * (wordCount - chosen.Count));
+            // KEL-126: haritanın ikinci yarısında kısa kelimeler azalır, "Führerschein" gibi uzunlara daha çok yer var
+            var fair = (maxTotal - totalLetters) * (level > LongWordsFrom ? 4 : 3) / (2 * (wordCount - chosen.Count));
             if (candidates.Any(w => w.German.Length <= fair)) candidates.RemoveAll(w => w.German.Length > fair);
 
             var fresh = candidates.Where(w => !learned.ContainsKey(w.Id)).ToList();
@@ -228,6 +232,8 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
             // Artikel öğrenmek için isimlere öncelik (~%60)
             var nouns = list.Where(w => w.Type == "N").ToList();
             if (nouns.Count > 0 && rng.NextDouble() < 0.6) list = nouns;
+            // KEL-122: önce günlük hayatta en çok kullanılan kelimeler
+            if (rng.Next(100) < frequentPercent) list = WordFrequency.MostUsed(list, w => w.German, 12);
             Take(list[rng.Next(list.Count)]);
         }
 
