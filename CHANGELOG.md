@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- Oyuna girmeden okunabilen sayfalar: Hakkımızda (`/hakkimizda`), İletişim (`/iletisim`) ve 12 konuda Almanca kelime listeleri (`/almanca-kelimeler`), artikel, çoğul, Türkçe ve örnek cümlelerle; giriş ekranından, Ayarlar'dan ve sitemap'ten bağlantı
 - KEL-43 Ayarlar: "Kelime penceresi" anahtarı, bulunan kelimenin ortada çıkan penceresini kapatır (varsayılan açık)
 - KEL-46 Skor tablosunda ve günün bulmacası sıralamasında her oyuncunun profil simgesi görünüyor (seçmeyende 👋)
 - KEL-84 Dükkâna beş yeni profil simgesi: 🐶 Köpek, 🐱 Kedi, 🐰 Tavşan, 🐝 Arı, 🐺 Kurt

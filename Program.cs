@@ -109,7 +109,7 @@ app.Use(async (ctx, next) =>
             return;
         case "sitemap":
             ctx.Response.ContentType = "application/xml; charset=utf-8";
-            await ctx.Response.WriteAsync(SiteFiles.Sitemap(baseUrl, AppInfo.BuildDate));
+            await ctx.Response.WriteAsync(SiteFiles.Sitemap(baseUrl, AppInfo.BuildDate, ContentPages.Paths(s)));
             return;
         case "ads":
             var txt = s.Get("ads.txt");
@@ -162,6 +162,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapAdmin();   // /admin sayfaları ve /api/admin (KEL-50)
+app.MapContentPages();   // Hakkımızda, İletişim ve konu konu kelime listeleri
 app.MapAgent();   // Claude'un dar yetkili API'si, /api/agent (KEL-93)
 
 var api = app.MapGroup("/api");
@@ -679,7 +680,7 @@ static class SiteFiles
     public static string Robots(string baseUrl) =>
         "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nDisallow: /health\n\n" + $"Sitemap: {baseUrl}/sitemap.xml\n";
 
-    public static string Sitemap(string baseUrl, DateTime lastMod) => $"""
+    public static string Sitemap(string baseUrl, DateTime lastMod, IEnumerable<string> pages) => $"""
         <?xml version="1.0" encoding="UTF-8"?>
         <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
           <url>
@@ -688,7 +689,7 @@ static class SiteFiles
             <changefreq>weekly</changefreq>
             <priority>1.0</priority>
           </url>
-          <url>
+        {string.Concat(pages.Select(p => $"  <url>\n    <loc>{baseUrl}{p}</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.6</priority>\n  </url>\n"))}  <url>
             <loc>{baseUrl}/impressum</loc>
             <changefreq>yearly</changefreq>
             <priority>0.2</priority>

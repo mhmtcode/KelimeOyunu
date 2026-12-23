@@ -37,12 +37,22 @@ public static class LegalPages
 
     private static string Shell(string title, string body, string baseUrl, string path, bool complete)
     {
+        const string footer = "<footer><a href=\"/\">← Zum Spiel</a><a href=\"/impressum\">Impressum</a><a href=\"/datenschutz\">Datenschutz</a></footer>";
+        var warning = complete ? "" : "<div class=\"warn\"><b>Hinweis für den Betreiber:</b> Pflichtangaben fehlen. Bitte im Adminbereich unter <i>Einstellungen → Impressum</i> Name, Anschrift und E-Mail eintragen. Bis dahin ist diese Seite für Suchmaschinen gesperrt.</div>\n";
+        return Document("de", title, warning + body, baseUrl, path, complete, footer);
+    }
+
+    /// <summary>Oyun dışındaki sayfaların ortak iskeleti (yasal sayfalar ve ContentPages). body ve footer hazır HTML'dir.</summary>
+    internal static string Document(string lang, string title, string body, string baseUrl, string path, bool index, string footer, string? description = null, string? css = null)
+    {
         var sb = new StringBuilder();
-        sb.Append("<!DOCTYPE html>\n<html lang=\"de\">\n<head>\n<meta charset=\"utf-8\">\n");
+        sb.Append("<!DOCTYPE html>\n<html lang=\"" + lang + "\">\n<head>\n<meta charset=\"utf-8\">\n");
         sb.Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n");
         sb.Append($"<title>{E(title)} – Wordfinde</title>\n");
-        sb.Append($"<meta name=\"robots\" content=\"{(complete ? "index, follow" : "noindex, nofollow")}\">\n");
+        sb.Append($"<meta name=\"robots\" content=\"{(index ? "index, follow" : "noindex, nofollow")}\">\n");
         sb.Append($"<link rel=\"canonical\" href=\"{baseUrl}{path}\">\n");
+        if (description is not null)
+            sb.Append($"<meta name=\"description\" content=\"{E(description)}\">\n<meta property=\"og:title\" content=\"{E(title)}\">\n<meta property=\"og:description\" content=\"{E(description)}\">\n<meta property=\"og:url\" content=\"{baseUrl}{path}\">\n<meta property=\"og:image\" content=\"{baseUrl}/icons/og-image.png\">\n");
         sb.Append("<meta name=\"theme-color\" content=\"#d957d9\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"any\">\n<style>\n");
         sb.Append("""
             *{box-sizing:border-box}
@@ -56,11 +66,10 @@ public static class LegalPages
             .tr{background:#f3efff;border-radius:10px;padding:10px 14px;margin:12px 0}
             footer{text-align:center;padding:6px 16px 26px}footer a{color:#fff;margin:0 8px}
             """);
+        if (css is not null) sb.Append('\n').Append(css);
         sb.Append("\n</style>\n</head>\n<body>\n<header><a href=\"/\">WORDFINDE</a></header>\n<main>\n");
-        if (!complete)
-            sb.Append("<div class=\"warn\"><b>Hinweis für den Betreiber:</b> Pflichtangaben fehlen. Bitte im Adminbereich unter <i>Einstellungen → Impressum</i> Name, Anschrift und E-Mail eintragen. Bis dahin ist diese Seite für Suchmaschinen gesperrt.</div>\n");
         sb.Append(body);
-        sb.Append("\n</main>\n<footer><a href=\"/\">← Zum Spiel</a><a href=\"/impressum\">Impressum</a><a href=\"/datenschutz\">Datenschutz</a></footer>\n</body>\n</html>\n");
+        sb.Append("\n</main>\n" + footer + "\n</body>\n</html>\n");
         return sb.ToString();
     }
 

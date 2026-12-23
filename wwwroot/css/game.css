@@ -322,6 +322,7 @@ h1.tagline { font-size: 16px; margin: 10px 0 0; line-height: 1.35; }
 .about { max-width: 360px; margin: 22px auto 6px; font-size: 14px; line-height: 1.5; opacity: 0.95; }
 .about h2 { font-size: 17px; margin: 0 0 6px; text-shadow: 0 2px 0 rgba(0,0,0,.2); }
 .about p { margin: 0 0 8px; }
+.about-link { color: inherit; font-weight: 700; }
 .about ul { margin: 0; padding-left: 20px; }
 .about li { margin: 3px 0; }
 .about .a-der, .about .a-die, .about .a-das { font-weight: 800; padding: 0 5px; border-radius: 6px; }
