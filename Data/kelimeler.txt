@@ -282,8 +282,8 @@ A1;das;Zentrum;merkez;N;Stadt
 A1;das;Dorf;köy;N;Stadt
 A1;der;Ausländer;yabancı;N;Gesellschaft
 A1;die;Welt;dünya;N;Stadt
-A1;das;Deutsch;Almanca;N
-A1;das;Türkisch;Türkçe;N
+A1;das;Deutsch;Almanca;N;Schule
+A1;das;Türkisch;Türkçe;N;Kultur
 A1;die;Klasse;sınıf;N;Schule
 A1;der;Schüler;öğrenci (okul);N;Schule
 A1;der;Student;üniversite öğrencisi;N;Schule
@@ -393,7 +393,7 @@ A1;;nein;hayır;O;Kommunikation
 
 # A1 ek (KEL-45: günlük hayat, sayılar, aylar, yiyecek, ev)
 A1;die;Cousine;kuzen (kız);N;Familie;Cousinen
-A1;die;Freundin;kız arkadaş;N;Alltag;Freundinnen
+A1;die;Freundin;kız arkadaş;N;Gesellschaft;Freundinnen
 A1;die;Nachbarin;komşu (kadın);N;Wohnen;Nachbarinnen
 A1;das;Datum;tarih;N;Zeit;Daten
 A1;die;Tüte;poşet;N;Einkaufen;Tüten
@@ -504,9 +504,9 @@ A1;der;Rucksack;sırt çantası;N;Kleidung;Rucksäcke
 A1;das;Portemonnaie;cüzdan;N;Einkaufen;Portemonnaies
 A1;die;Badehose;mayo (erkek);N;Kleidung;Badehosen
 A1;der;Badeanzug;mayo (kadın);N;Kleidung;Badeanzüge
-A1;der;Mensch;insan;N;Alltag;Menschen
-A1;die;Person;kişi;N;Alltag;Personen
-A1;die;Dame;bayan;N;Alltag;Damen
+A1;der;Mensch;insan;N;Gesellschaft;Menschen
+A1;die;Person;kişi;N;Gesellschaft;Personen
+A1;die;Dame;bayan;N;Gesellschaft;Damen
 A1;der;Erwachsene;yetişkin;N;Familie;Erwachsenen
 A1;die;Schülerin;öğrenci (kız);N;Schule;Schülerinnen
 A1;die;Studentin;üniversite öğrencisi (kız);N;Schule;Studentinnen
@@ -686,10 +686,10 @@ A1;die;Bauchschmerzen;karın ağrısı;N;Gesundheit;
 A1;die;Zahnschmerzen;diş ağrısı;N;Gesundheit;
 A1;der;Mond;ay (gökyüzü);N;Wetter;Monde
 A1;der;Stern;yıldız;N;Wetter;Sterne
-A1;das;Schwein;domuz;N;Alltag;Schweine
-A1;das;Huhn;tavuk (hayvan);N;Alltag;Hühner
-A1;das;Schaf;koyun;N;Alltag;Schafe
-A1;die;Maus;fare;N;Alltag;Mäuse
+A1;das;Schwein;domuz;N;Natur;Schweine
+A1;das;Huhn;tavuk (hayvan);N;Natur;Hühner
+A1;das;Schaf;koyun;N;Natur;Schafe
+A1;die;Maus;fare;N;Natur;Mäuse
 A1;die;Kamera;kamera;N;Freizeit;Kameras
 A1;das;Instrument;müzik aleti;N;Freizeit;Instrumente
 A1;das;Lieblingsessen;en sevilen yemek;N;Essen;
@@ -749,42 +749,190 @@ A1;;blond;sarışın;A;Körper;
 A1;die;SMS;kısa mesaj;N;Kommunikation;
 A1;das;WC;tuvalet;N;Wohnen;
 
+# A1: seviyesi kolaylaştırılan kelimeler (KEL-128)
+A1;die;Wohnung;daire / ev;N;Wohnen
+A1;die;Miete;kira;N;Wohnen
+A1;der;Nachbar;komşu;N;Wohnen
+A1;der;Schlüssel;anahtar;N;Wohnen
+A1;der;Müll;çöp;N;Umwelt
+A1;der;Balkon;balkon;N;Wohnen
+A1;die;Lampe;lamba;N;Wohnen
+A1;der;Schrank;dolap;N;Wohnen
+A1;das;Sofa;kanepe;N;Wohnen
+A1;das;Geschäft;dükkan / iş;N;Einkaufen
+A1;der;Markt;pazar;N;Einkaufen
+A1;der;Preis;fiyat;N;Einkaufen
+A1;das;Angebot;teklif / indirim;N;Einkaufen
+A1;der;Beruf;meslek;N;Arbeit
+A1;der;Chef;patron;N;Arbeit
+A1;der;Kollege;iş arkadaşı;N;Arbeit
+A1;die;Firma;şirket;N;Arbeit
+A1;das;Büro;ofis;N;Arbeit
+A1;die;Pause;mola;N;Arbeit
+A1;das;Herz;kalp;N;Körper
+A1;die;Polizei;polis;N;Behörden
+A1;die;Brücke;köprü;N;Stadt
+A1;der;Platz;meydan / yer;N;Stadt
+A1;die;Kirche;kilise;N;Stadt
+A1;das;Museum;müze;N;Stadt
+A1;der;Park;park;N;Stadt
+A1;der;Flughafen;havalimanı;N;Verkehr
+A1;das;Flugzeug;uçak;N;Verkehr
+A1;die;Reise;yolculuk;N;Reisen
+A1;der;Koffer;bavul;N;Reisen
+A1;der;Pass;pasaport;N;Reisen
+A1;die;Fahrkarte;bilet;N;Verkehr
+A1;das;Meer;deniz;N;Reisen
+A1;der;Strand;plaj;N;Reisen
+A1;der;Berg;dağ;N;Natur
+A1;der;See;göl;N;Natur
+A1;der;Baum;ağaç;N;Natur
+A1;die;Blume;çiçek;N;Natur
+A1;der;Wind;rüzgar;N;Wetter
+A1;der;Frühling;ilkbahar;N;Wetter
+A1;der;Herbst;sonbahar;N;Wetter
+A1;das;Geschenk;hediye;N;Feste
+A1;die;Party;parti;N;Feste
+A1;der;Geburtstag;doğum günü;N;Feste
+A1;das;Fest;şenlik / bayram;N;Feste
+A1;das;Hobby;hobi;N;Freizeit
+A1;der;Film;film;N;Freizeit
+A1;die;Zeitung;gazete;N;Medien
+A1;der;Brief;mektup;N;Kommunikation
+A1;die;Nachricht;mesaj / haber;N;Kommunikation
+A1;das;Problem;sorun;N
+A1;die;Idee;fikir;N
+A1;die;Hilfe;yardım;N;Gesellschaft
+A1;die;Sprache;dil;N;Schule
+A1;der;Fehler;hata;N;Schule
+A1;der;Plan;plan;N
+A1;;anrufen;telefon etmek;V;Kommunikation
+A1;;einkaufen;alışveriş yapmak;V;Einkaufen
+A1;;bezahlen;ödemek;V;Einkaufen
+A1;;reisen;seyahat etmek;V;Reisen
+A1;;fliegen;uçmak;V;Verkehr
+A1;;laufen;koşmak / yürümek;V;Freizeit
+A1;;schwimmen;yüzmek;V;Freizeit
+A1;;schreiben;yazmak;V;Schule
+A1;;verstehen;anlamak;V;Schule
+A1;;bringen;getirmek;V
+A1;;treffen;buluşmak;V;Kommunikation
+A1;;besuchen;ziyaret etmek;V;Kommunikation
+A1;;feiern;kutlamak;V;Feste
+A1;;wissen;bilmek;V
+A1;;zeigen;göstermek;V;Kommunikation
+A1;;bleiben;kalmak;V
+A1;;traurig;üzgün;A;Gefühle
+A1;;leicht;kolay / hafif;A
+A1;;schwer;zor / ağır;A
+A1;;frei;boş / serbest;A
+A1;;links;sol(da);A;Stadt
+A1;;rechts;sağ(da);A;Stadt
+A1;;geradeaus;dümdüz;A;Stadt
+A1;;fertig;hazır / bitmiş;A
+A1;;wichtig;önemli;A
+A1;die;Kollegin;iş arkadaşı (kadın);N;Arbeit
+A1;das;Konzert;konser;N;Kultur
+A1;das;Theater;tiyatro;N;Kultur
+A1;das;Lied;şarkı;N;Freizeit
+A1;das;Internet;internet;N;Medien
+A1;der;Kindergarten;anaokulu;N;Familie
+A1;die;Geschwister;kardeşler;N;Familie
+A1;das;Glück;mutluluk / şans;N;Gefühle
+A1;;lachen;gülmek;V;Gefühle
+A1;;weinen;ağlamak;V;Gefühle
+A1;;vorstellen;tanıtmak;V;Kommunikation
+A1;;glücklich;mutlu;A;Gefühle
+A1;;lustig;komik;A;Gefühle
+A1;der;Tourist;turist;N;Reisen;Touristen
+A1;das;Video;video;N;Medien;Videos
+A1;die;App;uygulama;N;Medien;Apps
+A1;der;Gruß;selam;N;Kommunikation;Grüße
+A1;die;Bitte;rica;N;Kommunikation;Bitten
+A1;der;Dank;teşekkür;N;Kommunikation;
+A1;die;Gruppe;grup;N;Gesellschaft;Gruppen
+A1;das;Formular;form;N;Behörden
+A1;der;Ausweis;kimlik;N;Behörden
+A1;die;Freizeit;boş zaman;N;Freizeit
+A1;die;Hausaufgabe;ev ödevi;N;Schule
+A1;die;Einladung;davet;N;Feste
+A1;die;Angst;korku;N;Gefühle
+A1;;sicher;güvenli / emin;A
+A1;;falsch;yanlış;A
+A1;;leider;maalesef;A
+A1;;vielleicht;belki;A
+A1;die;Unterschrift;imza;N;Behörden
+A1;das;Team;ekip;N;Arbeit
+A1;die;Muttersprache;ana dil;N;Schule
+
+# A1 ek 2 (KEL-128: zayıf konular için kolay kelimeler ve kalan DTZ kelimeleri)
+A1;;ein;bir;O;Alltag;
+A1;der;Tiger;kaplan;N;Natur;
+A1;der;Elefant;fil;N;Natur;
+A1;der;Pinguin;penguen;N;Natur;
+A1;das;Kamel;deve;N;Natur;
+A1;das;Zebra;zebra;N;Natur;
+A1;die;Ausländerin;yabancı kadın;N;Gesellschaft;
+A1;die;Türkin;Türk kadın;N;Gesellschaft;
+A1;der;Türke;Türk (erkek);N;Gesellschaft;
+A1;die;Deutsche;Alman kadın;N;Gesellschaft;
+A1;die;Türkei;Türkiye;N;Gesellschaft;
+A1;;Deutschland;Almanya;O;Gesellschaft;
+A1;;Europa;Avrupa;O;Gesellschaft;
+A1;;Österreich;Avusturya;O;Gesellschaft;
+A1;die;Schweiz;İsviçre;N;Gesellschaft;
+A1;;Berlin;Berlin;O;Gesellschaft;
+A1;das;Englisch;İngilizce;N;Kultur;
+A1;das;Russisch;Rusça;N;Kultur;
+A1;das;Festival;festival;N;Kultur;
+A1;der;Clown;palyaço;N;Feste;
+A1;die;Touristin;kadın turist;N;Reisen;
+A1;;Italien;İtalya;O;Gesellschaft;
+A1;;Spanien;İspanya;O;Gesellschaft;
+A1;;Frankreich;Fransa;O;Gesellschaft;
+A1;;England;İngiltere;O;Gesellschaft;
+A1;;Polen;Polonya;O;Gesellschaft;
+A1;;Russland;Rusya;O;Gesellschaft;
+A1;die;Ukraine;Ukrayna;N;Gesellschaft;
+A1;;Syrien;Suriye;O;Gesellschaft;
+A1;;Griechenland;Yunanistan;O;Gesellschaft;
+A1;;Amerika;Amerika;O;Gesellschaft;
+A1;;Asien;Asya;O;Gesellschaft;
+A1;;Afrika;Afrika;O;Gesellschaft;
+A1;;China;Çin;O;Gesellschaft;
+A1;;Japan;Japonya;O;Gesellschaft;
+A1;das;Französisch;Fransızca;N;Kultur;
+A1;das;Spanisch;İspanyolca;N;Kultur;
+A1;das;Italienisch;İtalyanca;N;Kultur;
+A1;das;Polnisch;Lehçe;N;Kultur;
+A1;das;Ukrainisch;Ukraynaca;N;Kultur;
+A1;die;Mama;anne;N;Familie;
+A1;die;Fahrerin;kadın sürücü;N;Verkehr;
+A1;die;Taxifahrerin;kadın taksi şoförü;N;Arbeit;
+A1;;null;sıfır;O;Zahlen;
+A1;;erste;birinci, ilk;A;Zahlen;
+A1;;zweite;ikinci;A;Zahlen;
+A1;;dritte;üçüncü;A;Zahlen;
+A1;der;Burger;hamburger;N;Essen;
+A1;die;Spaghetti;spagetti;N;Essen;
+
 # ---------------- A2 ----------------
-A2;die;Wohnung;daire / ev;N;Wohnen
-A2;die;Miete;kira;N;Wohnen
 A2;der;Vermieter;ev sahibi;N;Wohnen
-A2;der;Nachbar;komşu;N;Wohnen
-A2;der;Schlüssel;anahtar;N;Wohnen
 A2;der;Keller;bodrum;N;Wohnen
 A2;die;Heizung;kalorifer;N;Wohnen
-A2;der;Müll;çöp;N;Wohnen
 A2;das;Gebäude;bina;N;Wohnen
 A2;der;Aufzug;asansör;N;Wohnen
 A2;die;Treppe;merdiven;N;Wohnen
-A2;der;Balkon;balkon;N;Wohnen
-A2;die;Lampe;lamba;N;Wohnen
-A2;der;Schrank;dolap;N;Wohnen
-A2;das;Sofa;kanepe;N;Wohnen
 A2;der;Teppich;halı;N;Wohnen
 A2;der;Spiegel;ayna;N;Wohnen
 A2;die;Dusche;duş;N;Wohnen
-A2;das;Geschäft;dükkan / iş;N;Einkaufen
-A2;der;Markt;pazar;N;Einkaufen
 A2;die;Kasse;kasa;N;Einkaufen
-A2;der;Preis;fiyat;N;Einkaufen
-A2;das;Angebot;teklif / indirim;N;Einkaufen
 A2;die;Größe;beden / boyut;N;Einkaufen
 A2;die;Tasche;çanta;N;Kleidung
 A2;der;Mantel;palto;N;Kleidung
 A2;der;Rock;etek;N;Kleidung
 A2;die;Brille;gözlük;N;Kleidung
-A2;der;Beruf;meslek;N;Arbeit
-A2;der;Chef;patron;N;Arbeit
-A2;der;Kollege;iş arkadaşı;N;Arbeit
-A2;die;Firma;şirket;N;Arbeit
-A2;das;Büro;ofis;N;Arbeit
 A2;der;Lohn;ücret / maaş;N;Arbeit
-A2;die;Pause;mola;N;Arbeit
 A2;die;Praxis;muayenehane;N;Gesundheit
 A2;die;Apotheke;eczane;N;Gesundheit
 A2;das;Rezept;reçete / tarif;N;Essen
@@ -794,58 +942,21 @@ A2;der;Schmerz;ağrı;N;Gesundheit
 A2;der;Zahn;diş;N;Körper
 A2;der;Bauch;karın;N;Körper
 A2;der;Rücken;sırt;N;Körper
-A2;das;Herz;kalp;N;Körper
 A2;die;Gesundheit;sağlık;N;Gesundheit
 A2;der;Unfall;kaza;N;Verkehr
-A2;die;Polizei;polis;N;Behörden
 A2;die;Ampel;trafik ışığı;N;Verkehr
-A2;die;Brücke;köprü;N;Stadt
-A2;der;Platz;meydan / yer;N;Stadt
-A2;die;Kirche;kilise;N;Stadt
-A2;das;Museum;müze;N;Stadt
-A2;der;Park;park;N;Stadt
-A2;der;Flughafen;havalimanı;N;Verkehr
-A2;das;Flugzeug;uçak;N;Verkehr
-A2;die;Reise;yolculuk;N;Reisen
-A2;der;Koffer;bavul;N;Reisen
-A2;der;Pass;pasaport;N;Reisen
 A2;das;Gepäck;bagaj;N;Reisen
-A2;die;Fahrkarte;bilet;N;Verkehr
 A2;die;Ankunft;varış;N;Verkehr
 A2;die;Abfahrt;kalkış;N;Verkehr
 A2;die;Grenze;sınır;N;Reisen
-A2;das;Meer;deniz;N;Reisen
-A2;der;Strand;plaj;N;Reisen
-A2;der;Berg;dağ;N;Natur
-A2;der;See;göl;N;Natur
 A2;der;Fluss;nehir;N;Natur
 A2;der;Wald;orman;N;Natur
-A2;der;Baum;ağaç;N;Natur
-A2;die;Blume;çiçek;N;Natur
 A2;der;Himmel;gökyüzü;N;Natur
-A2;der;Wind;rüzgar;N;Wetter
 A2;die;Wolke;bulut;N;Wetter
-A2;der;Frühling;ilkbahar;N;Wetter
-A2;der;Herbst;sonbahar;N;Wetter
-A2;das;Geschenk;hediye;N;Feste
-A2;die;Party;parti;N;Feste
 A2;die;Hochzeit;düğün;N;Feste
-A2;der;Geburtstag;doğum günü;N;Feste
-A2;das;Fest;şenlik / bayram;N;Feste
-A2;das;Hobby;hobi;N;Freizeit
-A2;der;Film;film;N;Freizeit
-A2;die;Zeitung;gazete;N;Medien
-A2;der;Brief;mektup;N;Kommunikation
 A2;das;Paket;paket;N;Einkaufen
-A2;die;Nachricht;mesaj / haber;N;Kommunikation
-A2;das;Problem;sorun;N
-A2;die;Idee;fikir;N
 A2;der;Wunsch;dilek;N
-A2;die;Hilfe;yardım;N
 A2;die;Prüfung;sınav;N;Schule
-A2;die;Sprache;dil;N;Schule
-A2;der;Fehler;hata;N;Schule
-A2;der;Plan;plan;N
 A2;der;Mittag;öğle;N;Zeit
 A2;die;Gabel;çatal;N;Essen
 A2;der;Löffel;kaşık;N;Essen
@@ -859,34 +970,18 @@ A2;die;Tomate;domates;N;Essen
 A2;die;Zwiebel;soğan;N;Essen
 A2;die;Wurst;sosis / sucuk;N;Essen
 A2;das;Hähnchen;tavuk;N;Essen
-A2;;anrufen;telefon etmek;V;Kommunikation
-A2;;einkaufen;alışveriş yapmak;V;Einkaufen
-A2;;bezahlen;ödemek;V;Einkaufen
 A2;;bestellen;sipariş etmek;V;Essen
 A2;;mieten;kiralamak;V;Wohnen
 A2;;putzen;temizlemek;V;Wohnen
 A2;;waschen;yıkamak;V;Wohnen
-A2;;reisen;seyahat etmek;V;Reisen
-A2;;fliegen;uçmak;V;Verkehr
-A2;;laufen;koşmak / yürümek;V;Freizeit
-A2;;schwimmen;yüzmek;V;Freizeit
-A2;;schreiben;yazmak;V;Schule
 A2;;erzählen;anlatmak;V;Kommunikation
-A2;;verstehen;anlamak;V;Schule
 A2;;vergessen;unutmak;V
-A2;;bringen;getirmek;V
 A2;;holen;almak / getirmek;V
 A2;;schicken;göndermek;V
-A2;;treffen;buluşmak;V;Kommunikation
-A2;;besuchen;ziyaret etmek;V;Kommunikation
-A2;;feiern;kutlamak;V;Feste
 A2;;danken;teşekkür etmek;V;Kommunikation
 A2;;glauben;inanmak;V
 A2;;denken;düşünmek;V
-A2;;wissen;bilmek;V
-A2;;zeigen;göstermek;V;Kommunikation
 A2;;tragen;taşımak / giymek;V;Kleidung
-A2;;bleiben;kalmak;V
 A2;;wechseln;değiştirmek;V;Einkaufen
 A2;;benutzen;kullanmak;V
 A2;;krank;hasta;A;Gesundheit
@@ -895,15 +990,11 @@ A2;;müde;yorgun;A;Gesundheit
 A2;;hungrig;aç;A;Essen
 A2;;durstig;susamış;A;Essen
 A2;;froh;memnun;A;Gefühle
-A2;;traurig;üzgün;A;Gefühle
 A2;;ruhig;sakin;A
 A2;;laut;gürültülü;A
 A2;;leise;sessiz;A
 A2;;sauber;temiz;A;Wohnen
 A2;;schmutzig;kirli;A;Wohnen
-A2;;leicht;kolay / hafif;A
-A2;;schwer;zor / ağır;A
-A2;;frei;boş / serbest;A
 A2;;besetzt;dolu / meşgul;A
 A2;;pünktlich;dakik;A;Zeit
 A2;;früh;erken;A;Zeit
@@ -913,14 +1004,9 @@ A2;;selten;nadiren;A;Zeit
 A2;;manchmal;bazen;A;Zeit
 A2;;bald;yakında;A;Zeit
 A2;;dann;sonra;A;Zeit
-A2;;links;sol(da);A;Stadt
-A2;;rechts;sağ(da);A;Stadt
-A2;;geradeaus;dümdüz;A;Stadt
 A2;;nah;yakın;A;Stadt
 A2;;weit;uzak;A;Stadt
 A2;;ledig;bekar;A;Familie
-A2;;fertig;hazır / bitmiş;A
-A2;;wichtig;önemli;A
 A2;;lecker;lezzetli;A;Essen
 A2;;süß;tatlı;A;Essen
 
@@ -981,7 +1067,6 @@ A2;die;Arbeitszeit;çalışma saati;N;Arbeit
 A2;der;Arbeitsplatz;iş yeri;N;Arbeit
 A2;der;Arbeitgeber;işveren;N;Arbeit
 A2;der;Arbeitnehmer;çalışan / işçi;N;Arbeit
-A2;die;Kollegin;iş arkadaşı (kadın);N;Arbeit
 A2;die;Besprechung;toplantı;N;Arbeit
 A2;die;Sitzung;toplantı / oturum;N;Arbeit
 A2;der;Urlaubstag;izin günü;N;Arbeit
@@ -1047,8 +1132,6 @@ A2;das;Einzelzimmer;tek kişilik oda;N;Reisen
 A2;die;Rezeption;resepsiyon;N;Reisen
 A2;die;Übernachtung;konaklama;N;Reisen
 A2;die;Ausstellung;sergi;N;Freizeit
-A2;das;Konzert;konser;N;Freizeit
-A2;das;Theater;tiyatro;N;Freizeit
 A2;die;Eintrittskarte;giriş bileti;N;Freizeit
 A2;die;Mannschaft;takım;N;Freizeit
 A2;das;Training;antrenman;N;Freizeit
@@ -1056,13 +1139,10 @@ A2;der;Spaziergang;yürüyüş;N;Freizeit
 A2;das;Picknick;piknik;N;Freizeit
 A2;die;Gitarre;gitar;N;Freizeit
 A2;das;Klavier;piyano;N;Freizeit
-A2;das;Lied;şarkı;N;Freizeit
 A2;der;Roman;roman;N;Freizeit
 A2;die;Zeitschrift;dergi;N;Medien
-A2;das;Internet;internet;N;Medien
 A2;das;Passwort;şifre;N;Medien
 A2;der;Bildschirm;ekran;N;Medien
-A2;der;Kindergarten;anaokulu;N;Familie
 A2;die;Grundschule;ilkokul;N;Schule
 A2;das;Fach;ders / branş;N;Schule
 A2;die;Mathematik;matematik;N;Schule
@@ -1076,10 +1156,8 @@ A2;der;Onkel;amca / dayı;N;Familie
 A2;die;Tante;teyze / hala;N;Familie
 A2;der;Cousin;kuzen;N;Familie
 A2;der;Enkel;torun;N;Familie
-A2;die;Geschwister;kardeşler;N;Familie
 A2;der;Bekannte;tanıdık;N;Familie
 A2;die;Liebe;aşk / sevgi;N;Familie
-A2;das;Glück;mutluluk / şans;N;Gefühle
 A2;der;Spaß;eğlence;N;Freizeit
 A2;die;Sorge;endişe;N;Gefühle
 A2;das;Gewitter;fırtına (gök gürültülü);N;Wetter
@@ -1126,11 +1204,8 @@ A2;;zeichnen;çizmek;V;Freizeit
 A2;;heiraten;evlenmek;V;Familie
 A2;;gratulieren;tebrik etmek;V;Feste
 A2;;schenken;hediye etmek;V;Feste
-A2;;lachen;gülmek;V;Gefühle
-A2;;weinen;ağlamak;V;Gefühle
 A2;;hoffen;ummak;V;Gefühle
 A2;;träumen;hayal etmek / rüya görmek;V
-A2;;vorstellen;tanıtmak;V;Kommunikation
 A2;;üben;alıştırma yapmak;V;Schule
 A2;;korrigieren;düzeltmek;V;Schule
 A2;;bestehen;(sınavı) geçmek;V;Schule
@@ -1179,9 +1254,7 @@ A2;;sonnig;güneşli;A;Wetter
 A2;;bewölkt;bulutlu;A;Wetter
 A2;;windig;rüzgarlı;A;Wetter
 A2;;neblig;sisli;A;Wetter
-A2;;glücklich;mutlu;A;Gefühle
 A2;;nervös;gergin;A;Gefühle
-A2;;lustig;komik;A;Gefühle
 A2;;langweilig;sıkıcı;A;Gefühle
 A2;;interessant;ilginç;A
 A2;;stark;güçlü;A
@@ -1490,7 +1563,6 @@ A2;das;Denkmal;anıt;N;Reisen;Denkmäler
 A2;die;Altstadt;eski şehir;N;Reisen;Altstädte
 A2;die;Rundfahrt;tur gezisi;N;Reisen;Rundfahrten
 A2;die;Stadtführung;şehir turu;N;Reisen;Stadtführungen
-A2;der;Tourist;turist;N;Reisen;Touristen
 A2;der;Campingplatz;kamp alanı;N;Reisen;Campingplätze
 A2;die;Pension;pansiyon;N;Reisen;Pensionen
 A2;die;Ferienwohnung;tatil evi;N;Reisen;Ferienwohnungen
@@ -1598,9 +1670,7 @@ A2;der;Sender;kanal, istasyon;N;Medien;Sender
 A2;die;Serie;dizi;N;Medien;Serien
 A2;der;Krimi;polisiye;N;Medien;Krimis
 A2;die;Komödie;komedi;N;Medien;Komödien
-A2;das;Video;video;N;Medien;Videos
 A2;die;Webseite;web sitesi;N;Medien;Webseiten
-A2;die;App;uygulama;N;Medien;Apps
 A2;das;Smartphone;akıllı telefon;N;Medien;Smartphones
 A2;das;Tablet;tablet;N;Medien;Tablets
 A2;das;Ladegerät;şarj aleti;N;Medien;Ladegeräte
@@ -1617,9 +1687,6 @@ A2;der;Empfang;çekim, resepsiyon;N;Kommunikation;
 A2;der;Absender;gönderen;N;Kommunikation;Absender
 A2;der;Empfänger;alıcı;N;Kommunikation;Empfänger
 A2;der;Betreff;konu (e-posta);N;Kommunikation;Betreffe
-A2;der;Gruß;selam;N;Kommunikation;Grüße
-A2;die;Bitte;rica;N;Kommunikation;Bitten
-A2;der;Dank;teşekkür;N;Kommunikation;
 A2;die;Wut;öfke;N;Gefühle;
 A2;die;Trauer;yas, üzüntü;N;Gefühle;
 A2;die;Langeweile;can sıkıntısı;N;Gefühle;
@@ -1665,15 +1732,15 @@ A2;die;Biologie;biyoloji;N;Schule;
 A2;die;Chemie;kimya;N;Schule;
 A2;die;Physik;fizik;N;Schule;
 A2;die;Erdkunde;coğrafya;N;Schule;
-A2;die;Kunst;sanat;N;Schule;Künste
-A2;die;Natur;doğa;N;Natur;
+A2;die;Kunst;sanat;N;Kultur;Künste
+A2;die;Natur;doğa;N;Umwelt;
 A2;die;Wiese;çayır;N;Natur;Wiesen
 A2;das;Feld;tarla;N;Natur;Felder
 A2;das;Gras;çimen;N;Natur;Gräser
 A2;das;Blatt;yaprak;N;Natur;Blätter
 A2;der;Stein;taş;N;Natur;Steine
-A2;die;Erde;toprak, dünya;N;Natur;
-A2;die;Luft;hava;N;Natur;
+A2;die;Erde;toprak, dünya;N;Umwelt;
+A2;die;Luft;hava;N;Umwelt;
 A2;das;Tal;vadi;N;Natur;Täler
 A2;der;Hügel;tepe;N;Natur;Hügel
 A2;der;Teich;gölet;N;Natur;Teiche
@@ -2025,7 +2092,6 @@ A2;der;Spind;dolap (iş yeri);N;Arbeit;Spinde
 A2;der;Aufenthaltsraum;dinlenme odası;N;Arbeit;Aufenthaltsräume
 A2;die;Kaffeeküche;çay ocağı;N;Arbeit;Kaffeeküchen
 A2;die;Leitung;yönetim, hat;N;Arbeit;Leitungen
-A2;die;Gruppe;grup;N;Arbeit;Gruppen
 A2;die;Liste;liste;N;Arbeit;Listen
 A2;;einarbeiten;işe alıştırmak;V;Arbeit;
 A2;;nachschlagen;sözlükte bakmak;V;Schule;
@@ -2452,183 +2518,563 @@ A2;der;Angestellte;ücretli çalışan;N;Arbeit;
 A2;die;Schwierigkeit;zorluk;N;Schule;
 A2;die;Eile;acele;N;Zeit;
 
+# A2: seviyesi kolaylaştırılan kelimeler (KEL-128)
+A2;die;Behörde;resmi daire;N;Behörden
+A2;das;Amt;daire / makam;N;Behörden
+A2;der;Antrag;başvuru dilekçesi;N;Behörden
+A2;die;Gebühr;harç / ücret;N;Behörden
+A2;die;Rechnung;fatura;N;Einkaufen
+A2;das;Konto;hesap (banka);N;Behörden
+A2;die;Steuer;vergi;N;Behörden
+A2;die;Ausbildung;meslek eğitimi;N;Schule
+A2;der;Kunde;müşteri;N;Einkaufen
+A2;die;Pflicht;yükümlülük;N;Behörden
+A2;das;Recht;hak / hukuk;N;Behörden
+A2;das;Gesetz;kanun;N;Behörden
+A2;die;Regel;kural;N
+A2;die;Meinung;görüş;N;Kommunikation
+A2;der;Vorteil;avantaj;N
+A2;der;Nachteil;dezavantaj;N
+A2;die;Lösung;çözüm;N
+A2;der;Grund;sebep;N
+A2;das;Ziel;hedef;N
+A2;die;Umwelt;çevre;N;Umwelt
+A2;der;Verkehr;trafik;N;Verkehr
+A2;die;Haltestelle;durak;N;Verkehr
+A2;die;Verspätung;gecikme;N;Verkehr
+A2;die;Versicherung;sigorta;N;Behörden
+A2;die;Krankheit;hastalık;N;Gesundheit
+A2;die;Tablette;hap;N;Gesundheit
+A2;die;Allergie;alerji;N;Gesundheit
+A2;die;Erkältung;soğuk algınlığı;N;Gesundheit
+A2;die;Heimat;memleket;N;Kultur
+A2;die;Kultur;kültür;N;Kultur
+A2;die;Tradition;gelenek;N;Kultur
+A2;der;Verein;dernek / kulüp;N;Freizeit
+A2;das;Zeugnis;karne / belge;N;Schule
+A2;die;Note;not;N;Schule
+A2;die;Werbung;reklam;N;Einkaufen
+A2;die;Reparatur;tamir;N;Wohnen
+A2;der;Handwerker;usta / zanaatkâr;N;Wohnen
+A2;die;Anmeldung;kayıt;N;Behörden
+A2;die;Veranstaltung;etkinlik;N;Feste
+A2;die;Wahl;seçim;N;Gesellschaft
+A2;die;Freude;sevinç;N;Gefühle
+A2;der;Ärger;öfke / sorun;N;Gefühle
+A2;die;Geduld;sabır;N;Gefühle
+A2;;beantragen;başvuruda bulunmak (resmi);V;Behörden
+A2;;ausfüllen;doldurmak (form);V;Behörden
+A2;;unterschreiben;imzalamak;V;Behörden
+A2;;sparen;biriktirmek;V;Einkaufen
+A2;;vergleichen;karşılaştırmak;V
+A2;;erlauben;izin vermek;V
+A2;;verbieten;yasaklamak;V
+A2;;reparieren;tamir etmek;V;Wohnen
+A2;;versuchen;denemek;V
+A2;;gewinnen;kazanmak;V;Freizeit
+A2;;trennen;ayırmak;V;Familie
+A2;;umziehen;taşınmak;V;Wohnen
+A2;;zufrieden;memnun;A;Gefühle
+A2;;ehrlich;dürüst;A
+A2;;höflich;kibar;A;Kommunikation
+A2;;ängstlich;korkak / endişeli;A;Gefühle
+A2;;neugierig;meraklı;A;Gefühle
+A2;;geduldig;sabırlı;A;Gefühle
+A2;;fleißig;çalışkan;A;Arbeit
+A2;;faul;tembel;A;Arbeit
+A2;;gültig;geçerli;A;Behörden
+A2;;gefährlich;tehlikeli;A
+A2;;möglich;mümkün;A
+A2;;nötig;gerekli;A
+A2;;sofort;hemen;A;Zeit
+A2;;zuerst;önce;A;Zeit
+A2;;endlich;nihayet;A;Zeit
+A2;das;Jobcenter;iş ve işçi bulma kurumu;N;Behörden
+A2;das;Bürgeramt;nüfus müdürlüğü;N;Behörden
+A2;das;Visum;vize;N;Behörden
+A2;der;Reisepass;pasaport;N;Behörden
+A2;der;Stempel;mühür;N;Behörden
+A2;die;Wartenummer;sıra numarası;N;Behörden
+A2;die;Sprechzeit;görüşme saati;N;Behörden
+A2;die;Unterlagen;evraklar;N;Behörden
+A2;das;Kindergeld;çocuk parası;N;Behörden
+A2;die;Krankenkasse;sağlık sigortası kurumu;N;Behörden
+A2;die;Überweisung;havale / sevk;N;Behörden
+A2;das;Altpapier;atık kâğıt;N;Umwelt
+A2;die;Baustelle;inşaat alanı;N;Verkehr
+A2;der;Unterricht;ders;N;Schule
+A2;der;Bürger;vatandaş;N;Gesellschaft
+A2;die;Regierung;hükümet;N;Gesellschaft
+A2;die;Religion;din;N;Gesellschaft
+A2;die;Freiheit;özgürlük;N;Gesellschaft
+A2;das;Mitglied;üye;N;Gesellschaft
+A2;die;Diskussion;tartışma;N;Kommunikation
+A2;die;Unterkunft;konaklama yeri;N;Reisen
+A2;;renovieren;tadilat yapmak;V;Wohnen
+A2;;diskutieren;tartışmak;V;Kommunikation
+A2;;abbiegen;dönmek (yöne);V;Verkehr
+A2;;täglich;günlük;A;Zeit
+A2;die;Beratung;danışmanlık;N;Behörden;Beratungen
+A2;der;Berater;danışman;N;Behörden;Berater
+A2;die;Abmeldung;kayıt silme;N;Behörden;Abmeldungen
+A2;der;Wartebereich;bekleme alanı;N;Behörden;Wartebereiche
+A2;die;Auskunft;bilgi, danışma;N;Behörden;Auskünfte
+A2;das;Virus;virüs;N;Gesundheit;Viren
+A2;die;Einstellung;tutum, ayar;N;Alltag;Einstellungen
+A2;die;Menge;miktar, kalabalık;N;Alltag;Mengen
+A2;der;Mut;cesaret;N;Gefühle;
+A2;der;Artikel;makale, artikel;N;Medien;Artikel
+A2;der;Journalist;gazeteci;N;Medien;Journalisten
+A2;der;Podcast;podcast;N;Medien;Podcasts
+A2;der;Umweltschutz;çevre koruma;N;Umwelt;
+A2;das;Klima;iklim;N;Umwelt;Klimata
+A2;das;Plastik;plastik;N;Umwelt;
+A2;der;Politiker;politikacı;N;Gesellschaft;Politiker
+A2;die;Politik;politika;N;Gesellschaft;
+A2;der;Frieden;barış;N;Gesellschaft;
+A2;der;Krieg;savaş;N;Gesellschaft;Kriege
+A2;;entspannt;rahat;A;Gefühle;
+A2;;gemeinsam;ortak;A;Alltag;
+A2;die;Rede;konuşma, nutuk;N;Kommunikation;
+A2;der;Beamte;devlet memuru;N;Behörden;
+A2;;giftig;zehirli;A;Gesundheit;
+A2;die;Strafe;ceza;N;Behörden
+A2;die;Energie;enerji;N;Umwelt
+A2;der;Strom;elektrik akımı;N;Umwelt
+A2;der;Klimawandel;iklim değişikliği;N;Umwelt
+A2;der;Abfall;atık;N;Umwelt
+A2;die;Neugier;merak;N;Gefühle
+A2;das;Vertrauen;güven;N;Gefühle
+A2;der;Streit;kavga / tartışma;N;Kommunikation
+A2;;beliebt;sevilen / popüler;A
+A2;;bekannt;tanınmış;A
+A2;;stolz;gururlu;A;Gefühle
+A2;die;Verschmutzung;kirlilik;N;Umwelt
+A2;das;Recycling;geri dönüşüm;N;Umwelt
+A2;die;Sendung;yayın / gönderi;N;Medien
+A2;;schützen;korumak;V;Umwelt
+A2;;kreativ;yaratıcı;A;Arbeit
+A2;;digital;dijital;A;Medien
+
+# A2 ek 2 (KEL-128: zayıf konular için kolay kelimeler ve kalan DTZ kelimeleri)
+A2;die;Musikerin;kadın müzisyen;N;Kultur;
+A2;der;Müllsack;çöp torbası;N;Umwelt;
+A2;der;Esel;eşek;N;Natur;
+A2;die;Ziege;keçi;N;Natur;
+A2;der;Hahn;horoz;N;Natur;
+A2;der;Papagei;papağan;N;Natur;
+A2;der;Delfin;yunus;N;Natur;
+A2;der;Wolf;kurt;N;Natur;
+A2;der;Fuchs;tilki;N;Natur;
+A2;der;Hirsch;geyik;N;Natur;
+A2;der;Igel;kirpi;N;Natur;
+A2;der;Frosch;kurbağa;N;Natur;
+A2;das;Eichhörnchen;sincap;N;Natur;
+A2;die;Schildkröte;kaplumbağa;N;Natur;
+A2;der;Schmetterling;kelebek;N;Natur;
+A2;die;Ameise;karınca;N;Natur;
+A2;der;Käfer;böcek;N;Natur;
+A2;das;Insekt;böcek, haşere;N;Natur;
+A2;die;Wespe;eşek arısı;N;Natur;
+A2;der;Wurm;solucan;N;Natur;
+A2;die;Taube;güvercin;N;Natur;
+A2;der;Adler;kartal;N;Natur;
+A2;die;Eule;baykuş;N;Natur;
+A2;die;Gans;kaz;N;Natur;
+A2;die;Möwe;martı;N;Natur;
+A2;der;Schwan;kuğu;N;Natur;
+A2;der;Storch;leylek;N;Natur;
+A2;der;Wal;balina;N;Natur;
+A2;der;Hai;köpek balığı;N;Natur;
+A2;der;Welpe;köpek yavrusu;N;Natur;
+A2;die;Feder;tüy;N;Natur;
+A2;der;Flügel;kanat;N;Natur;
+A2;das;Nest;yuva;N;Natur;
+A2;die;Tulpe;lale;N;Natur;
+A2;die;Sonnenblume;ayçiçeği;N;Natur;
+A2;der;Ast;dal;N;Natur;
+A2;der;Zweig;ince dal;N;Natur;
+A2;die;Wurzel;kök;N;Natur;
+A2;der;Samen;tohum;N;Natur;
+A2;der;Busch;çalı;N;Natur;
+A2;der;Strauß;buket;N;Natur;
+A2;die;Eiche;meşe;N;Natur;
+A2;die;Tanne;köknar;N;Natur;
+A2;die;Wüste;çöl;N;Natur;
+A2;der;Bach;dere;N;Natur;
+A2;der;Wasserfall;şelale;N;Natur;
+A2;der;Ozean;okyanus;N;Natur;
+A2;der;Felsen;kaya;N;Natur;
+A2;die;Höhle;mağara;N;Natur;
+A2;der;Gipfel;zirve;N;Natur;
+A2;der;Vulkan;yanardağ;N;Natur;
+A2;der;Planet;gezegen;N;Natur;
+A2;das;Futter;yem, mama;N;Natur;
+A2;die;Leine;tasma;N;Natur;
+A2;der;Käfig;kafes;N;Natur;
+A2;das;Aquarium;akvaryum;N;Natur;
+A2;der;Tierarzt;veteriner;N;Natur;
+A2;das;Tierheim;hayvan barınağı;N;Natur;
+A2;der;Stall;ahır;N;Natur;
+A2;;bellen;havlamak;V;Natur;
+A2;;pflanzen;dikmek (bitki);V;Umwelt;
+A2;;pflücken;koparmak, toplamak (çiçek, meyve);V;Natur;
+A2;;ernten;hasat etmek;V;Natur;
+A2;die;Plastiktüte;plastik poşet;N;Umwelt;
+A2;die;Plastikflasche;plastik şişe;N;Umwelt;
+A2;die;Stofftasche;bez çanta;N;Umwelt;
+A2;die;Glasflasche;cam şişe;N;Umwelt;
+A2;der;Papiermüll;kâğıt çöpü;N;Umwelt;
+A2;der;Plastikmüll;plastik çöp;N;Umwelt;
+A2;der;Hausmüll;ev çöpü;N;Umwelt;
+A2;das;Altglas;cam atık;N;Umwelt;
+A2;der;Container;konteyner;N;Umwelt;
+A2;der;Abfalleimer;çöp kovası;N;Umwelt;
+A2;die;Solarenergie;güneş enerjisi;N;Umwelt;
+A2;das;Windrad;rüzgâr türbini;N;Umwelt;
+A2;die;Kohle;kömür;N;Umwelt;
+A2;der;Schmutz;kir, pislik;N;Umwelt;
+A2;;verschmutzen;kirletmek;V;Umwelt;
+A2;die;Hitzewelle;sıcak hava dalgası;N;Umwelt;
+A2;das;Erdbeben;deprem;N;Umwelt;
+A2;das;Trinkwasser;içme suyu;N;Umwelt;
+A2;das;Regenwasser;yağmur suyu;N;Umwelt;
+A2;der;Präsident;cumhurbaşkanı;N;Gesellschaft;
+A2;die;Königin;kraliçe;N;Gesellschaft;
+A2;der;Prinz;prens;N;Gesellschaft;
+A2;die;Prinzessin;prenses;N;Gesellschaft;
+A2;das;Volk;halk;N;Gesellschaft;
+A2;der;Respekt;saygı;N;Gesellschaft;
+A2;die;Freundlichkeit;nezaket, güler yüz;N;Gesellschaft;
+A2;die;Höflichkeit;kibarlık;N;Gesellschaft;
+A2;der;Soldat;asker;N;Gesellschaft;
+A2;die;Armee;ordu;N;Gesellschaft;
+A2;der;Helfer;yardımcı, gönüllü;N;Gesellschaft;
+A2;die;Helferin;kadın yardımcı;N;Gesellschaft;
+A2;der;Migrant;göçmen;N;Gesellschaft;
+A2;die;Ministerin;kadın bakan;N;Gesellschaft;
+A2;der;Minister;bakan;N;Gesellschaft;
+A2;;unhöflich;kaba;A;Gesellschaft;
+A2;;ungerecht;adaletsiz;A;Gesellschaft;
+A2;;friedlich;barışçıl, huzurlu;A;Gesellschaft;
+A2;;europäisch;Avrupalı, Avrupa ile ilgili;A;Gesellschaft;
+A2;;spenden;bağışlamak;V;Gesellschaft;
+A2;;respektieren;saygı duymak;V;Gesellschaft;
+A2;die;Bibel;İncil;N;Kultur;
+A2;der;Koran;Kuran;N;Kultur;
+A2;die;Pyramide;piramit;N;Kultur;
+A2;das;Gemälde;tablo;N;Kultur;
+A2;die;Statue;heykel;N;Kultur;
+A2;der;Dichter;şair;N;Kultur;
+A2;das;Gedicht;şiir;N;Kultur;
+A2;der;Autor;yazar;N;Kultur;
+A2;die;Autorin;kadın yazar;N;Kultur;
+A2;der;Schriftsteller;yazar, edebiyatçı;N;Kultur;
+A2;der;Schauspieler;erkek oyuncu;N;Kultur;
+A2;die;Schauspielerin;kadın oyuncu;N;Kultur;
+A2;die;Künstlerin;kadın sanatçı;N;Kultur;
+A2;der;Tänzer;dansçı;N;Kultur;
+A2;die;Tänzerin;kadın dansçı;N;Kultur;
+A2;die;Galerie;galeri;N;Kultur;
+A2;die;Melodie;melodi;N;Kultur;
+A2;die;Trommel;davul;N;Kultur;
+A2;die;Flöte;flüt;N;Kultur;
+A2;die;Geige;keman;N;Kultur;
+A2;die;Trompete;trompet;N;Kultur;
+A2;das;Volkslied;halk türküsü;N;Kultur;
+A2;das;Gebet;dua, namaz;N;Kultur;
+A2;der;Imam;imam;N;Kultur;
+A2;der;Pfarrer;papaz;N;Kultur;
+A2;die;Synagoge;sinagog;N;Kultur;
+A2;der;Tempel;tapınak;N;Kultur;
+A2;der;Ramadan;Ramazan;N;Kultur;
+A2;die;Seele;ruh;N;Kultur;
+A2;der;Engel;melek;N;Kultur;
+A2;der;Teufel;şeytan;N;Kultur;
+A2;der;Glaube;inanç;N;Kultur;
+A2;der;Gott;Tanrı;N;Kultur;
+A2;der;Muslim;Müslüman;N;Kultur;
+A2;die;Muslimin;Müslüman kadın;N;Kultur;
+A2;der;Christ;Hristiyan;N;Kultur;
+A2;die;Fotografie;fotoğrafçılık;N;Kultur;
+A2;die;Literatur;edebiyat;N;Kultur;
+A2;der;Schatz;hazine, canım;N;Kultur;
+A2;die;Handarbeit;el işi;N;Kultur;
+A2;;musizieren;müzik yapmak;V;Kultur;
+A2;die;Maske;maske;N;Feste;
+A2;das;Kostüm;kostüm;N;Feste;
+A2;der;Fasching;karnaval;N;Feste;
+A2;die;Laterne;fener;N;Feste;
+A2;der;Weihnachtsmann;Noel Baba;N;Feste;
+A2;der;Weihnachtsbaum;Noel ağacı;N;Feste;
+A2;der;Tannenbaum;çam ağacı, Noel ağacı;N;Feste;
+A2;der;Adventskranz;Noel öncesi mumlu çelenk;N;Feste;
+A2;der;Advent;Noel öncesi dönem;N;Feste;
+A2;der;Heiligabend;Noel arifesi;N;Feste;
+A2;das;Osterei;Paskalya yumurtası;N;Feste;
+A2;der;Osterhase;Paskalya tavşanı;N;Feste;
+A2;der;Muttertag;Anneler Günü;N;Feste;
+A2;der;Vatertag;Babalar Günü;N;Feste;
+A2;der;Valentinstag;Sevgililer Günü;N;Feste;
+A2;das;Jubiläum;yıl dönümü;N;Feste;
+A2;die;Taufe;vaftiz;N;Feste;
+A2;die;Verlobung;nişan;N;Feste;
+A2;der;Ehering;alyans;N;Feste;
+A2;das;Brautkleid;gelinlik;N;Feste;
+A2;die;Trauung;nikâh;N;Feste;
+A2;die;Dekoration;süsleme;N;Feste;
+A2;das;Festessen;ziyafet;N;Feste;
+A2;die;Schultüte;okula başlama külahı;N;Feste;
+A2;;schmücken;süslemek;V;Feste;
+A2;;dekorieren;dekore etmek;V;Feste;
+A2;;auspusten;üfleyip söndürmek;V;Feste;
+A2;;verkleiden;kılık değiştirmek;V;Feste;
+A2;;festlich;bayramlık, şenlikli;A;Feste;
+A2;die;Beamtin;kadın memur;N;Behörden;
+A2;der;Personalausweis;kimlik kartı;N;Behörden;
+A2;die;Arbeitsagentur;iş kurumu;N;Behörden;
+A2;die;Urkunde;resmî belge;N;Behörden;
+A2;die;Geburtsurkunde;doğum belgesi;N;Behörden;
+A2;die;Heiratsurkunde;evlilik belgesi;N;Behörden;
+A2;die;Beraterin;kadın danışman;N;Behörden;
+A2;die;Dolmetscherin;kadın tercüman;N;Behörden;
+A2;der;Ansprechpartner;ilgili kişi, muhatap;N;Behörden;
+A2;die;Zollkontrolle;gümrük kontrolü;N;Behörden;
+A2;die;Passkontrolle;pasaport kontrolü;N;Behörden;
+A2;der;Mädchenname;kızlık soyadı;N;Behörden;
+A2;das;Wohnungsamt;konut dairesi;N;Behörden;
+A2;;ummelden;adres kaydını değiştirmek;V;Behörden;
+A2;;amtlich;resmî;A;Behörden;
+A2;die;Allee;ağaçlı yol;N;Stadt;
+A2;die;Nebenstraße;yan sokak;N;Stadt;
+A2;die;Seitenstraße;ara sokak;N;Stadt;
+A2;die;Querstraße;kesen sokak;N;Stadt;
+A2;der;Fußweg;yaya yolu;N;Stadt;
+A2;der;Marktplatz;pazar meydanı;N;Stadt;
+A2;das;Stadtzentrum;şehir merkezi;N;Stadt;
+A2;die;Stadtmitte;şehir merkezi, orta nokta;N;Stadt;
+A2;die;Stadtmauer;şehir suru;N;Stadt;
+A2;die;Kleinstadt;küçük şehir;N;Stadt;
+A2;das;Wohngebiet;yerleşim bölgesi;N;Stadt;
+A2;die;Parkbank;park bankı;N;Stadt;
+A2;der;Laternenpfahl;sokak lambası direği;N;Stadt;
+A2;der;Tunnel;tünel;N;Stadt;
+A2;der;Wolkenkratzer;gökdelen;N;Stadt;
+A2;der;Friseursalon;kuaför salonu;N;Stadt;
+A2;die;Eisdiele;dondurmacı;N;Stadt;
+A2;die;Tiefgarage;yer altı otoparkı;N;Stadt;
+A2;der;Stadtrand;şehir kenarı;N;Stadt;
+A2;die;Parkuhr;parkmetre;N;Stadt;
+A2;das;Industriegebiet;sanayi bölgesi;N;Stadt;
+A2;der;Springbrunnen;fıskiyeli havuz;N;Stadt;
+A2;;belebt;hareketli, kalabalık;A;Stadt;
+A2;die;Träne;gözyaşı;N;Gefühle;
+A2;die;Umarmung;kucaklama;N;Gefühle;
+A2;;unzufrieden;memnun değil;A;Gefühle;
+A2;;unglücklich;mutsuz;A;Gefühle;
+A2;;eifersüchtig;kıskanç;A;Gefühle;
+A2;;gestresst;stresli;A;Gefühle;
+A2;;großzügig;cömert;A;Gefühle;
+A2;;geizig;cimri;A;Gefühle;
+A2;;genervt;bıkkın, sinirli;A;Gefühle;
+A2;;leidtun;üzülmek (tut mir leid);V;Gefühle;
+A2;das;WLAN;kablosuz internet;N;Medien;
+A2;der;Router;modem, yönlendirici;N;Medien;
+A2;der;Reporter;muhabir;N;Medien;
+A2;die;Reporterin;kadın muhabir;N;Medien;
+A2;die;Journalistin;kadın gazeteci;N;Medien;
+A2;der;Leser;okur;N;Medien;
+A2;die;Staffel;sezon (dizi);N;Medien;
+A2;der;Dokumentarfilm;belgesel;N;Medien;
+A2;die;Nachrichten;haberler;N;Medien;
+A2;der;Moderator;sunucu;N;Medien;
+A2;die;Speicherkarte;hafıza kartı;N;Medien;
+A2;der;Link;bağlantı;N;Medien;
+A2;die;Suchmaschine;arama motoru;N;Medien;
+A2;der;Klingelton;zil sesi;N;Medien;
+A2;das;Selfie;özçekim;N;Medien;
+A2;das;Fax;faks;N;Medien;
+A2;der;Fotoapparat;fotoğraf makinesi;N;Medien;
+A2;die;Festplatte;sabit disk;N;Medien;
+A2;das;Laufwerk;sürücü (bilgisayar);N;Medien;
+A2;;tippen;tuşlara basmak, yazmak;V;Medien;
+A2;;googeln;internette aramak;V;Medien;
+A2;;scannen;taramak (belge);V;Medien;
+A2;;streamen;internetten izlemek;V;Medien;
+A2;;umschalten;kanal değiştirmek;V;Medien;
+A2;;runterfahren;kapatmak (bilgisayar);V;Medien;
+A2;der;Schlafsack;uyku tulumu;N;Reisen;
+A2;das;Ferienhaus;tatil evi;N;Reisen;
+A2;das;Hotelzimmer;otel odası;N;Reisen;
+A2;der;Reiseleiter;tur rehberi;N;Reisen;
+A2;das;Reiseziel;gidilecek yer;N;Reisen;
+A2;die;Vollpension;tam pansiyon;N;Reisen;
+A2;die;Hinfahrt;gidiş yolculuğu;N;Reisen;
+A2;der;Rückflug;dönüş uçuşu;N;Reisen;
+A2;der;Hinflug;gidiş uçuşu;N;Reisen;
+A2;der;Passagier;yolcu;N;Reisen;
+A2;die;Kreuzfahrt;gemi turu;N;Reisen;
+A2;das;Segelboot;yelkenli;N;Reisen;
+A2;der;Speisewagen;yemekli vagon;N;Reisen;
+A2;die;Nordsee;Kuzey Denizi;N;Reisen;
+A2;die;Ostsee;Baltık Denizi;N;Reisen;
+A2;der;Kompass;pusula;N;Reisen;
+A2;der;Prospekt;tanıtım broşürü;N;Reisen;
+A2;die;Broschüre;broşür;N;Reisen;
+A2;;auschecken;otelden çıkış yapmak;V;Reisen;
+A2;;einchecken;otele giriş yapmak;V;Reisen;
+A2;;sonnen;güneşlenmek;V;Reisen;
+A2;der;Laster;kamyon;N;Verkehr;
+A2;der;Kloß;hamur köftesi;N;Essen;
+A2;die;Frucht;meyve;N;Essen;
+A2;das;Streichholz;kibrit;N;Wohnen;
+A2;das;Apartment;küçük daire;N;Wohnen;
+A2;die;Klassenarbeit;yazılı sınav;N;Schule;
+A2;der;Intensivkurs;yoğun kurs;N;Schule;
+A2;der;Rekord;rekor;N;Freizeit;
+A2;der;Weltmeister;dünya şampiyonu;N;Freizeit;
+A2;der;Rhythmus;ritim;N;Kultur;
+A2;die;Pille;hap;N;Gesundheit;
+A2;;fließend;akıcı;A;Schule;
+A2;;spitz;sivri;A;Alltag;
+A2;;farbig;renkli;A;Alltag;
+A2;;letzte;son;A;Zeit;
+A2;;nächste;gelecek, sonraki;A;Zeit;
+A2;;folgend;aşağıdaki, sonraki;A;Alltag;
+A2;;jobben;geçici işte çalışmak;V;Arbeit;
+A2;;schimpfen;azarlamak, söylenmek;V;Gefühle;
+A2;;quer;enine, çaprazlama;A;Alltag;
+A2;;zirka;yaklaşık;O;Zahlen;
+A2;;auseinander;birbirinden ayrı;A;Alltag;
+A2;;worüber;ne hakkında;O;Kommunikation;
+A2;;abmachen;çıkarmak, sökmek;V;Alltag;
+A2;;derselbe;aynısı (eril);O;Alltag;
+A2;;sich;kendini, kendine;O;Alltag;
+A2;;halt;işte, öyle;O;Kommunikation;
+A2;;gar;hiç (gar nicht);O;Kommunikation;
+A2;das;Judentum;Yahudilik;N;Kultur;
+A2;die;Pilotin;kadın pilot;N;Reisen;
+A2;die;Ingenieurin;kadın mühendis;N;Arbeit;
+A2;die;Bäckerin;kadın fırıncı;N;Arbeit;
+A2;die;Anwältin;kadın avukat;N;Arbeit;
+A2;die;Mechanikerin;kadın tamirci;N;Arbeit;
+A2;der;Kapitän;kaptan;N;Reisen;
+A2;der;Fischer;balıkçı;N;Arbeit;
+A2;der;Schneider;terzi;N;Arbeit;
+A2;die;Schneiderin;kadın terzi;N;Arbeit;
+A2;die;Nachbarstadt;komşu şehir;N;Stadt;
+A2;der;Kaugummi;sakız;N;Essen;
+A2;die;Schale;kase, kabuk;N;Essen;
+A2;der;Strohhalm;pipet;N;Essen;
+A2;die;Speise;yemek;N;Essen;
+A2;die;Regenjacke;yağmurluk;N;Kleidung;
+A2;der;Hagel;dolu (yağış);N;Wetter;
+A2;der;Schneeball;kartopu;N;Wetter;
+A2;der;Frost;don;N;Wetter;
+A2;der;Schlitten;kızak;N;Freizeit;
+A2;die;Schaukel;salıncak;N;Freizeit;
+A2;die;Rutsche;kaydırak;N;Freizeit;
+A2;der;Teddybär;oyuncak ayı;N;Familie;
+A2;das;Rätsel;bulmaca, bilmece;N;Freizeit;
+A2;der;Würfel;zar, küp;N;Freizeit;
+A2;der;Pokal;kupa;N;Freizeit;
+A2;die;Medaille;madalya;N;Freizeit;
+A2;die;Trainerin;kadın antrenör;N;Freizeit;
+A2;der;Skifahrer;kayakçı;N;Freizeit;
+A2;das;Dreieck;üçgen;N;Schule;
+A2;das;Quadrat;kare;N;Schule;
+A2;der;Punkt;nokta, puan;N;Schule;
+A2;das;Komma;virgül;N;Schule;
+A2;das;Fragezeichen;soru işareti;N;Schule;
+A2;der;Pinsel;fırça;N;Schule;
+A2;die;Schulferien;okul tatili;N;Schule;
+A2;der;Globus;yerküre;N;Schule;
+
 # ---------------- B1 ----------------
-B1;die;Behörde;resmi daire;N;Behörden
-B1;das;Amt;daire / makam;N;Behörden
-B1;der;Antrag;başvuru dilekçesi;N;Behörden
-B1;das;Formular;form;N;Behörden
 B1;die;Bescheinigung;belge / onay yazısı;N;Behörden
-B1;der;Ausweis;kimlik;N;Behörden
-B1;die;Gebühr;harç / ücret;N;Behörden
 B1;der;Vertrag;sözleşme;N;Arbeit
 B1;die;Kündigung;fesih / işten çıkarma;N;Arbeit
 B1;die;Kaution;depozito;N;Wohnen
-B1;die;Rechnung;fatura;N;Einkaufen
-B1;das;Konto;hesap (banka);N;Behörden
-B1;die;Steuer;vergi;N;Behörden
 B1;die;Rente;emekli maaşı;N;Arbeit
 B1;die;Bewerbung;iş başvurusu;N;Arbeit
 B1;der;Lebenslauf;özgeçmiş;N;Arbeit
 B1;die;Stelle;iş pozisyonu / yer;N;Arbeit
 B1;das;Gehalt;maaş;N;Arbeit
 B1;die;Erfahrung;tecrübe;N;Arbeit
-B1;die;Ausbildung;meslek eğitimi;N;Schule
 B1;das;Praktikum;staj;N;Arbeit
 B1;die;Schicht;vardiya;N;Arbeit
 B1;der;Betrieb;işletme;N;Arbeit
-B1;der;Kunde;müşteri;N;Einkaufen
 B1;die;Leistung;performans / hizmet;N;Arbeit
 B1;die;Erlaubnis;izin;N;Behörden
-B1;die;Pflicht;yükümlülük;N;Behörden
-B1;das;Recht;hak / hukuk;N;Behörden
-B1;das;Gesetz;kanun;N;Behörden
-B1;die;Regel;kural;N
-B1;die;Meinung;görüş;N;Kommunikation
-B1;der;Vorteil;avantaj;N
-B1;der;Nachteil;dezavantaj;N
-B1;die;Lösung;çözüm;N
-B1;der;Grund;sebep;N
 B1;die;Ursache;neden;N
 B1;die;Folge;sonuç;N
-B1;das;Ziel;hedef;N
 B1;die;Zukunft;gelecek;N
 B1;die;Erinnerung;hatıra / hatırlatma;N
-B1;die;Umwelt;çevre;N;Umwelt
-B1;der;Verkehr;trafik;N;Verkehr
 B1;die;Umleitung;yol değişikliği;N;Verkehr
-B1;die;Haltestelle;durak;N;Verkehr
-B1;die;Verspätung;gecikme;N;Verkehr
 B1;der;Anschluss;aktarma / bağlantı;N;Verkehr
-B1;die;Versicherung;sigorta;N;Behörden
-B1;die;Krankheit;hastalık;N;Gesundheit
 B1;die;Behandlung;tedavi;N;Gesundheit
 B1;die;Operation;ameliyat;N;Gesundheit
 B1;der;Notfall;acil durum;N;Gesundheit
 B1;die;Spritze;iğne;N;Gesundheit
-B1;die;Tablette;hap;N;Gesundheit
-B1;die;Allergie;alerji;N;Gesundheit
-B1;die;Erkältung;soğuk algınlığı;N;Gesundheit
 B1;die;Nahrung;besin;N;Essen
 B1;die;Gesellschaft;toplum / şirket;N;Gesellschaft
-B1;die;Heimat;memleket;N;Kultur
-B1;die;Kultur;kültür;N;Kultur
-B1;die;Tradition;gelenek;N;Kultur
-B1;der;Verein;dernek / kulüp;N;Freizeit
 B1;das;Ehrenamt;gönüllü görev;N;Gesellschaft
-B1;die;Freizeit;boş zaman;N;Freizeit
 B1;die;Kita;kreş;N;Familie
 B1;die;Erziehung;terbiye / eğitim;N;Familie
 B1;die;Beziehung;ilişki;N;Familie
 B1;die;Ehe;evlilik;N;Familie
 B1;die;Scheidung;boşanma;N;Familie
-B1;die;Hausaufgabe;ev ödevi;N;Schule
-B1;das;Zeugnis;karne / belge;N;Schule
-B1;die;Note;not;N;Schule
 B1;der;Abschluss;mezuniyet / diploma;N;Schule
-B1;die;Werbung;reklam;N;Einkaufen
 B1;die;Garantie;garanti;N;Einkaufen
-B1;die;Reparatur;tamir;N;Wohnen
-B1;der;Handwerker;usta / zanaatkâr;N;Wohnen
 B1;der;Schaden;hasar;N
 B1;die;Beschwerde;şikayet;N;Kommunikation
 B1;die;Entschuldigung;özür;N;Kommunikation
-B1;die;Anmeldung;kayıt;N;Behörden
-B1;die;Einladung;davet;N;Feste
-B1;die;Veranstaltung;etkinlik;N;Feste
 B1;das;Ergebnis;sonuç;N
 B1;die;Entscheidung;karar;N
-B1;die;Wahl;seçim;N;Gesellschaft
 B1;das;Gefühl;duygu;N;Gefühle
-B1;die;Angst;korku;N;Gefühle
-B1;die;Freude;sevinç;N;Gefühle
-B1;der;Ärger;öfke / sorun;N;Gefühle
-B1;die;Geduld;sabır;N;Gefühle
-B1;;beantragen;başvuruda bulunmak (resmi);V;Behörden
-B1;;ausfüllen;doldurmak (form);V;Behörden
-B1;;unterschreiben;imzalamak;V;Behörden
 B1;;kündigen;feshetmek;V;Arbeit
 B1;;verdienen;kazanmak (para);V;Arbeit
-B1;;sparen;biriktirmek;V;Einkaufen
 B1;;leihen;ödünç vermek/almak;V
 B1;;erklären;açıklamak;V;Kommunikation
 B1;;beschreiben;tarif etmek;V;Kommunikation
-B1;;vergleichen;karşılaştırmak;V
 B1;;entscheiden;karar vermek;V
 B1;;empfehlen;tavsiye etmek;V;Kommunikation
-B1;;erlauben;izin vermek;V
-B1;;verbieten;yasaklamak;V
 B1;;beschweren;şikayet etmek (sich);V;Kommunikation
-B1;;reparieren;tamir etmek;V;Wohnen
 B1;;erledigen;halletmek;V
 B1;;verlängern;uzatmak;V;Behörden
 B1;;teilnehmen;katılmak;V
 B1;;vorbereiten;hazırlamak;V
 B1;;erreichen;ulaşmak;V
-B1;;versuchen;denemek;V
 B1;;verlieren;kaybetmek;V
-B1;;gewinnen;kazanmak;V;Freizeit
-B1;;trennen;ayırmak;V;Familie
-B1;;umziehen;taşınmak;V;Wohnen
 B1;;erinnern;hatırlatmak / hatırlamak (sich);V
 B1;;passieren;olmak (olay);V
 B1;;behandeln;tedavi etmek;V;Gesundheit
 B1;;achten;dikkat etmek;V
-B1;;zufrieden;memnun;A;Gefühle
-B1;;ehrlich;dürüst;A
-B1;;höflich;kibar;A;Kommunikation
 B1;;freundlich;güler yüzlü;A;Kommunikation
-B1;;ängstlich;korkak / endişeli;A;Gefühle
-B1;;neugierig;meraklı;A;Gefühle
-B1;;geduldig;sabırlı;A;Gefühle
-B1;;fleißig;çalışkan;A;Arbeit
-B1;;faul;tembel;A;Arbeit
-B1;;gültig;geçerli;A;Behörden
 B1;;dringend;acil;A
-B1;;sicher;güvenli / emin;A
-B1;;gefährlich;tehlikeli;A
-B1;;möglich;mümkün;A
-B1;;nötig;gerekli;A
 B1;;kostenlos;ücretsiz;A;Einkaufen
 B1;;günstig;uygun fiyatlı;A;Einkaufen
 B1;;bequem;rahat;A
 B1;;privat;özel;A
 B1;;öffentlich;kamusal;A;Gesellschaft
 B1;;wahr;doğru / gerçek;A
-B1;;falsch;yanlış;A
 B1;;deutlich;açık / net;A
 B1;;ziemlich;oldukça;A
 B1;;trotzdem;yine de;A
-B1;;sofort;hemen;A;Zeit
-B1;;zuerst;önce;A;Zeit
-B1;;endlich;nihayet;A;Zeit
-B1;;leider;maalesef;A
-B1;;vielleicht;belki;A
 
 
 # B1 ek (KEL-13: DTZ konuları)
-B1;das;Jobcenter;iş ve işçi bulma kurumu;N;Behörden
 B1;die;Agentur;ajans / kurum;N;Behörden
 B1;das;Arbeitsamt;iş ve işçi bulma kurumu;N;Behörden
-B1;das;Bürgeramt;nüfus müdürlüğü;N;Behörden
-B1;das;Visum;vize;N;Behörden
-B1;der;Reisepass;pasaport;N;Behörden
-B1;die;Unterschrift;imza;N;Behörden
 B1;das;Original;asıl belge;N;Behörden
 B1;der;Nachweis;kanıt / belge;N;Behörden
 B1;der;Bescheid;resmi karar yazısı;N;Behörden
 B1;die;Frist;süre / son tarih;N;Behörden
-B1;der;Stempel;mühür;N;Behörden
-B1;die;Wartenummer;sıra numarası;N;Behörden
 B1;der;Sachbearbeiter;memur / dosya sorumlusu;N;Behörden
-B1;die;Sprechzeit;görüşme saati;N;Behörden
-B1;die;Unterlagen;evraklar;N;Behörden
-B1;das;Kindergeld;çocuk parası;N;Behörden
 B1;das;Elterngeld;ebeveyn parası;N;Behörden
 B1;das;Wohngeld;kira yardımı;N;Behörden
-B1;die;Krankenkasse;sağlık sigortası kurumu;N;Behörden
 B1;der;Beitrag;katkı payı / aidat;N;Behörden
 B1;die;Bankverbindung;banka bilgileri;N;Behörden
-B1;die;Überweisung;havale / sevk;N;Behörden
 B1;der;Dauerauftrag;otomatik ödeme talimatı;N;Behörden
 B1;die;Lastschrift;otomatik ödeme;N;Behörden
 B1;der;Kredit;kredi;N;Behörden
@@ -2649,7 +3095,6 @@ B1;der;Lärm;gürültü;N;Wohnen
 B1;die;Ruhezeit;sessizlik saati;N;Wohnen
 B1;die;Mülltrennung;çöp ayrıştırma;N;Wohnen
 B1;der;Biomüll;organik çöp;N;Wohnen
-B1;das;Altpapier;atık kâğıt;N;Umwelt
 B1;das;Pfand;depozito (şişe);N;Einkaufen
 B1;die;Stromrechnung;elektrik faturası;N;Wohnen
 B1;der;Verbrauch;tüketim;N;Umwelt
@@ -2716,7 +3161,6 @@ B1;der;Schwarzfahrer;biletsiz yolcu;N;Verkehr
 B1;die;Kontrolle;kontrol;N
 B1;der;Ausfall;iptal (sefer);N;Verkehr
 B1;der;Ersatzverkehr;yerine konulan otobüs seferi;N;Verkehr
-B1;die;Baustelle;inşaat alanı;N;Verkehr
 B1;die;Fahrbahn;taşıt yolu;N;Verkehr
 B1;der;Fußgänger;yaya;N;Verkehr
 B1;der;Radweg;bisiklet yolu;N;Verkehr
@@ -2731,22 +3175,15 @@ B1;die;Realschule;ortaokul (Realschule);N;Schule
 B1;die;Berufsschule;meslek okulu;N;Schule
 B1;die;Universität;üniversite;N;Schule
 B1;das;Studium;üniversite eğitimi;N;Schule
-B1;der;Unterricht;ders;N;Schule
 B1;der;Stundenplan;ders programı;N;Schule
 B1;die;Klassenfahrt;sınıf gezisi;N;Schule
 B1;die;Nachhilfe;özel ders;N;Schule
 B1;das;Zertifikat;sertifika;N;Schule
 B1;die;Teilnahme;katılım;N;Schule
 B1;die;Demokratie;demokrasi;N;Gesellschaft
-B1;der;Bürger;vatandaş;N;Gesellschaft
-B1;die;Regierung;hükümet;N;Gesellschaft
 B1;das;Grundgesetz;anayasa (Almanya);N;Gesellschaft
-B1;die;Religion;din;N;Gesellschaft
-B1;die;Freiheit;özgürlük;N;Gesellschaft
 B1;die;Mitgliedschaft;üyelik;N;Gesellschaft
-B1;das;Mitglied;üye;N;Gesellschaft
 B1;das;Missverständnis;yanlış anlama;N;Kommunikation
-B1;die;Diskussion;tartışma;N;Kommunikation
 B1;die;Absage;iptal / ret;N;Kommunikation
 B1;die;Zusage;onay / kabul;N;Kommunikation
 B1;die;Verabredung;buluşma randevusu;N;Kommunikation
@@ -2762,7 +3199,6 @@ B1;der;Kundendienst;müşteri hizmetleri;N;Einkaufen
 B1;die;Hotline;yardım hattı;N;Einkaufen
 B1;das;Ersatzteil;yedek parça;N;Einkaufen
 B1;der;Wettbewerb;yarışma / rekabet;N;Freizeit
-B1;die;Unterkunft;konaklama yeri;N;Reisen
 B1;die;Buchung;rezervasyon;N;Reisen
 B1;die;Stornierung;iptal;N;Reisen
 B1;die;Pauschalreise;paket tur;N;Reisen
@@ -2787,7 +3223,6 @@ B1;;abschließen;bitirmek / sözleşme yapmak;V
 B1;;einzahlen;para yatırmak;V;Behörden
 B1;;zurückzahlen;geri ödemek;V;Behörden
 B1;;mahnen;ihtar etmek;V;Behörden
-B1;;renovieren;tadilat yapmak;V;Wohnen
 B1;;streichen;boyamak;V;Wohnen
 B1;;tapezieren;duvar kâğıdı yapıştırmak;V;Wohnen
 B1;;lüften;havalandırmak;V;Wohnen
@@ -2810,7 +3245,6 @@ B1;;leiten;yönetmek;V;Arbeit
 B1;;führen;yönetmek / götürmek;V
 B1;;einstellen;işe almak / ayarlamak;V;Arbeit
 B1;;entlassen;işten çıkarmak;V;Arbeit
-B1;;diskutieren;tartışmak;V;Kommunikation
 B1;;beweisen;kanıtlamak;V
 B1;;vermuten;tahmin etmek;V
 B1;;befürchten;korkmak / endişe etmek;V;Gefühle
@@ -2831,7 +3265,6 @@ B1;;verletzen;yaralamak;V;Gesundheit
 B1;;schmerzen;ağrımak;V;Gesundheit
 B1;;bremsen;fren yapmak;V;Verkehr
 B1;;überholen;sollamak;V;Verkehr
-B1;;abbiegen;dönmek (yöne);V;Verkehr
 B1;;abschleppen;çekmek (araç);V;Verkehr
 B1;;verspäten;gecikmek (sich);V;Verkehr
 B1;;stornieren;iptal etmek;V;Reisen
@@ -2846,7 +3279,6 @@ B1;;rechtzeitig;zamanında;A;Zeit
 B1;;monatlich;aylık;A;Zeit
 B1;;jährlich;yıllık;A;Zeit
 B1;;wöchentlich;haftalık;A;Zeit
-B1;;täglich;günlük;A;Zeit
 B1;;regelmäßig;düzenli;A;Zeit
 B1;;ausländisch;yabancı;A;Gesellschaft
 B1;;staatlich;devlete ait;A;Behörden
@@ -2892,21 +3324,16 @@ B1;das;Bürgergeld;temel geçim yardımı (devletten);N;Behörden;
 B1;die;Haftpflicht;sorumluluk sigortası;N;Behörden;
 B1;die;Police;poliçe;N;Behörden;Policen
 B1;der;Zuschuss;sübvansiyon;N;Behörden;Zuschüsse
-B1;die;Beratung;danışmanlık;N;Behörden;Beratungen
 B1;die;Beratungsstelle;danışma merkezi;N;Behörden;Beratungsstellen
-B1;der;Berater;danışman;N;Behörden;Berater
 B1;die;Behördensprache;bürokratik dil;N;Behörden;
 B1;das;Aktenzeichen;dosya numarası;N;Behörden;Aktenzeichen
 B1;die;Akte;dosya;N;Behörden;Akten
 B1;die;Vollmacht;vekâletname;N;Behörden;Vollmachten
 B1;die;Bestätigung;onay;N;Behörden;Bestätigungen
 B1;die;Verlängerung;uzatma;N;Behörden;Verlängerungen
-B1;die;Abmeldung;kayıt silme;N;Behörden;Abmeldungen
 B1;die;Ummeldung;adres değişikliği kaydı;N;Behörden;Ummeldungen
 B1;die;Terminvergabe;randevu verme;N;Behörden;
-B1;der;Wartebereich;bekleme alanı;N;Behörden;Wartebereiche
 B1;der;Einspruch;itiraz;N;Behörden;Einsprüche
-B1;die;Auskunft;bilgi, danışma;N;Behörden;Auskünfte
 B1;die;Angabe;bilgi (form);N;Behörden;Angaben
 B1;das;Merkblatt;bilgi notu;N;Behörden;Merkblätter
 B1;die;Arbeitgeberin;işveren (kadın);N;Arbeit;Arbeitgeberinnen
@@ -2983,7 +3410,6 @@ B1;die;Zuzahlung;katkı payı;N;Gesundheit;Zuzahlungen
 B1;das;Attest;sağlık raporu;N;Gesundheit;Atteste
 B1;der;Impfpass;aşı kartı;N;Gesundheit;Impfpässe
 B1;die;Infektion;enfeksiyon;N;Gesundheit;Infektionen
-B1;das;Virus;virüs;N;Gesundheit;Viren
 B1;die;Narbe;yara izi;N;Gesundheit;Narben
 B1;der;Herzinfarkt;kalp krizi;N;Gesundheit;Herzinfarkte
 B1;der;Schlaganfall;felç, inme;N;Gesundheit;Schlaganfälle
@@ -3002,7 +3428,6 @@ B1;die;Hebamme;ebe;N;Gesundheit;Hebammen
 B1;das;Übergewicht;fazla kilo;N;Gesundheit;
 B1;der;Nichtraucher;sigara içmeyen;N;Gesundheit;Nichtraucher
 B1;der;Ausweg;çıkış yolu;N;Alltag;Auswege
-B1;die;Einstellung;tutum, ayar;N;Alltag;Einstellungen
 B1;die;Erwartung;beklenti;N;Alltag;Erwartungen
 B1;der;Fall;durum, vaka;N;Alltag;Fälle
 B1;das;Gegenteil;zıt;N;Alltag;Gegenteile
@@ -3011,8 +3436,6 @@ B1;die;Gewalt;şiddet;N;Gesellschaft;
 B1;das;Interesse;ilgi;N;Alltag;Interessen
 B1;der;Kontakt;iletişim, temas;N;Alltag;Kontakte
 B1;der;Kreis;daire, çevre;N;Alltag;Kreise
-B1;die;Menge;miktar, kalabalık;N;Alltag;Mengen
-B1;der;Mut;cesaret;N;Gefühle;
 B1;die;Neuigkeit;yenilik, haber;N;Medien;Neuigkeiten
 B1;die;Ordnung;düzen;N;Alltag;
 B1;das;Prinzip;ilke;N;Alltag;Prinzipien
@@ -3057,11 +3480,8 @@ B1;der;Studiengang;bölüm (üniversite);N;Schule;Studiengänge
 B1;das;Wissen;bilgi;N;Schule;
 B1;die;Sprachprüfung;dil sınavı;N;Schule;Sprachprüfungen
 B1;der;Einstufungstest;seviye tespit sınavı;N;Schule;Einstufungstests
-B1;der;Artikel;makale, artikel;N;Medien;Artikel
 B1;die;Überschrift;başlık;N;Medien;Überschriften
-B1;der;Journalist;gazeteci;N;Medien;Journalisten
 B1;das;Interview;röportaj;N;Medien;Interviews
-B1;der;Podcast;podcast;N;Medien;Podcasts
 B1;das;Netzwerk;ağ;N;Medien;Netzwerke
 B1;der;Kommentar;yorum;N;Medien;Kommentare
 B1;das;Profil;profil;N;Medien;Profile
@@ -3069,9 +3489,6 @@ B1;der;Speicher;bellek;N;Medien;Speicher
 B1;die;Cloud;bulut;N;Medien;Clouds
 B1;das;Update;güncelleme;N;Medien;Updates
 B1;die;Anleitung;talimat;N;Medien;Anleitungen
-B1;der;Umweltschutz;çevre koruma;N;Umwelt;
-B1;das;Klima;iklim;N;Umwelt;Klimata
-B1;das;Plastik;plastik;N;Umwelt;
 B1;das;Abgas;egzoz gazı;N;Umwelt;Abgase
 B1;die;Solaranlage;güneş paneli;N;Umwelt;Solaranlagen
 B1;die;Windkraft;rüzgâr enerjisi;N;Umwelt;
@@ -3081,8 +3498,6 @@ B1;die;Pflanzenwelt;bitki örtüsü;N;Umwelt;
 B1;das;Wetterereignis;hava olayı;N;Umwelt;Wetterereignisse
 B1;das;Hochwasser;sel;N;Umwelt;
 B1;die;Partei;parti (siyasi);N;Gesellschaft;Parteien
-B1;der;Politiker;politikacı;N;Gesellschaft;Politiker
-B1;die;Politik;politika;N;Gesellschaft;
 B1;der;Staat;devlet;N;Gesellschaft;Staaten
 B1;die;Stadtverwaltung;belediye;N;Gesellschaft;Stadtverwaltungen
 B1;der;Bürgermeister;belediye başkanı;N;Gesellschaft;Bürgermeister
@@ -3091,8 +3506,6 @@ B1;das;Parlament;parlamento;N;Gesellschaft;Parlamente
 B1;der;Bundestag;Federal Meclis;N;Gesellschaft;
 B1;der;Kanzler;şansölye;N;Gesellschaft;Kanzler
 B1;die;Menschenwürde;insan onuru;N;Gesellschaft;
-B1;der;Frieden;barış;N;Gesellschaft;
-B1;der;Krieg;savaş;N;Gesellschaft;Kriege
 B1;die;Mauer;duvar;N;Gesellschaft;Mauern
 B1;die;Flagge;bayrak;N;Gesellschaft;Flaggen
 B1;die;Spende;bağış;N;Gesellschaft;Spenden
@@ -3213,11 +3626,9 @@ B1;;eilig;acele;A;Alltag;
 B1;;einverstanden;hemfikir;A;Kommunikation;
 B1;;einzeln;tek tek;A;Alltag;
 B1;;entfernt;uzak;A;Alltag;
-B1;;entspannt;rahat;A;Gefühle;
 B1;;erstaunt;hayret etmiş;A;Gefühle;
 B1;;fair;adil;A;Gesellschaft;
 B1;;fest;sabit, sağlam;A;Alltag;
-B1;;gemeinsam;ortak;A;Alltag;
 B1;;genügend;yeterli;A;Alltag;
 B1;;gesetzlich;yasal;A;Behörden;
 B1;;gewöhnlich;olağan;A;Alltag;
@@ -3353,7 +3764,6 @@ B1;die;Saison;sezon;N;Reisen;
 B1;der;Vergleich;karşılaştırma;N;Einkaufen;
 B1;;jeweils;her defasında, her biri;A;Zeit;
 B1;die;Region;bölge;N;Gesellschaft;
-B1;die;Rede;konuşma, nutuk;N;Kommunikation;
 B1;der;Typ;tip, tür;N;Alltag;
 B1;die;Tat;eylem, suç;N;Gesellschaft;
 B1;der;Kampf;mücadele, dövüş;N;Gesellschaft;
@@ -3452,7 +3862,6 @@ B1;der;Aufenthalt;kalış, ikamet;N;Behörden;
 B1;das;Tempo;hız, tempo;N;Verkehr;
 B1;die;Intelligenz;zekâ;N;Schule;
 B1;;schuldig;suçlu;A;Behörden;
-B1;der;Beamte;devlet memuru;N;Behörden;
 B1;;ungewöhnlich;alışılmadık;A;Alltag;
 B1;;voneinander;birbirinden;A;Familie;
 B1;die;Überzeugung;kanaat, inanç;N;Kommunikation;
@@ -3471,7 +3880,6 @@ B1;;anschließen;bağlamak;V;Medien;
 B1;;stürzen;düşmek, devrilmek;V;Gesundheit;
 B1;die;Zulassung;ruhsat, kabul;N;Behörden;
 B1;das;Gift;zehir;N;Gesundheit;
-B1;;giftig;zehirli;A;Gesundheit;
 B1;;zukünftig;gelecekteki;A;Zeit;
 B1;;voraussichtlich;tahminen, beklenen;A;Verkehr;
 B1;;eignen;uygun olmak;V;Arbeit;
@@ -3488,6 +3896,130 @@ B1;der;Beleg;makbuz, belge;N;Einkaufen;
 B1;;gesamt;bütün, toplam;A;Zahlen;
 B1;die;Mehrwertsteuer;katma değer vergisi (KDV);N;Einkaufen;
 B1;das;Girokonto;vadesiz hesap;N;Behörden;
+
+# B1 ek 2 (KEL-128: zayıf konular için kolay kelimeler ve kalan DTZ kelimeleri)
+B1;der;Dünger;gübre;N;Umwelt;
+B1;das;Kraftwerk;enerji santrali;N;Umwelt;
+B1;;aussterben;nesli tükenmek;V;Umwelt;
+B1;;umweltbewusst;çevre bilinçli;A;Umwelt;
+B1;das;Fahrverbot;sürüş yasağı;N;Umwelt;
+B1;die;Menschheit;insanlık;N;Gesellschaft;
+B1;das;Zusammenleben;birlikte yaşama;N;Gesellschaft;
+B1;die;Hilfsaktion;yardım kampanyası;N;Gesellschaft;
+B1;die;Demonstration;gösteri, yürüyüş;N;Gesellschaft;
+B1;;demonstrieren;gösteri yapmak;V;Gesellschaft;
+B1;der;Regisseur;yönetmen;N;Kultur;
+B1;die;Tracht;geleneksel kıyafet;N;Kultur;
+B1;das;Kunstwerk;sanat eseri;N;Kultur;
+B1;das;Sprichwort;atasözü;N;Kultur;
+B1;;künstlerisch;sanatsal;A;Kultur;
+B1;;komponieren;beste yapmak;V;Kultur;
+B1;;anstoßen;kadeh tokuşturmak;V;Feste;
+B1;das;Führungszeugnis;adli sicil belgesi;N;Behörden;
+B1;die;Sehnsucht;özlem;N;Gefühle;
+B1;die;Eifersucht;kıskançlık;N;Gefühle;
+B1;;sensibel;hassas;A;Gefühle;
+B1;;egoistisch;bencil;A;Gefühle;
+B1;;optimistisch;iyimser;A;Gefühle;
+B1;;pessimistisch;karamsar;A;Gefühle;
+B1;;bereuen;pişman olmak;V;Gefühle;
+B1;der;Rundfunk;radyo ve televizyon yayını;N;Medien;
+B1;die;Zone;bölge;N;Stadt;
+B1;die;Fortsetzung;devam;N;Medien;
+B1;die;Abbildung;görsel, şekil;N;Schule;
+B1;die;Aufforderung;çağrı, talep;N;Behörden;
+B1;der;Export;ihracat;N;Arbeit;
+B1;der;Import;ithalat;N;Arbeit;
+B1;der;Wirt;lokanta işletmecisi;N;Arbeit;
+B1;die;Tonne;ton, varil;N;Umwelt;
+B1;die;Einnahme;gelir, ilaç alma;N;Arbeit;
+B1;der;Einbrecher;hırsız (eve giren);N;Gesellschaft;
+B1;der;Kunststoff;plastik madde;N;Umwelt;
+B1;der;Spezialist;uzman;N;Arbeit;
+B1;der;Apparat;cihaz, aygıt;N;Alltag;
+B1;der;Nerv;sinir;N;Körper;
+B1;der;Fachmann;işinin uzmanı;N;Arbeit;
+B1;die;Fachleute;uzmanlar;N;Arbeit;
+B1;die;Geschäftsleute;iş insanları;N;Arbeit;
+B1;der;Zuwanderer;göçmen;N;Gesellschaft;
+B1;die;Lebensgefahr;hayati tehlike;N;Gesundheit;
+B1;der;Sozialarbeiter;sosyal hizmet görevlisi;N;Gesellschaft;
+B1;die;Anrede;hitap;N;Kommunikation;
+B1;der;Einfall;ani fikir;N;Alltag;
+B1;die;Aushilfe;geçici eleman;N;Arbeit;
+B1;das;Kraftfahrzeug;motorlu taşıt;N;Verkehr;
+B1;der;Ehegatte;koca, eş;N;Behörden;
+B1;die;Ehegattin;karı, eş;N;Behörden;
+B1;das;Verfallsdatum;son kullanma tarihi;N;Einkaufen;
+B1;der;Elternbeirat;veli temsilciliği;N;Schule;
+B1;die;Bankleitzahl;banka şube kodu;N;Behörden;
+B1;der;Ratschlag;öğüt;N;Kommunikation;
+B1;das;Quartal;üç aylık dönem;N;Zeit;
+B1;die;Senioren;yaşlılar;N;Gesellschaft;
+B1;der;Bogen;yay, kâğıt tabaka;N;Alltag;
+B1;;begrenzt;sınırlı;A;Alltag;
+B1;;erstellen;hazırlamak, oluşturmak;V;Arbeit;
+B1;;wahnsinnig;çılgınca, delice;A;Gefühle;
+B1;;unheimlich;ürkütücü;A;Gefühle;
+B1;;tödlich;ölümcül;A;Gesundheit;
+B1;;vornehmen;niyet etmek;V;Alltag;
+B1;;worum;neyle ilgili;O;Kommunikation;
+B1;;netto;net (kesintisiz tutar);A;Arbeit;
+B1;;beschränken;sınırlamak;V;Alltag;
+B1;;ausrichten;iletmek (selam, haber);V;Kommunikation;
+B1;;fortsetzen;devam ettirmek;V;Alltag;
+B1;;erfinden;icat etmek, uydurmak;V;Alltag;
+B1;;demokratisch;demokratik;A;Gesellschaft;
+B1;;bestrafen;cezalandırmak;V;Gesellschaft;
+B1;;auflösen;çözmek, feshetmek;V;Alltag;
+B1;;vergrößern;büyütmek;V;Alltag;
+B1;;erfordern;gerektirmek;V;Arbeit;
+B1;;verdächtig;şüpheli;A;Gesellschaft;
+B1;;genügen;yetmek;V;Alltag;
+B1;;passiv;pasif;A;Alltag;
+B1;;verurteilen;mahkûm etmek;V;Gesellschaft;
+B1;;täuschen;yanıltmak;V;Gesellschaft;
+B1;;meinetwegen;bence olur;O;Kommunikation;
+B1;;aufwärts;yukarı doğru;A;Verkehr;
+B1;;überfahren;araçla çiğnemek;V;Verkehr;
+B1;;stumm;dilsiz, sessiz;A;Kommunikation;
+B1;;äußerlich;dıştan, haricen;A;Gesundheit;
+B1;;nützen;işe yaramak;V;Alltag;
+B1;;behindern;engellemek;V;Verkehr;
+B1;;überreden;ikna etmek;V;Kommunikation;
+B1;;haltbar;dayanıklı;A;Einkaufen;
+B1;;senkrecht;dikey;A;Schule;
+B1;;waagerecht;yatay;A;Schule;
+B1;;zugehen;yaklaşmak, kapanmak;V;Alltag;
+B1;;ausstellen;sergilemek, düzenlemek (belge);V;Behörden;
+B1;;abonnieren;abone olmak;V;Medien;
+B1;;streiken;grev yapmak;V;Arbeit;
+B1;;betrügen;dolandırmak, aldatmak;V;Gesellschaft;
+B1;;aufführen;sahnelemek;V;Kultur;
+B1;;verhaften;tutuklamak;V;Gesellschaft;
+B1;;festnehmen;gözaltına almak;V;Gesellschaft;
+B1;;entgegenkommen;karşıdan gelmek, kolaylık göstermek;V;Verkehr;
+B1;;anschaffen;satın almak, edinmek;V;Einkaufen;
+B1;;örtlich;yerel;A;Stadt;
+B1;;isolieren;yalıtmak;V;Wohnen;
+B1;;mager;yağsız, zayıf;A;Essen;
+B1;;befriedigend;orta (not), tatmin edici;A;Schule;
+B1;;rausfinden;bulup öğrenmek;V;Alltag;
+B1;;eilen;acele etmek;V;Alltag;
+B1;;einbrechen;eve zorla girmek;V;Gesellschaft;
+B1;;entspannend;rahatlatıcı;A;Freizeit;
+B1;;festsetzen;belirlemek;V;Behörden;
+B1;;entschließen;karar vermek;V;Alltag;
+B1;;zurechtkommen;başa çıkmak;V;Alltag;
+B1;;missverstehen;yanlış anlamak;V;Kommunikation;
+B1;;sämtlich;tüm, bütün;A;Alltag;
+B1;;pensioniert;emekli;A;Arbeit;
+B1;;interkulturell;kültürler arası;A;Gesellschaft;
+B1;;vorig;önceki, geçen;A;Zeit;
+B1;;sonstig;diğer;A;Alltag;
+B1;;manche;bazıları;O;Alltag;
+B1;;solche;böyle, bu tür;O;Alltag;
+B1;;krankmelden;hasta olduğunu bildirmek;V;Arbeit;
 
 # ---------------- B2 ----------------
 B2;die;Herausforderung;meydan okuma / zorluk;N
@@ -3526,7 +4058,6 @@ B2;die;Integration;entegrasyon / uyum;N;Gesellschaft
 B2;die;Bürokratie;bürokrasi;N;Behörden
 B2;die;Verwaltung;idare;N;Behörden
 B2;das;Gericht;mahkeme / yemek;N;Behörden
-B2;die;Strafe;ceza;N;Behörden
 B2;das;Verbrechen;suç;N;Gesellschaft
 B2;der;Zeuge;tanık;N;Behörden
 B2;die;Klage;dava / şikayet;N;Behörden
@@ -3535,20 +4066,13 @@ B2;die;Entwicklung;gelişme;N;Gesellschaft
 B2;der;Fortschritt;ilerleme;N;Gesellschaft
 B2;die;Technik;teknik / teknoloji;N;Medien
 B2;das;Gerät;cihaz;N;Medien
-B2;die;Energie;enerji;N;Umwelt
-B2;der;Strom;elektrik akımı;N;Wohnen
-B2;der;Klimawandel;iklim değişikliği;N;Umwelt
 B2;die;Ressource;kaynak;N;Umwelt
-B2;der;Abfall;atık;N;Umwelt
 B2;die;Ernährung;beslenme;N;Essen
 B2;die;Vorsorge;önlem / koruyucu bakım;N;Gesundheit
 B2;die;Pflege;bakım;N;Gesundheit
 B2;die;Therapie;terapi;N;Gesundheit
 B2;die;Stimmung;ruh hali / atmosfer;N;Gefühle
 B2;der;Eindruck;izlenim;N
-B2;die;Neugier;merak;N;Gefühle
-B2;das;Vertrauen;güven;N;Gefühle
-B2;der;Streit;kavga / tartışma;N;Kommunikation
 B2;der;Konflikt;çatışma;N;Gesellschaft
 B2;die;Debatte;tartışma;N;Kommunikation
 B2;die;Quelle;kaynak;N;Medien
@@ -3602,11 +4126,8 @@ B2;;inzwischen;bu arada / artık;A;Zeit
 B2;;bisher;şimdiye kadar;A;Zeit
 B2;;ehemalig;eski / önceki;A
 B2;;vorläufig;geçici;A
-B2;;beliebt;sevilen / popüler;A
-B2;;bekannt;tanınmış;A
 B2;;sinnvoll;anlamlı / mantıklı;A
 B2;;fähig;yetenekli;A
-B2;;stolz;gururlu;A;Gefühle
 B2;;heimlich;gizlice;A
 
 # B2 ek (KEL-13: DTZ konuları)
@@ -3623,7 +4144,6 @@ B2;die;Belastung;yük / stres;N;Arbeit
 B2;der;Druck;baskı;N
 B2;die;Motivation;motivasyon;N;Arbeit
 B2;die;Zusammenarbeit;işbirliği;N;Arbeit
-B2;das;Team;ekip;N;Arbeit
 B2;die;Führung;yönetim / liderlik;N;Arbeit
 B2;die;Kritik;eleştiri;N;Kommunikation
 B2;das;Lob;övgü;N;Kommunikation
@@ -3665,7 +4185,6 @@ B2;der;Flüchtling;mülteci;N;Gesellschaft
 B2;das;Asyl;sığınma;N;Gesellschaft
 B2;die;Herkunft;köken;N;Gesellschaft
 B2;die;Identität;kimlik;N;Gesellschaft
-B2;die;Muttersprache;ana dil;N;Schule
 B2;die;Diskriminierung;ayrımcılık;N;Gesellschaft
 B2;der;Rassismus;ırkçılık;N;Gesellschaft
 B2;die;Gleichstellung;eşitlik (cinsiyet);N;Gesellschaft
@@ -3694,12 +4213,10 @@ B2;der;Klimaschutz;iklim koruma;N;Umwelt
 B2;die;Erwärmung;ısınma;N;Umwelt
 B2;der;Treibhauseffekt;sera etkisi;N;Umwelt
 B2;die;Emission;emisyon;N;Umwelt
-B2;die;Verschmutzung;kirlilik;N;Umwelt
 B2;die;Katastrophe;felaket;N;Umwelt
 B2;die;Überschwemmung;sel;N;Umwelt
 B2;die;Dürre;kuraklık;N;Umwelt
 B2;die;Nachhaltigkeit;sürdürülebilirlik;N;Umwelt
-B2;das;Recycling;geri dönüşüm;N;Umwelt
 B2;der;Verzicht;vazgeçme / feragat;N
 B2;der;Konsum;tüketim;N;Einkaufen
 B2;die;Verpackung;ambalaj;N;Einkaufen
@@ -3754,7 +4271,6 @@ B2;die;Medien;medya;N;Medien
 B2;die;Presse;basın;N;Medien
 B2;die;Schlagzeile;manşet;N;Medien
 B2;der;Bericht;rapor / haber;N;Medien
-B2;die;Sendung;yayın / gönderi;N;Medien
 B2;die;Wahrheit;gerçek;N;Medien
 B2;das;Gerücht;söylenti;N;Medien
 B2;die;Manipulation;manipülasyon;N;Medien
@@ -3793,7 +4309,6 @@ B2;;verringern;azaltmak;V
 B2;;erhöhen;artırmak;V
 B2;;zunehmen;artmak / kilo almak;V
 B2;;abnehmen;azalmak / kilo vermek;V
-B2;;schützen;korumak;V;Umwelt
 B2;;bedrohen;tehdit etmek;V
 B2;;verschwenden;israf etmek;V;Umwelt
 B2;;investieren;yatırım yapmak;V;Arbeit
@@ -3822,7 +4337,6 @@ B2;;sachlich;nesnel / tarafsız;A
 B2;;kompetent;yetkin;A;Arbeit
 B2;;belastbar;strese dayanıklı;A;Arbeit
 B2;;teamfähig;takım çalışmasına yatkın;A;Arbeit
-B2;;kreativ;yaratıcı;A;Arbeit
 B2;;effizient;verimli;A;Arbeit
 B2;;wirtschaftlich;ekonomik;A;Arbeit
 B2;;politisch;siyasi;A;Gesellschaft
@@ -3830,7 +4344,6 @@ B2;;kulturell;kültürel;A;Kultur
 B2;;sozial;sosyal;A;Gesellschaft
 B2;;finanziell;mali;A
 B2;;rechtlich;hukuki;A;Behörden
-B2;;digital;dijital;A;Medien
 B2;;global;küresel;A;Gesellschaft
 B2;;regional;bölgesel;A;Gesellschaft
 B2;;ökologisch;ekolojik;A;Umwelt

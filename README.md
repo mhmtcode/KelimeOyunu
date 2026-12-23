@@ -170,7 +170,7 @@ Services/WordStore.cs      kelime düzenleme/ekleme/silme kuralları (yönetim p
 Data/DbUpgrader.cs         eski veritabanına yeni sütunları ekler
 Services/SpacedRepetition.cs Leitner kutusu / tekrar aralıkları
 Services/Auth.cs           oyuncu anahtarı, kurtarma kodu, benzersiz isim
-Data/kelimeler.txt         4111 kelime (A1 736, A2 1694, B1 1028, B2 653; DTZ / günlük hayat)
+Data/kelimeler.txt         4614 kelime (A1 899, A2 2061, B1 1020, B2 634; DTZ / günlük hayat)
 Services/LevelGenerator.cs Bölüm üretimi, zorluk karışımı, karo puanları
 Services/ScoreCalculator.cs sunucu tarafı puan hesabı (KEL-22)
 Services/StatsService.cs   istatistik: günlük özet, eski kayıt temizliği (KEL-56)

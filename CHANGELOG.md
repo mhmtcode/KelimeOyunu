@@ -7,6 +7,7 @@ Her madde ilgili Jira biletine bağlıdır (KEL projesi).
 ## [Yayınlanmadı]
 
 ### Eklendi
+- KEL-128 Kelime paketi 2: 503 yeni kelime, çoğu kolay (A1/A2) ve zayıf konulardan (çevre, toplum, kültür, bayramlar, doğa, resmî daireler); 250 yaygın kelimenin seviyesi kolaylaştırıldı (toplam 4614: A1 899, A2 2061, B1 1020, B2 634)
 - KEL-143 🔔 Arkadaş ve düello bildirimleri: davet, kabul, "Sıra sende", "Sonuç hazır", rövanş zamanı ve arkadaşlık isteği. Seri hatırlatmasından ayrı açılır, günde en fazla 3, 9–21 arası; Datenschutz metni güncellendi
 - KEL-141 / KEL-142 ⚔️ Düello: arkadaşını davet et, kabul edince aynı 5 kelimeyi aynı karolarla oynayın. Kazananı önce ipucusuz kelime, sonra doğru artikel, en son süre belirler; zorlanılan kelimeler sonuç ekranından çalışılır, 3 gün sonra hafıza rövanşı açılır. Bağlantıyla da düelloya çağrılabilir
 - KEL-137 21. bölümden sonra her bölümde en az bir A1 ve bir A2 kelimesi var (özel bölümler dahil); en az sayılar panelden değiştirilebilir
