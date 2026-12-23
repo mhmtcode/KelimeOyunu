@@ -113,6 +113,21 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
         return plan;
     }
 
+    /// <summary>
+    /// KEL-137: planda eksik kalan zorunlu kolay kelimeleri (<paramref name="missing"/>) diğer yerlerin yerine koyar.
+    /// Zorunlu yerler başa gelir (bütçe daralmadan seçilsin), kalanlar zordan kolaya sıralanır.
+    /// </summary>
+    public static List<string> Reserve(IEnumerable<string> plan, IReadOnlyDictionary<string, int> missing)
+    {
+        var rest = plan.OrderByDescending(c => c).ToList();
+        var required = missing.OrderBy(m => m.Key).SelectMany(m => Enumerable.Repeat(m.Key, m.Value)).Take(rest.Count).ToList();
+        // Planda zaten olanlar yerini korur. Olmayanlara, en çok kelimesi olan seviye yer açar (eşitse en zoru);
+        // böylece payı az olan seviye (71–85'te %10 B2) tamamen kaybolmaz.
+        for (var absent = required.Count(c => !rest.Remove(c)); absent > 0; absent--)
+            rest.Remove(rest.GroupBy(c => c).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key).First().Key);
+        return [.. required, .. rest];
+    }
+
     public async Task<LevelDto> GenerateAsync(int level, int? playerId)
     {
         var rng = new Random(Environment.TickCount ^ level * 7919);
@@ -133,7 +148,9 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
             : await db.LearnedWords.AsNoTracking().Where(l => l.PlayerId == playerId).ToDictionaryAsync(l => l.WordId);
 
         var active = await cache.GetAsync();   // sadece aktif kelimeler: pasif kelime çıkmaz (KEL-52)
-        var pool = mix.Keys.SelectMany(c => active.ByCefr[c]).Where(w => w.German.Length >= 2 && w.German.Length <= maxLen).ToList();
+        // KEL-137: karışımda olmasa bile her bölümde en az bu kadar A1 ve A2 kelimesi
+        var easy = settings.EasyWordsFor(level);
+        var pool = mix.Keys.Union(easy.Keys).SelectMany(c => active.ByCefr[c]).Where(w => w.German.Length >= 2 && w.German.Length <= maxLen).ToList();
 
         // Artikel avı: sadece der/die/das alan isimler
         bool Suits(Word w) => kind != LevelKinds.Article || ArticleQuizService.Articles.Contains(w.Article);
@@ -144,6 +161,9 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
         var totalLetters = 0;
         bool Fits(Word w) => !usedKeys.Contains(w.German.ToUpperInvariant())
                              && w.German.Length <= LengthCap(maxTotal - totalLetters, wordCount - chosen.Count);
+        int Missing(string cefr) => Math.Max(0, easy.GetValueOrDefault(cefr) - chosen.Count(w => w.Cefr == cefr));
+        // Tekrar ve sınav kelimeleri zorunlu kolay kelimelerin yerini alamaz (KEL-137)
+        bool HasRoom(Word w) => Missing(w.Cefr) > 0 || wordCount - chosen.Count > easy.Keys.Sum(Missing);
         void Take(Word w) { chosen.Add(w); usedKeys.Add(w.German.ToUpperInvariant()); totalLetters += w.German.Length; }
 
         // Sınav (KEL-82): son 10 bölümün kelimelerinden en çok zorlanılanlar. Yetmezse kalan yerler aşağıdaki gibi dolar.
@@ -156,7 +176,7 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
             foreach (var id in ids.OrderBy(i => learned[i].Box).ThenByDescending(i => learned[i].HardCount).ThenBy(_ => rng.Next()))
             {
                 if (chosen.Count == wordCount) break;
-                if (active.ById.TryGetValue(id, out var w) && w.German.Length <= maxLen && Fits(w)) Take(w);
+                if (active.ById.TryGetValue(id, out var w) && w.German.Length <= maxLen && Fits(w) && HasRoom(w)) Take(w);
             }
         }
 
@@ -171,7 +191,7 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
             foreach (var id in dueIds.Take(20))
             {
                 if (slots == 0) break;
-                if (!active.ById.TryGetValue(id, out var w) || w.German.Length > maxLen || !Suits(w) || !Fits(w)) continue;
+                if (!active.ById.TryGetValue(id, out var w) || w.German.Length > maxLen || !Suits(w) || !Fits(w) || !HasRoom(w)) continue;
                 Take(w);
                 slots--;
             }
@@ -179,7 +199,11 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
 
         // 2) Kalan yerler: seviye karışımına göre (oranlı dağılım), yeni kelimelere öncelik
         // Önce zor seviyeler: B1/B2'de kısa kelime az, bütçe daralınca yeri kısa A1/A2 kelimeleri doldurur (KEL-80)
-        var plan = Distribute(mix, wordCount, rng).OrderBy(_ => rng.Next()).Take(wordCount - chosen.Count).OrderByDescending(c => c).ToList();
+        // KEL-137: eksik A1/A2 yerleri önce ayrılır
+        var plan = Reserve(Distribute(mix, wordCount, rng).OrderBy(_ => rng.Next()).Take(wordCount - chosen.Count),
+                           easy.Keys.ToDictionary(c => c, Missing));
+        // Son 10 bölüm kadar kelime: yeni kelime bitince bunlar hemen tekrar gelmesin
+        var justSeen = learned.Values.OrderByDescending(l => l.LastSeen).Take(10 * wordCount).Select(l => l.WordId).ToHashSet();
 
         foreach (var cefr in plan)
         {
@@ -194,7 +218,7 @@ public class LevelGenerator(GameDbContext db, GameSettings settings, WordCache c
             // Yeni kelime kalmadıysa, en uzun süredir görülmeyen öğrenilmiş kelimeler
             var list = fresh.Count > 0
                 ? fresh
-                : candidates.OrderBy(w => learned[w.Id].NextReview).Take(10).ToList();
+                : candidates.OrderBy(w => justSeen.Contains(w.Id)).ThenBy(w => learned[w.Id].LastSeen).Take(10).ToList();
             // KEL-83: çoğu kelime dünyanın konusundan; o seviyede konudan yeni kelime kalmadıysa diğer yeni kelimeler gelir
             if (topics.Length > 0 && rng.Next(100) < topicPercent)
             {

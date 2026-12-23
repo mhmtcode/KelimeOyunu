@@ -39,6 +39,8 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
         new("level.mix", "Bölüm", "Seviye karışımı", Kind.Mix,
             "20:A1=100; 40:A1=65,A2=35; 70:A1=25,A2=50,B1=25; 85:A1=10,A2=30,B1=50,B2=10; 105:A2=20,B1=50,B2=30; *:A2=15,B1=40,B2=45",
             Help: "\"20:A1=100\" = 20. bölüme kadar %100 A1. Son aralık * ile biter, her aralığın toplamı 100."),
+        new("level.minA1", "Bölüm", "Bölüm başına en az A1 kelimesi", Kind.Int, "1", 0, 3, "Zor bölümlerde de kolay kelime olsun. Karışımı sadece A1 olan bölümlerde (1–20) geçerli değildir. 0 = kapalı."),
+        new("level.minA2", "Bölüm", "Bölüm başına en az A2 kelimesi", Kind.Int, "1", 0, 3, "Karışımı sadece A1 olan bölümlerde (1–20) geçerli değildir. 0 = kapalı."),
         new("level.topicPercent", "Bölüm", "Dünyanın konusundan gelen kelimeler (%)", Kind.Int, "80", 0, 100, "Yeni kelimelerin bu kadarı haritadaki dünyanın konusundan seçilir (o seviyede kaldıysa). 0 = konu dikkate alınmaz."),
         new("level.wordCount", "Bölüm", "Bölüm başına kelime sayısı", Kind.Counts, "3:3; 24:4; *:5", 2, 8,
             "\"24:4\" = 24. bölüme kadar 4 kelime. Son aralık * ile biter (2–8 kelime)."),
@@ -198,6 +200,15 @@ public sealed class GameSettings(IServiceScopeFactory scopes)
 
     // ---------- Bölüm ayarları ----------
     public Dictionary<string, int> MixFor(int level) => Pick(ParseMix(Get("level.mix")), level);
+    /// <summary>KEL-137: bölümde en az kaç A1 ve A2 kelimesi olmalı. Sadece A1 olan ilk bölümlerde boş; toplam, kelime sayısını aşmaz.</summary>
+    public Dictionary<string, int> EasyWordsFor(int level)
+    {
+        if (MixFor(level).All(m => m.Key == "A1" || m.Value == 0)) return [];
+        var count = WordCountFor(level);
+        var a1 = Math.Min(Int("level.minA1"), count);
+        var a2 = Math.Min(Int("level.minA2"), count - a1);
+        return new() { ["A1"] = a1, ["A2"] = a2 };
+    }
     public int WordCountFor(int level) => Pick(ParseCounts(Get("level.wordCount"), 2, 8), level);
     public int MaxWordLength(int level) => Math.Min(Int("level.wordLengthStart") + (LevelGenerator.DifficultyLevel(level) + 1) / 2, 15);
     public int MaxTotalLetters(int level) => LevelGenerator.LetterBudget(level, WordCountFor(level), Int("level.totalLettersMax"));

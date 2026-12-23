@@ -129,7 +129,8 @@ Harita 12 konu dünyasına bölünür (10–15 bölüm). Bölüm numaraları ve 
 | 41–50 | Şehir ve yolculuk | 106–120 | Toplum ve çevre |
 | 51–60 | Sağlık ve duygular | 121–135 | Kariyer ve eğitim |
 
-- Yeni kelimeler %80 olasılıkla dünyanın konusundan seçilir (panel → `level.topicPercent`). O seviyede uygun kelime kalmadıysa başka konudan gelir; gerçekte dünya başına yaklaşık %55–90 konu içidir. Seviye karışımı değişmez.
+- Yeni kelimeler %80 olasılıkla dünyanın konusundan seçilir (panel → `level.topicPercent`). O seviyede uygun kelime kalmadıysa başka konudan gelir; gerçekte dünya başına yaklaşık %50–90 konu içidir. Seviye karışımı değişmez.
+- 21. bölümden sonra her bölümde (özel bölümler ve "Sonsuz" dahil) en az 1 A1 ve 1 A2 kelimesi vardır (panel → `level.minA1`, `level.minA2`). Yeni kolay kelime kalmayınca en uzun süredir görülmeyen tekrar gelir.
 - Konu, kelimenin `Topic` alanıdır (`Data/kelimeler.txt` ya da panel). Dünyaların konuları `Services/Worlds.cs`, ad ve resimleri `wwwroot/js/game.js` → `WORLDS`; ikisinin aynı olduğunu test denetler.
 - **🎓 DTZ çubuğu** (harita ve Hesabım): A1–B1 kelimelerinden en son zorlanmadan bulunanların oranı. Sınav puanı tahmini değildir.
 

@@ -70,7 +70,7 @@ public class WorldTests(TestApp app, ITestOutputHelper output)
                 });
             }
             output.WriteLine($"{world.Name}: {onTopic}/{fresh} = %{100 * onTopic / Math.Max(1, fresh)}");
-            Assert.True(onTopic * 100 >= fresh * 45, $"{world.Name}: {onTopic}/{fresh}");   // seçim rastgele: beklenen %60 ve üstü
+            Assert.True(onTopic * 100 >= fresh * 35, $"{world.Name}: {onTopic}/{fresh}");   // seçim rastgele: beklenen %54 ve üstü (KEL-137: "Toplum ve çevre"de konudan A1 kelimesi az)
             allFresh += fresh; allOnTopic += onTopic;
         }
         Assert.True(allOnTopic * 100 >= allFresh * 60, $"Toplam: {allOnTopic}/{allFresh}");
